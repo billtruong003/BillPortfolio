@@ -77,6 +77,8 @@ body {
 .lab-prose strong { color: #fafafa; font-weight: 600; }
 .lab-prose em { color: #a1a1aa; }
 .lab-prose code { font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace; font-size: 0.85em; background: rgba(255,255,255,0.06); padding: 0.15em 0.4em; border-radius: 4px; border: 1px solid rgba(255,255,255,0.08); color: #FFB84D; }
+/* Long file paths in inline code or bold text must wrap instead of pushing the page wider on phones. */
+.lab-prose p, .lab-prose li { overflow-wrap: anywhere; }
 .lab-prose pre { margin: 1.5em 0; padding: 1.25em 1.5em; background: #0A0A0A; border: 1px solid rgba(255,255,255,0.1); border-radius: 0.75rem; overflow-x: auto; font-size: 0.85rem; line-height: 1.7; }
 .lab-prose pre code { background: none; border: none; padding: 0; color: #d4d4d8; font-size: inherit; }
 .lab-prose img { border-radius: 0.75rem; border: 1px solid rgba(255,255,255,0.1); margin: 2em 0; max-width: 100%; }

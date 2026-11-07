@@ -16,7 +16,7 @@ export default function NotFound() {
         <main className="relative min-h-screen w-full bg-[#050505] flex items-center justify-center px-6">
             <div className="text-center max-w-lg">
                 <span className="font-mono text-primary text-xs tracking-[0.4em] uppercase">Error 404</span>
-                <h1 className="mt-4 text-7xl md:text-8xl font-black text-zinc-100 tracking-tight">
+                <h1 className="mt-4 text-4xl sm:text-7xl md:text-8xl font-black text-zinc-100 tracking-tight">
                     LOST<span className="text-primary">_</span>SIGNAL
                 </h1>
                 <p className="mt-6 text-zinc-400 leading-relaxed">
