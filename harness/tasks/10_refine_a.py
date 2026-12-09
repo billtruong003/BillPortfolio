@@ -93,8 +93,8 @@ TASKS = [
                         "python", "-c",
                         "h=open('components/canvas/Hero3D.tsx',encoding='utf-8').read(); "
                         "b=open('components/canvas/LiveBackground.tsx',encoding='utf-8').read(); "
-                        "for name,txt in [('Hero3D',h),('LiveBackground',b)]: "
-                        "  assert '@react-three/fiber' not in txt and '@react-three/drei' not in txt, name+' still imports R3F/drei'; "
+                        "assert '@react-three/fiber' not in h and '@react-three/drei' not in h, 'Hero3D imports R3F/drei'; "
+                        "assert '@react-three/fiber' not in b and '@react-three/drei' not in b, 'LiveBackground imports R3F/drei'; "
                         "assert 'CanvasTexture' in b and 'createRadialGradient' in b, 'LiveBackground missing circular sprite texture'; "
                         "print('RAW_THREE_VERIFIED')"
                     ],
