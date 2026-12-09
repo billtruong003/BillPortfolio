@@ -4,6 +4,8 @@
   "T-REFA-01": {
    "attempts": 0,
    "base": "d1547c7a62cf63034b2c3847024cbe4a897acff5",
+   "commit": "6d627afffeae47f460b1d8223e04124f4ab26b0f",
+   "debt": [],
    "extra_attempts": 0,
    "green_before": [],
    "history": [
@@ -16,8 +18,14 @@
      "at": "2026-12-10T06:31:26",
      "event": "post",
      "overall": "green"
+    },
+    {
+     "at": "2026-12-10T06:31:28",
+     "commit": "6d627afffeae47f460b1d8223e04124f4ab26b0f",
+     "event": "integrate"
     }
    ],
+   "integrated_at": "2026-12-10T06:31:28",
    "last_check": {
     "at": "2026-12-10T06:31:26",
     "dir": "harness/logs/T-REFA-01/1",
@@ -28,7 +36,7 @@
    },
    "posts": 1,
    "started_at": "2026-12-10T06:30:34",
-   "status": "green"
+   "status": "integrated"
   },
   "T-REFA-02": {
    "attempts": 0,
