@@ -39,11 +39,43 @@
    "status": "integrated"
   },
   "T-REFA-02": {
-   "attempts": 0,
+   "attempts": 2,
+   "base": "30b3e9c3fce2ecdacd90387db5afa65b4239a09b",
    "extra_attempts": 0,
-   "history": [],
-   "posts": 0,
-   "status": "todo"
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T06:31:47",
+     "base": "30b3e9c3fce2ecdacd90387db5afa65b4239a09b",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T06:32:58",
+     "event": "post",
+     "overall": "red"
+    },
+    {
+     "at": "2026-12-10T06:33:15",
+     "event": "post",
+     "overall": "red"
+    },
+    {
+     "at": "2026-12-10T06:33:29",
+     "event": "post",
+     "overall": "green"
+    }
+   ],
+   "last_check": {
+    "at": "2026-12-10T06:33:29",
+    "dir": "harness/logs/T-REFA-02/3",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "ac63bf54db8535e67512917b4dba7ea5213b515c"
+   },
+   "posts": 3,
+   "started_at": "2026-12-10T06:31:47",
+   "status": "green"
   },
   "T-REFA-03": {
    "attempts": 0,

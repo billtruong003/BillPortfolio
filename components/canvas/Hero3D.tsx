@@ -1,229 +1,261 @@
-"use client";
+'use client';
 
-import { Canvas, useFrame, extend, ReactThreeFiber } from "@react-three/fiber";
-import {
-    OrbitControls,
-    Center,
-    shaderMaterial,
-    useGLTF,
-    ContactShadows,
-    Float
-} from "@react-three/drei";
-import { Suspense, useRef, useMemo, useEffect, useState } from "react";
-import * as THREE from "three";
-import { getAssetPath } from "@/lib/utils";
+import { useEffect, useRef } from 'react';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { getAssetPath } from '@/lib/utils';
 
-const HologramShaderMaterial = shaderMaterial(
-    {
-        uTime: 0,
-        uColor: new THREE.Color("#332008"),
-        uRimColor: new THREE.Color("#FFB84D"),
-    },
-    `
-  varying vec2 vUv;
-  varying vec3 vNormal;
-  varying vec3 vViewPosition;
-  void main() {
-      vUv = uv;
-      vNormal = normalize(normalMatrix * normal);
-      vec4 modelPosition = modelMatrix * vec4(position, 1.0);
-      vec4 viewPosition = viewMatrix * modelPosition;
-      vViewPosition = -viewPosition.xyz;
-      gl_Position = projectionMatrix * viewPosition;
-  }
-  `,
-    `
-  uniform float uTime;
-  uniform vec3 uColor;
-  uniform vec3 uRimColor;
-  varying vec3 vNormal;
-  varying vec3 vViewPosition;
-  void main() {
-      vec3 normal = normalize(vNormal);
-      vec3 viewDir = normalize(vViewPosition);
-      float scanline = sin(gl_FragCoord.y * 0.1 - uTime * 2.0);
-      scanline = smoothstep(0.4, 0.6, scanline);
-      float fresnel = dot(viewDir, normal);
-      fresnel = clamp(1.0 - fresnel, 0.0, 1.0);
-      fresnel = pow(fresnel, 2.5);
-      vec3 finalColor = mix(uColor, uRimColor, fresnel);
-      finalColor += uRimColor * scanline * 0.05;
-      float alpha = 0.85 + (fresnel * 0.15);
-      gl_FragColor = vec4(finalColor, alpha);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-  }
-  `
-);
+const VERTEX_SHADER = /* glsl */ `
+varying vec3 vNormal;
+varying vec3 vViewPosition;
 
-extend({ HologramShaderMaterial });
-
-declare global {
-    namespace JSX {
-        interface IntrinsicElements {
-            hologramShaderMaterial: ReactThreeFiber.Object3DNode<THREE.ShaderMaterial, typeof HologramShaderMaterial> & {
-                uColor?: THREE.Color;
-                uRimColor?: THREE.Color;
-                uTime?: number;
-                transparent?: boolean;
-                side?: THREE.Side;
-                blending?: THREE.Blending;
-                depthWrite?: boolean;
-            };
-        }
-    }
+void main() {
+  vNormal = normalize(normalMatrix * normal);
+  vec4 modelPosition = modelMatrix * vec4(position, 1.0);
+  vec4 viewPosition = viewMatrix * modelPosition;
+  vViewPosition = -viewPosition.xyz;
+  gl_Position = projectionMatrix * viewPosition;
 }
+`;
 
-const HologramModel = () => {
-    const materialRef = useRef<THREE.ShaderMaterial>(null);
-    const [useFallback, setUseFallback] = useState(false);
+// Preserves the iconic b06bfde deep-bronze + burning amber Fresnel hologram look without R3F/Drei overhead
+const FRAGMENT_SHADER = /* glsl */ `
+uniform float uTime;
+uniform vec3 uColor;
+uniform vec3 uRimColor;
 
-    const gltf = useGLTF(getAssetPath("/models/hero-model.glb")) as any;
+varying vec3 vNormal;
+varying vec3 vViewPosition;
 
-    useFrame((state) => {
-        if (materialRef.current) {
-            materialRef.current.uniforms.uTime.value = state.clock.getElapsedTime();
-        }
-    });
+void main() {
+  vec3 normal = normalize(vNormal);
+  vec3 viewDir = normalize(vViewPosition);
 
-    // Every hook below must run on every render: the GLB can finish loading (or fail) between
-    // renders, and an early return before a hook would change the hook order and crash React.
-    const scene = useMemo(() => (gltf.scene ? gltf.scene.clone() : null), [gltf.scene]);
+  float scanline = sin(gl_FragCoord.y * 0.1 - uTime * 2.0);
+  scanline = smoothstep(0.4, 0.6, scanline);
+
+  float fresnel = dot(viewDir, normal);
+  fresnel = clamp(1.0 - fresnel, 0.0, 1.0);
+  fresnel = pow(fresnel, 2.45);
+
+  vec3 finalColor = mix(uColor, uRimColor, fresnel);
+  finalColor += uRimColor * scanline * 0.055;
+
+  float alpha = 0.86 + (fresnel * 0.14);
+  gl_FragColor = vec4(finalColor, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+export const Hero3D = ({ onReady }: { onReady?: () => void }) => {
+    const containerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        if (!scene) return;
+        const container = containerRef.current;
+        if (!container) return;
 
-        scene.traverse((child: any) => {
-            if (child.isMesh) {
-                child.material = new THREE.MeshBasicMaterial({ visible: false });
-            }
-        });
-        return () => {
-            scene.traverse((child: any) => {
-                if (child.isMesh) {
-                    child.geometry.dispose();
-                }
+        let disposed = false;
+        let rafId = 0;
+        let inView = true;
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(
+            30,
+            Math.max(container.clientWidth, 1) / Math.max(container.clientHeight, 1),
+            0.1,
+            50
+        );
+        camera.position.set(0, 0, 4.55);
+
+        let renderer: THREE.WebGLRenderer;
+        try {
+            renderer = new THREE.WebGLRenderer({
+                alpha: true,
+                antialias: true,
+                powerPreference: 'high-performance',
+                stencil: false,
             });
-        };
-    }, [scene]);
+        } catch {
+            return;
+        }
 
-    const meshes = useMemo(() => {
-        const m: THREE.Mesh[] = [];
-        scene?.traverse((child: any) => {
-            if (child.isMesh) m.push(child);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setSize(Math.max(container.clientWidth, 1), Math.max(container.clientHeight, 1));
+        renderer.domElement.style.width = '100%';
+        renderer.domElement.style.height = '100%';
+        renderer.domElement.style.display = 'block';
+        container.appendChild(renderer.domElement);
+
+        const material = new THREE.ShaderMaterial({
+            vertexShader: VERTEX_SHADER,
+            fragmentShader: FRAGMENT_SHADER,
+            transparent: true,
+            side: THREE.FrontSide,
+            depthWrite: true,
+            blending: THREE.NormalBlending,
+            uniforms: {
+                uTime: { value: 0 },
+                uColor: { value: new THREE.Color('#2A1805') },
+                uRimColor: { value: new THREE.Color('#FFB84D') },
+            },
         });
-        return m;
-    }, [scene]);
 
-    if (!scene || useFallback) {
-        return <FallbackShape materialRef={materialRef} />;
-    }
+        const pivot = new THREE.Group();
+        scene.add(pivot);
+
+        const geometries: THREE.BufferGeometry[] = [];
+        let isDragging = false;
+        let lastX = 0;
+        let lastY = 0;
+        let targetRotY = -0.18;
+        let targetRotX = 0;
+        let currentRotY = -0.18;
+        let currentRotX = 0;
+
+        const onPointerDown = (e: PointerEvent) => {
+            isDragging = true;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            container.setPointerCapture(e.pointerId);
+        };
+        const onPointerMove = (e: PointerEvent) => {
+            if (!isDragging) return;
+            targetRotY += (e.clientX - lastX) * 0.009;
+            targetRotX = Math.max(-0.4, Math.min(0.4, targetRotX + (e.clientY - lastY) * 0.006));
+            lastX = e.clientX;
+            lastY = e.clientY;
+        };
+        const onPointerUp = (e: PointerEvent) => {
+            isDragging = false;
+            if (container.hasPointerCapture(e.pointerId)) {
+                container.releasePointerCapture(e.pointerId);
+            }
+        };
+
+        container.addEventListener('pointerdown', onPointerDown);
+        container.addEventListener('pointermove', onPointerMove);
+        container.addEventListener('pointerup', onPointerUp);
+        container.addEventListener('pointercancel', onPointerUp);
+
+        let resizeRaf = 0;
+        const onResize = () => {
+            if (!container || disposed) return;
+            const w = Math.max(container.clientWidth, 1);
+            const h = Math.max(container.clientHeight, 1);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+            renderer.render(scene, camera);
+        };
+        const resizeObserver = new ResizeObserver(() => {
+            window.cancelAnimationFrame(resizeRaf);
+            resizeRaf = window.requestAnimationFrame(onResize);
+        });
+        resizeObserver.observe(container);
+
+        const intersectionObserver = new IntersectionObserver(([entry]) => {
+            inView = entry.isIntersecting;
+        });
+        intersectionObserver.observe(container);
+
+        const loadModel = () => {
+            if (disposed) return;
+            const loader = new GLTFLoader();
+            loader.load(
+                getAssetPath('/models/hero-model.glb'),
+                (gltf) => {
+                    if (disposed) return;
+                    const root = gltf.scene;
+                    const box = new THREE.Box3().setFromObject(root);
+                    const size = box.getSize(new THREE.Vector3());
+                    const center = box.getCenter(new THREE.Vector3());
+                    const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+                    const scale = 2.65 / maxDim;
+
+                    root.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+                    root.scale.setScalar(scale);
+
+                    root.traverse((obj) => {
+                        if ((obj as THREE.Mesh).isMesh) {
+                            const mesh = obj as THREE.Mesh;
+                            mesh.material = material;
+                            geometries.push(mesh.geometry);
+                        }
+                    });
+
+                    pivot.add(root);
+                    onResize();
+                    onReady?.();
+                },
+                undefined,
+                () => {
+                    // Poster image stays visible if GLB fails to load
+                }
+            );
+        };
+
+        const idleWin = window as Window & {
+            requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+            cancelIdleCallback?: (id: number) => void;
+        };
+        let cancelIdle: () => void;
+        if (idleWin.requestIdleCallback) {
+            const id = idleWin.requestIdleCallback(loadModel, { timeout: 250 });
+            cancelIdle = () => idleWin.cancelIdleCallback?.(id);
+        } else {
+            const id = window.setTimeout(loadModel, 40);
+            cancelIdle = () => window.clearTimeout(id);
+        }
+
+        const clock = new THREE.Clock();
+        const tick = () => {
+            if (disposed) return;
+            rafId = window.requestAnimationFrame(tick);
+            if (!inView || document.hidden) return;
+
+            const delta = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.elapsedTime;
+            material.uniforms.uTime.value = elapsed;
+
+            if (!isDragging) {
+                targetRotY += delta * 0.24;
+            }
+            currentRotY += (targetRotY - currentRotY) * 0.08;
+            currentRotX += (targetRotX - currentRotX) * 0.08;
+
+            pivot.rotation.y = currentRotY;
+            pivot.rotation.x = currentRotX;
+            pivot.position.y = Math.sin(elapsed * 1.6) * 0.06;
+
+            renderer.render(scene, camera);
+        };
+        rafId = window.requestAnimationFrame(tick);
+
+        return () => {
+            disposed = true;
+            window.cancelAnimationFrame(rafId);
+            window.cancelAnimationFrame(resizeRaf);
+            cancelIdle();
+            resizeObserver.disconnect();
+            intersectionObserver.disconnect();
+            container.removeEventListener('pointerdown', onPointerDown);
+            container.removeEventListener('pointermove', onPointerMove);
+            container.removeEventListener('pointerup', onPointerUp);
+            container.removeEventListener('pointercancel', onPointerUp);
+            for (const g of geometries) g.dispose();
+            material.dispose();
+            renderer.dispose();
+            if (renderer.domElement.parentNode === container) {
+                container.removeChild(renderer.domElement);
+            }
+        };
+    }, [onReady]);
 
     return (
-        <Center>
-            <Float speed={2} rotationIntensity={0.2} floatIntensity={0.5} floatingRange={[-0.1, 0.1]}>
-                <group dispose={null}>
-                    {meshes.map((mesh, i) => (
-                        <mesh
-                            key={i}
-                            geometry={mesh.geometry}
-                            position={mesh.position}
-                            rotation={mesh.rotation}
-                            scale={mesh.scale}
-                        >
-                            <hologramShaderMaterial
-                                ref={i === 0 ? materialRef : undefined}
-                                transparent={true}
-                                side={THREE.FrontSide}
-                                depthWrite={true}
-                                blending={THREE.NormalBlending}
-                                uColor={new THREE.Color("#2A1805")}
-                                uRimColor={new THREE.Color("#FFB84D")}
-                            />
-                        </mesh>
-                    ))}
-                </group>
-            </Float>
-        </Center>
+        <div
+            ref={containerRef}
+            className="w-full h-full cursor-grab active:cursor-grabbing relative z-10 touch-pan-y"
+        />
     );
 };
-
-const FallbackShape = ({ materialRef }: { materialRef: any }) => (
-    <Center>
-        <Float speed={3} rotationIntensity={0.5} floatIntensity={0.5}>
-            <mesh scale={1.8}>
-                <torusKnotGeometry args={[0.5, 0.2, 128, 64]} />
-                <hologramShaderMaterial
-                    ref={materialRef}
-                    transparent={true}
-                    side={THREE.FrontSide}
-                    depthWrite={true}
-                    blending={THREE.NormalBlending}
-                    uColor={new THREE.Color("#2A1805")}
-                    uRimColor={new THREE.Color("#FFB84D")}
-                />
-            </mesh>
-        </Float>
-    </Center>
-);
-
-/** Stops the render loop while the hero is scrolled out of view. */
-const useInView = () => {
-    const ref = useRef<HTMLDivElement>(null);
-    const [inView, setInView] = useState(true);
-
-    useEffect(() => {
-        if (!ref.current) return;
-        const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
-        observer.observe(ref.current);
-        return () => observer.disconnect();
-    }, []);
-
-    return [ref, inView] as const;
-};
-
-export const Hero3D = () => {
-    const [ref, inView] = useInView();
-
-    return (
-        <div ref={ref} className="w-full h-full min-h-[500px] lg:min-h-[600px] cursor-grab active:cursor-grabbing relative z-10">
-            <Canvas
-                frameloop={inView ? "always" : "never"}
-                camera={{ position: [0, 0, 5], fov: 30 }}
-                dpr={[1, 1.5]}
-                gl={{
-                    alpha: true,
-                    antialias: true,
-                    powerPreference: "high-performance",
-                    stencil: false,
-                    depth: true,
-                }}
-            >
-                <Suspense fallback={null}>
-                    <HologramModel />
-                </Suspense>
-
-                <ContactShadows
-                    position={[0, -1.6, 0]}
-                    opacity={0.4}
-                    scale={12}
-                    blur={2.5}
-                    far={2}
-                    color="#1a1005"
-                    frames={1}
-                />
-
-                <OrbitControls
-                    enableZoom={false}
-                    autoRotate
-                    autoRotateSpeed={0.8}
-                    enablePan={false}
-                    minPolarAngle={Math.PI / 3}
-                    maxPolarAngle={Math.PI / 1.5}
-                />
-            </Canvas>
-        </div>
-    );
-};
-
-useGLTF.preload(getAssetPath("/models/hero-model.glb"));
