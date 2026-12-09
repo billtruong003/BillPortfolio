@@ -35,18 +35,20 @@ export default function TrackPage({ params }: Params) {
         <>
             <SiteNav />
             <DocsTabs active={track.id} />
-            <main className="min-h-screen bg-[#050505] pt-32 pb-24">
+            <main lang="vi" className="min-h-screen bg-[#050505] pt-32 pb-24">
                 <div className="container mx-auto px-6 flex flex-col lg:flex-row lg:gap-10">
                     <DocsSidebar track={track.id} trackName={track.name} pages={pages} />
                     <div className="min-w-0 flex-1 max-w-3xl">
-                        <p className="font-mono text-xs uppercase tracking-[0.3em]" style={{ color: track.color }}>Docs</p>
+                        <p className="font-mono text-xs uppercase tracking-[0.3em]" style={{ color: track.color }}>
+                            DOCS {'//'} {track.short}
+                        </p>
                         <h1 className="mt-3 text-4xl md:text-5xl font-black tracking-tight text-zinc-100">{track.name}</h1>
-                        <p className="mt-4 text-lg text-zinc-400 leading-relaxed">{track.description}</p>
+                        <p className="mt-4 text-base md:text-lg text-zinc-400 leading-relaxed">{track.description}</p>
                         <Link
                             href={`/docs/${track.id}/${pages[0].slug}`}
-                            className="mt-8 inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 font-bold text-black hover:bg-white"
+                            className="mt-8 inline-flex items-center gap-2 bg-primary px-6 py-3 text-sm font-mono font-bold uppercase tracking-wider text-black hover:bg-white transition-colors"
                         >
-                            Bắt đầu học <ArrowRight size={18} aria-hidden />
+                            Bắt đầu học <ArrowRight size={16} aria-hidden />
                         </Link>
 
                         <ol className="mt-12 grid gap-3 sm:grid-cols-2">
@@ -54,11 +56,11 @@ export default function TrackPage({ params }: Params) {
                                 <li key={p.slug}>
                                     <Link
                                         href={`/docs/${track.id}/${p.slug}`}
-                                        className="block h-full rounded-lg border border-white/10 bg-zinc-900/40 p-4 hover:border-primary/50"
+                                        className="block h-full border border-white/10 bg-[#0c0c0e] p-4 hover:border-primary/45 transition-colors group"
                                     >
-                                        <span className="font-mono text-xs text-zinc-500">{String(i + 1).padStart(2, '0')}</span>
-                                        <span className="mt-1 block font-semibold text-zinc-100">{p.title}</span>
-                                        <span className="mt-1 block text-sm text-zinc-400 line-clamp-2">{p.description}</span>
+                                        <span className="font-mono text-xs text-primary/80">{String(i + 1).padStart(2, '0')}</span>
+                                        <span className="mt-1 block font-semibold text-zinc-100 group-hover:text-primary transition-colors">{p.title}</span>
+                                        <span className="mt-1 block text-xs text-zinc-400 line-clamp-2 leading-relaxed">{p.description}</span>
                                     </Link>
                                 </li>
                             ))}

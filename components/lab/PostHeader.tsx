@@ -1,14 +1,68 @@
 'use client';
 import { BlogPost } from '@/types';
-import { Calendar, Clock } from 'lucide-react';
 import Image from 'next/image';
 import { getAssetPath } from '@/lib/utils';
 
 export const PostHeader = ({ post }: { post: BlogPost }) => {
+    const locale = post.lang === 'vi' ? 'vi-VN' : 'en-US';
+    const formattedDate = new Date(post.date).toLocaleDateString(locale, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: 'UTC',
+    });
+
     return (
-        <header className="mb-12">
+        <header className="mb-10">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-mono text-zinc-400 mb-4">
+                <span className="text-primary uppercase tracking-wider font-semibold">
+                    {post.category.replace('-', ' ')}
+                </span>
+                <span className="text-zinc-700">{'·'}</span>
+                <span>{formattedDate}</span>
+                {post.updated && post.updated !== post.date && (
+                    <>
+                        <span className="text-zinc-700">{'·'}</span>
+                        <span className="text-zinc-500">
+                            {post.lang === 'vi' ? 'Cập nhật' : 'Updated'}{' '}
+                            {new Date(post.updated).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
+                        </span>
+                    </>
+                )}
+                <span className="text-zinc-700">{'·'}</span>
+                <span>
+                    {post.readingTime} {post.lang === 'vi' ? 'phút đọc' : 'min read'}
+                </span>
+                {post.featured && (
+                    <>
+                        <span className="text-zinc-700">{'·'}</span>
+                        <span className="text-primary uppercase tracking-wider">
+                            {post.lang === 'vi' ? 'Nổi bật' : 'Featured'}
+                        </span>
+                    </>
+                )}
+            </div>
+
+            <h1 className="text-3xl md:text-4xl lg:text-[42px] font-black text-zinc-100 leading-[1.15] tracking-tight mb-4">
+                {post.title}
+            </h1>
+
+            {post.excerpt && (
+                <p className="text-base md:text-lg text-zinc-400 leading-relaxed max-w-3xl mb-5">
+                    {post.excerpt}
+                </p>
+            )}
+
+            {post.tags.length > 0 && (
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-mono text-zinc-500 mb-8">
+                    {post.tags.map(tag => (
+                        <span key={tag}>#{tag}</span>
+                    ))}
+                </div>
+            )}
+
             {post.coverImage && (
-                <div className="relative aspect-[21/9] rounded-xl overflow-hidden mb-8 border border-zinc-800">
+                <div className="relative aspect-[21/9] overflow-hidden border border-white/10 bg-[#0c0c0e]">
                     <Image
                         src={getAssetPath(post.coverImage)}
                         alt={post.title}
@@ -17,48 +71,9 @@ export const PostHeader = ({ post }: { post: BlogPost }) => {
                         priority
                         unoptimized
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-transparent to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#050505]/70 via-transparent to-transparent" />
                 </div>
             )}
-
-            <div className="flex items-center gap-3 mb-4">
-                <span className="px-2.5 py-1 bg-primary/10 border border-primary/20 text-primary text-[10px] font-mono font-bold uppercase tracking-wider rounded">
-                    {post.category.replace('-', ' ')}
-                </span>
-                {post.featured && (
-                    <span className="px-2.5 py-1 bg-primary/90 text-black text-[10px] font-mono font-bold uppercase tracking-wider rounded">
-                        {post.lang === 'vi' ? 'Nổi bật' : 'Featured'}
-                    </span>
-                )}
-            </div>
-
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-zinc-100 leading-tight mb-6 tracking-tight">
-                {post.title}
-            </h1>
-
-            <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-zinc-400 mb-6">
-                <div className="flex items-center gap-1.5">
-                    <Calendar size={12} />
-                    {new Date(post.date).toLocaleDateString(post.lang === 'vi' ? 'vi-VN' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
-                </div>
-                {post.updated && post.updated !== post.date && (
-                    <span className="text-zinc-600">
-                        {post.lang === 'vi' ? 'Cập nhật' : 'Updated'} {new Date(post.updated).toLocaleDateString(post.lang === 'vi' ? 'vi-VN' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
-                    </span>
-                )}
-                <div className="flex items-center gap-1.5">
-                    <Clock size={12} />
-                    {post.readingTime} {post.lang === 'vi' ? 'phút đọc' : 'min read'}
-                </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-                {post.tags.map(tag => (
-                    <span key={tag} className="text-[10px] px-2 py-1 bg-zinc-800/60 text-zinc-300 rounded border border-zinc-700/50 font-mono">
-                        #{tag}
-                    </span>
-                ))}
-            </div>
         </header>
     );
 };
