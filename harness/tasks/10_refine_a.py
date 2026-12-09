@@ -219,6 +219,10 @@ TASKS = [
         5,
         "S",
         deps=["T-REFA-04"],
+        owns=[
+            "app/arcade/page.tsx",
+            "public/webgl-games/registry.json",
+        ],
         new=["harness/results/visual-verification.md"],
         ideas=["I-QA"],
         work=(
