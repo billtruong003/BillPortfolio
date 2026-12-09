@@ -14,6 +14,11 @@ body {
   cursor: default;
 }
 
+/* Outfit stays the primary English display face; Vietnamese articles use Be Vietnam Pro so diacritics stay crisp in one face. */
+[lang="vi"] {
+  font-family: var(--font-vi), var(--font-outfit), sans-serif;
+}
+
 /* Custom Selection */
 ::selection {
   background: rgba(var(--primary), 0.3);
@@ -111,37 +116,40 @@ code[class*="language-"] .linenumber { color: #333; margin-right: 1em; user-sele
 /* Anchor targets clear the fixed 48px lab nav */
 .lab-prose h2, .lab-prose h3 { scroll-margin-top: 4.5rem; }
 
-/* Editorial diagrams remain readable without JavaScript and stack on mobile. */
+/* Editorial lesson diagrams — clean dark #0c0c0e + amber #FFB84D matching the portfolio */
 .lab-prose .lesson-map, .lab-prose .lesson-rules, .lab-prose .lesson-state {
-  padding: 1.5rem; border: 1px solid #4c6ef566; border-radius: 1rem;
-  background: linear-gradient(135deg, #4c6ef518, #111118); font-style: normal;
+  padding: 1.35rem 1.5rem; border: 1px solid rgba(255,255,255,0.09); border-left: 2px solid #FFB84D;
+  background: #0c0c0e; font-style: normal;
 }
-.lab-prose .lesson-map > strong, .lab-prose .lesson-rules > strong { color: #a5b4fc; letter-spacing: .08em; }
-.lab-prose .lesson-flow { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
-.lab-prose .lesson-flow span { padding: .65rem .9rem; border: 1px solid #4c6ef566; border-radius: .5rem; background: #4c6ef514; }
-.lab-prose .lesson-flow span:not(:last-child)::after { content: ' →'; color: #a5b4fc; }
+.lab-prose .lesson-map > strong, .lab-prose .lesson-rules > strong, .lab-prose .lesson-state > strong {
+  display: block; font-family: var(--font-mono), ui-monospace, monospace; font-size: 0.72rem;
+  color: #FFB84D; letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 0.8rem;
+}
+.lab-prose .lesson-flow { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.lab-prose .lesson-flow span { padding: 0.45rem 0.75rem; border: 1px solid rgba(255,255,255,0.09); background: rgba(255,255,255,0.03); color: #f4f4f5; font-size: 0.85rem; }
+.lab-prose .lesson-flow span:not(:last-child)::after { content: ' →'; color: #FFB84D; margin-left: 0.35rem; }
 .lab-prose .lesson-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.lab-prose .lesson-compare > div { padding: 1.25rem; border: 1px solid #3f3f46; border-radius: .75rem; background: #18181b; }
-.lab-prose .lesson-compare > div:last-child { border-color: #4c6ef588; background: #4c6ef514; }
-.lab-prose .lesson-stack { display: grid; gap: .5rem; }
-.lab-prose .lesson-stack > div { padding: .75rem 1rem; border-left: 3px solid #818cf8; background: #4c6ef51a; }
-.lab-prose .lesson-stack > div:nth-child(even) { margin-left: 1rem; background: #4c6ef50d; }
-.lab-prose .lesson-timeline { border-left: 2px solid #818cf8; padding-left: 1.5rem; }
-.lab-prose .lesson-timeline > p { position: relative; padding: .65rem 1rem; background: #18181b; border-radius: .5rem; }
-.lab-prose .lesson-timeline > p::before { content: ''; position: absolute; left: -1.9rem; top: 1.2rem; width: .65rem; height: .65rem; border-radius: 50%; background: #818cf8; }
-.lab-prose .lesson-assets { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .75rem; }
-.lab-prose .lesson-assets > a { display: block; padding: .6rem; border: 1px solid #3f3f46; border-radius: .75rem; background: #18181b; text-decoration: none; }
-.lab-prose .lesson-assets > a:hover { border-color: #4c6ef588; }
-.lab-prose .lesson-assets img { width: 100%; aspect-ratio: 1; object-fit: cover; margin: 0 0 .5rem; border-radius: .4rem; image-rendering: pixelated; }
+.lab-prose .lesson-compare > div { padding: 1.15rem 1.25rem; border: 1px solid rgba(255,255,255,0.09); background: #0c0c0e; }
+.lab-prose .lesson-compare > div:last-child { border-color: rgba(255,184,77,0.35); background: rgba(255,184,77,0.04); }
+.lab-prose .lesson-stack { display: grid; gap: 0.45rem; }
+.lab-prose .lesson-stack > div { padding: 0.7rem 1rem; border-left: 2px solid #FFB84D; background: #0c0c0e; }
+.lab-prose .lesson-stack > div:nth-child(even) { margin-left: 0.85rem; background: #121215; }
+.lab-prose .lesson-timeline { border-left: 1px solid rgba(255,255,255,0.16); padding-left: 1.4rem; }
+.lab-prose .lesson-timeline > p { position: relative; padding: 0.65rem 1rem; background: #0c0c0e; border: 1px solid rgba(255,255,255,0.09); }
+.lab-prose .lesson-timeline > p::before { content: ''; position: absolute; left: -1.72rem; top: 1.15rem; width: 0.55rem; height: 0.55rem; background: #FFB84D; }
+.lab-prose .lesson-assets { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.75rem; }
+.lab-prose .lesson-assets > a { display: block; padding: 0.6rem; border: 1px solid rgba(255,255,255,0.09); background: #0c0c0e; text-decoration: none; }
+.lab-prose .lesson-assets > a:hover { border-color: rgba(255,184,77,0.55); }
+.lab-prose .lesson-assets img { width: 100%; aspect-ratio: 1; object-fit: cover; margin: 0 0 0.5rem; image-rendering: pixelated; }
 .lab-prose .lesson-assets img.strip { object-fit: fill; }
-.lab-prose .lesson-files { display: flex; flex-wrap: wrap; align-items: baseline; gap: .45rem; margin: 1rem 0; }
-.lab-prose .lesson-files > strong { order: -2; flex-basis: 100%; color: #e4e4e7; }
-.lab-prose .lesson-files > em { order: -1; flex-basis: 100%; font-size: .75rem; color: #a5b4fc; font-style: normal; font-family: ui-monospace, monospace; }
-.lab-prose .lesson-files > a { display: inline-flex; gap: .4rem; align-items: baseline; padding: .35rem .6rem; border: 1px solid #3f3f46; border-radius: .5rem; background: #18181b; font-family: ui-monospace, monospace; font-size: .8rem; text-decoration: none; }
-.lab-prose .lesson-files > a:hover { border-color: #4c6ef588; }
-.lab-prose .lesson-files small { color: #71717a; font-size: .7rem; }
-.lab-prose .lesson-assets strong { display: block; font-size: .8rem; color: #e4e4e7; word-break: break-all; }
-.lab-prose .lesson-assets span { display: block; font-size: .75rem; color: #a1a1aa; line-height: 1.4; }
+.lab-prose .lesson-files { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.45rem; margin: 1rem 0; }
+.lab-prose .lesson-files > strong { order: -2; flex-basis: 100%; color: #f4f4f5; }
+.lab-prose .lesson-files > em { order: -1; flex-basis: 100%; font-size: 0.75rem; color: #FFB84D; font-style: normal; font-family: var(--font-mono), ui-monospace, monospace; }
+.lab-prose .lesson-files > a { display: inline-flex; gap: 0.4rem; align-items: baseline; padding: 0.35rem 0.65rem; border: 1px solid rgba(255,255,255,0.09); background: #0c0c0e; font-family: var(--font-mono), ui-monospace, monospace; font-size: 0.8rem; text-decoration: none; }
+.lab-prose .lesson-files > a:hover { border-color: rgba(255,184,77,0.55); color: #FFB84D; }
+.lab-prose .lesson-files small { color: #71717a; font-size: 0.7rem; }
+.lab-prose .lesson-assets strong { display: block; font-size: 0.8rem; color: #f4f4f5; word-break: break-all; }
+.lab-prose .lesson-assets span { display: block; font-size: 0.75rem; color: #a1a1aa; line-height: 1.4; }
 .lab-prose table { display: block; max-width: 100%; overflow-x: auto; }
 .lab-prose th, .lab-prose td { min-width: 7rem; }
 @media (max-width: 640px) {
