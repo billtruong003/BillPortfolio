@@ -1,0 +1,154 @@
+# BillPortfolio: danh sách task
+
+File này sinh tự động bằng `run report` từ dữ liệu ở `harness/tasks/*.py`. Muốn đổi task thì sửa file dữ liệu rồi sinh lại, đừng sửa tay.
+
+Hiện có 6 task trong 1 phase. 0 tiêu chí chưa có check.
+
+## Thứ tự nhóm
+
+Task cùng nhóm không đụng file của nhau nên chạy song song được. Nhóm sau chờ nhóm trước.
+
+| Phase | Nhóm | Task |
+|---|---|---|
+| REFA | 1 | T-REFA-01 (S) |
+| REFA | 2 | T-REFA-02 (M) |
+| REFA | 3 | T-REFA-03 (M) |
+| REFA | 4 | T-REFA-04 (M) |
+| REFA | 5 | T-REFA-05 (S) |
+| REFA | 6 | T-REFA-GATE (S) |
+
+## Ý tưởng và task phủ nó
+
+| Mã | Ý tưởng | Task |
+|---|---|---|
+| I-3D | Raw Three.js close-up hologram + soft circular particles | T-REFA-02 |
+| I-FONT | Hybrid Outfit (EN) + Be Vietnam Pro (VI) & clean prose | T-REFA-01 |
+| I-HOME | Pure Hero without topbar clutter, scroll-reveal nav, zero broken images | T-REFA-03 |
+| I-LAB | De-AI Dev Lab & Docs (zero emojis, editorial dark-amber) | T-REFA-04 |
+| I-QA | Full static build + automated browser visual audit | T-REFA-05 |
+
+## REFA: Portfolio A-Refined (Classic 3D + Clean Lab)
+
+Restore the personal Classic 3D + fine circular particles identity of b06bfde using lightweight raw Three.js, clean broken images, and remove all AI footprints from /lab and /docs.
+
+Cổng: TypeScript, ESLint, full Next.js static export (205 pages), and real Desktop+Mobile browser visual verification all pass cleanly; hosted locally for Bill to review.
+
+### T-REFA-01: Hybrid typography, clean lab prose CSS & GLB pipeline
+
+```task
+ID: T-REFA-01
+Phase: REFA
+Nhóm song song: 1
+Cỡ: S
+Phụ thuộc: -
+Ý tưởng: I-FONT
+Sở hữu file: app/layout.tsx, app/globals.css, scripts/optimize-assets.mjs, public/models/hero-model.glb
+File mới: -
+Xoá hoặc chuyển đi: public/models/hero-model.glb.original
+Nguồn: -
+```
+
+- **Việc cần làm:** Restore Outfit for English display/UI and load Be_Vietnam_Pro exclusively for [lang='vi'] in app/layout.tsx and app/globals.css. Replace all AI indigo (#4c6ef5 / #818cf8) lesson diagram styles in app/globals.css with clean #0c0c0e + #FFB84D editorial styles. Fix scripts/optimize-assets.mjs to register ALL_EXTENSIONS and stop writing .original backups into public/models/. Delete dead 1.5MB public/models/hero-model.glb.original and quantize hero-model.glb.
+- **Không làm:** Do not use Lexend for English headings; do not leave any #4c6ef5 indigo classes in globals.css.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Outfit + Be_Vietnam_Pro configured and AI indigo purged from globals.css → tài liệu `app/layout.tsx` có: Outfit, Be_Vietnam_Pro, --font-vi; tài liệu `app/globals.css` có: [lang="vi"], --font-vi; lệnh `python -c s=open('app/globals.css',encoding='utf-8').read(); assert '#4c6ef5' not in s.lower() and '#818cf8' not in s.lower(), 'indigo still present'; import os; assert not os.path.exists('public/models/hero-model.glb.original'), '.original still exists'; print('PROSE_AND_GLB_CLEAN')` thoát 0, output có `PROSE_AND_GLB_CLEAN`
+  2. TypeScript and ESLint pass → lệnh `cmd /c npx tsc --noEmit && npm run lint` thoát 0
+
+### T-REFA-02: Raw Three.js close-up hologram Hero3D + fine circular particles
+
+```task
+ID: T-REFA-02
+Phase: REFA
+Nhóm song song: 2
+Cỡ: M
+Phụ thuộc: T-REFA-01
+Ý tưởng: I-3D
+Sở hữu file: components/canvas/Hero3D.tsx, components/canvas/LiveBackground.tsx, hooks/useLive3D.ts, components/sections/Hero.tsx
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Rewrite Hero3D.tsx in raw Three.js (no @react-three/fiber, no @react-three/drei, no ContactShadows) keeping b06bfde's iconic close-up dramatic hologram look (deep #2A1805 core + glowing #FFB84D Fresnel rim + subtle scanlines, drag-to-orbit, offscreen pause). Rewrite LiveBackground.tsx in raw Three.js with a procedural circular radial-alpha sprite texture so starfield particles are ultra-fine soft pinpoints (never square blocks), pausing when hidden. Restore b06bfde's 3-tab HUD Hero (Terminal/Cpu/Network icons, System::Ready, BILL TRUONG, // title, 2 CTAs Download CV + Play My Games, socials, COORD/ALTITUDE).
+- **Không làm:** Never render square particles; never pull @react-three/fiber or @react-three/drei in Hero3D or LiveBackground; never add cheesy SVG reticles or scan beams.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Hero3D and LiveBackground use raw Three.js with circular sprite particles and zero R3F/Drei → lệnh `python -c h=open('components/canvas/Hero3D.tsx',encoding='utf-8').read(); b=open('components/canvas/LiveBackground.tsx',encoding='utf-8').read(); for name,txt in [('Hero3D',h),('LiveBackground',b)]:   assert '@react-three/fiber' not in txt and '@react-three/drei' not in txt, name+' still imports R3F/drei'; assert 'CanvasTexture' in b and 'createRadialGradient' in b, 'LiveBackground missing circular sprite texture'; print('RAW_THREE_VERIFIED')` thoát 0, output có `RAW_THREE_VERIFIED`
+  2. TypeScript and ESLint pass → lệnh `cmd /c npx tsc --noEmit && npm run lint` thoát 0
+
+### T-REFA-03: Homepage personal cadence, scroll-reveal nav, clean images & Lucy
+
+```task
+ID: T-REFA-03
+Phase: REFA
+Nhóm song song: 3
+Cỡ: M
+Phụ thuộc: T-REFA-02
+Ý tưởng: I-HOME
+Sở hữu file: app/page.tsx, components/layout/SiteNav.tsx, lib/nav.ts, components/layout/SiteFooter.tsx, components/sections/BigProductions.tsx, components/sections/Experience.tsx, components/sections/Portfolio.tsx, components/sections/Testimonials.tsx, components/sections/Certifications.tsx, components/sections/Contact.tsx, components/overlay/Lucy.tsx, data/resume.json
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Make SiteNav appear on `/` only after scrolling past the Hero (keep Hero 100% pure atmospheric b06bfde), while staying visible on inner pages (/lab, /arcade, /docs, /about) with 5 clean links and active state. Streamline app/page.tsx to the personal portfolio flow (Hero -> ImpactNumbers -> TrustedBy -> Experience -> BigProductions -> Testimonials -> YouTubeChannels -> Portfolio -> compact Interactive Lab CTA -> Certifications -> Contact). Fix broken external Applaydu logo in data/resume.json to use local /image/life/gameloftscreen.webp. Harmonize Lucy.tsx so it only reveals after scrolling past the Hero with a cohesive dark-glass rounded visual-novel frame.
+- **Không làm:** Do not put 4-card Services sales section at the top of the homepage; do not let mobile nav wrap onto 2 lines.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Zero broken local asset references in data/resume.json and no ORB-blocked globalbrandsmagazine URL → lệnh `python -c import json, os; d=open('data/resume.json',encoding='utf-8').read(); assert 'globalbrandsmagazine.com' not in d, 'ORB-blocked Applaydu URL still in resume.json'; obj=json.loads(d); imgs=[p.get('logo','') for p in obj.get('productions',[]) if p.get('logo','').startswith('/')]; missing=[i for i in imgs if not os.path.exists('public'+i)]; assert not missing, f'Missing local images: {missing}'; print('RESUME_ASSETS_OK')` thoát 0, output có `RESUME_ASSETS_OK`
+  2. TypeScript and ESLint pass → lệnh `cmd /c npx tsc --noEmit && npm run lint` thoát 0
+
+### T-REFA-04: De-AI Dev Lab (/lab), Vietnamese Docs (/docs) & unified Arcade
+
+```task
+ID: T-REFA-04
+Phase: REFA
+Nhóm song song: 4
+Cỡ: M
+Phụ thuộc: T-REFA-03
+Ý tưởng: I-LAB
+Sở hữu file: lib/series.ts, app/lab/page.tsx, app/lab/[slug]/page.tsx, app/lab/series/[id]/page.tsx, components/lab/PostGrid.tsx, components/lab/PostCard.tsx, components/lab/PostHeader.tsx, components/lab/TableOfContents.tsx, app/arcade/page.tsx, app/docs/page.tsx, app/docs/[track]/page.tsx, app/docs/[track]/[slug]/page.tsx, components/docs/DocsTabs.tsx
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Remove all emojis and AI icon clutter from lib/series.ts, PostGrid, PostCard, PostHeader, TableOfContents, and Lab pages. Place article title & clean metadata ABOVE the cover image on /lab/[slug]/, use unified SiteNav + SiteFooter on /lab, /arcade, and /docs, add lang='vi' on /docs pages so Vietnamese renders in Be Vietnam Pro, and replace heavy R3F ParticleBackground on /arcade with lightweight LiveBackground.
+- **Không làm:** No emojis anywhere in Lab UI; no separate LabNav or BACK_TO_BASE navbar; no redundant Calendar/Clock/BookOpen icons on every card.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Zero UI emojis in Lab and Series files → lệnh `python -c import pathlib; bad='🎮🍎🚀🏃💻🎨📚🧪'; files=[pathlib.Path('lib/series.ts')]+list(pathlib.Path('components/lab').glob('*.tsx'))+list(pathlib.Path('app/lab').rglob('*.tsx')); hits=[str(f) for f in files if any(ch in f.read_text(encoding='utf-8') for ch in bad)]; assert not hits, f'Emojis remain in: {hits}'; print('LAB_DE_AI_CLEAN')` thoát 0, output có `LAB_DE_AI_CLEAN`
+  2. TypeScript and ESLint pass → lệnh `cmd /c npx tsc --noEmit && npm run lint` thoát 0
+
+### T-REFA-05: Full Next.js static export + automated Desktop & Mobile visual QA
+
+```task
+ID: T-REFA-05
+Phase: REFA
+Nhóm song song: 5
+Cỡ: S
+Phụ thuộc: T-REFA-04
+Ý tưởng: I-QA
+Sở hữu file: -
+File mới: harness/results/visual-verification.md
+Nguồn: -
+```
+
+- **Việc cần làm:** Run full `npm run build` (205 static pages), start localhost:3000, inspect Desktop 1440x900 & Mobile 390x844 via browser agent across /, /lab/, /lab/shader-dissolve-transition-urp/, /arcade/, and /docs/, visually verify screenshots pixel-by-pixel, and record metrics & evidence in harness/results/visual-verification.md.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Full static production build succeeds cleanly (205 pages) → lệnh `cmd /c npm run build` thoát 0, output có `Generating static pages`
+  2. Visual verification report recorded with Desktop & Mobile evidence → tài liệu `harness/results/visual-verification.md` có: 1440, 390, Console errors: 0, Horizontal overflow: 0
+
+### T-REFA-GATE: Cổng REFA
+
+```task
+ID: T-REFA-GATE
+Phase: REFA
+Nhóm song song: 6
+Cỡ: S
+Phụ thuộc: mọi task của phase
+Ý tưởng: -
+Sở hữu file: -
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Chạy audit của phase, sinh báo cáo cổng (run gate REFA), gom mục cần người duyệt xem.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Mọi task đã tích hợp của phase vẫn xanh → audit mọi task của phase REFA
+  2. Bill reviews local preview at http://localhost:3000 and approves before merging to main → người duyệt xác nhận (`gate`): Bill reviews local preview at http://localhost:3000 and approves before merging to main
+
