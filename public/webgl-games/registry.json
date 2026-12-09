@@ -31,7 +31,7 @@
       },
       "controls": {
         "mouse": [
-          "Left Click/Drag â€” Drop Fruit"
+          "Left Click/Drag — Drop Fruit"
         ],
         "touch": true
       },
@@ -69,7 +69,7 @@
       },
       "controls": {
         "mouse": [
-          "Drag & Release â€” Shoot/Slice"
+          "Drag & Release — Shoot/Slice"
         ],
         "touch": true
       },
@@ -107,7 +107,7 @@
       },
       "controls": {
         "keyboard": [
-          "A-Z â€” Type words to attack"
+          "A-Z — Type words to attack"
         ],
         "touch": false
       },
@@ -146,7 +146,7 @@
       },
       "controls": {
         "mouse": [
-          "Left Click & Drag â€” Swipe to paint"
+          "Left Click & Drag — Swipe to paint"
         ],
         "touch": true
       },
@@ -184,7 +184,7 @@
       },
       "controls": {
         "mouse": [
-          "Click & Drag â€” Slice to the rhythm"
+          "Click & Drag — Slice to the rhythm"
         ],
         "touch": true
       },
@@ -193,7 +193,7 @@
     {
       "id": "zeno",
       "title": "Timeless Soul",
-      "description": "A roguelite horde-survival top-down shooter built for Unity Jam 2025. Play as an immortal Dark Mage cursed to fight across infinite lifetimes â€” each death leaves a Soul Grave that becomes a permanent ally or explosive power-up in the next reincarnation. Features occlusion map baking, vertex animation textures, and kaiju boss fights.",
+      "description": "A roguelite horde-survival top-down shooter built for Unity Jam 2025. Play as an immortal Dark Mage cursed to fight across infinite lifetimes — each death leaves a Soul Grave that becomes a permanent ally or explosive power-up in the next reincarnation. Features occlusion map baking, vertex animation textures, and kaiju boss fights.",
       "thumbnail": "webgl-games/zeno/thumbnail.png",
       "tags": [
         "Roguelite",
@@ -224,11 +224,11 @@
       },
       "controls": {
         "keyboard": [
-          "WASD â€” Move"
+          "WASD — Move"
         ],
         "mouse": [
-          "Left Click â€” Fire piercing magic bolts",
-          "Right Click â€” Dash"
+          "Left Click — Fire piercing magic bolts",
+          "Right Click — Dash"
         ],
         "touch": false
       },
@@ -271,12 +271,12 @@
       },
       "controls": {
         "keyboard": [
-          "WASD â€” Move",
-          "Number keys â€” Switch weapon"
+          "WASD — Move",
+          "Number keys — Switch weapon"
         ],
         "mouse": [
-          "Aim â€” Move pointer",
-          "Left Click â€” Fire"
+          "Aim — Move pointer",
+          "Left Click — Fire"
         ],
         "touch": false
       },
@@ -286,13 +286,13 @@
     {
       "id": "spirit-war",
       "title": "Spirit War",
-      "description": "A strategy action game by Page MÃ¨o Sen. Founded by Hit, with feature development and gameplay systems support by Bill.",
+      "description": "A strategy action game by Page Mèo Sen. Founded by Hit, with feature development and gameplay systems support by Bill.",
       "thumbnail": "webgl-games/spirit-war/thumbnail.png",
       "tags": [
         "Strategy",
         "Action",
         "Collab",
-        "Page MÃ¨o Sen"
+        "Page Mèo Sen"
       ],
       "genre": "strategy",
       "releaseDate": "2026-04-11",
@@ -315,7 +315,7 @@
       },
       "controls": {
         "mouse": [
-          "Left Click â€” Select & Command"
+          "Left Click — Select & Command"
         ],
         "touch": false
       },
@@ -347,15 +347,15 @@
       },
       "controls": {
         "keyboard": [
-          "WASD / Arrow Keys â€” Move",
-          "Space â€” Fire"
+          "WASD / Arrow Keys — Move",
+          "Space — Fire"
         ],
         "gamepad": [
-          "Left Stick â€” Move",
-          "A â€” Fire"
+          "Left Stick — Move",
+          "A — Fire"
         ],
         "mouse": [
-          "Left Click â€” Fire"
+          "Left Click — Fire"
         ],
         "touch": false
       },
@@ -396,17 +396,17 @@
       },
       "controls": {
         "keyboard": [
-          "A/D or Arrow Keys â€” Move",
-          "Space â€” Jump (hold for height, tap for a hop)",
-          "Space in air â€” Double jump",
-          "Space on a wall â€” Wall jump"
+          "A/D or Arrow Keys — Move",
+          "Space — Jump (hold for height, tap for a hop)",
+          "Space in air — Double jump",
+          "Space on a wall — Wall jump"
         ],
         "gamepad": [
-          "Left Stick â€” Move",
-          "A â€” Jump"
+          "Left Stick — Move",
+          "A — Jump"
         ],
         "mouse": [
-          "Left Click â€” Menu buttons"
+          "Left Click — Menu buttons"
         ],
         "touch": false
       },
