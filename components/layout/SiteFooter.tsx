@@ -27,9 +27,13 @@ export const SiteFooter = () => (
 
             <nav aria-label="Footer">
                 <ul className="space-y-2">
-                    {[...NAV_LINKS, { label: 'Contact', href: '/#contact' }].map((link) => (
+                    {[...NAV_LINKS, { label: 'About', href: '/about', external: false }, { label: 'Contact', href: '/#contact', external: false }].map((link) => (
                         <li key={link.href}>
-                            <Link href={link.href} className="text-zinc-400 hover:text-primary">{link.label}</Link>
+                            {link.external ? (
+                                <a href={link.href} target="_blank" rel="noopener noreferrer" className="text-zinc-400 hover:text-primary transition-colors">{link.label}</a>
+                            ) : (
+                                <Link href={link.href} className="text-zinc-400 hover:text-primary transition-colors">{link.label}</Link>
+                            )}
                         </li>
                     ))}
                 </ul>

@@ -1,43 +1,36 @@
-'use client';
+import { ExternalLink } from 'lucide-react';
 import { resumeData } from '@/data/resume';
-import { ShieldCheck, ExternalLink } from 'lucide-react';
 
 const CARD_CLASS =
-    'group relative flex items-center gap-4 p-4 bg-zinc-900/50 border border-white/5 rounded-lg transition-all duration-300 min-w-[300px]';
+    'group relative flex items-center justify-between gap-4 p-4 bg-[#0c0c0e]/90 border border-white/10 transition-colors min-w-[280px] flex-1 max-w-sm';
 
 export const Certifications = () => {
     return (
-        <section className="py-12 px-6 border-y border-white/5 bg-black/20 backdrop-blur-sm">
-            <div className="container mx-auto">
-                <div className="flex flex-col items-center text-center mb-10">
-                    <span className="font-mono text-primary text-xs tracking-[0.3em] uppercase mb-2">Credentials</span>
-                    <h3 className="text-xl text-zinc-300 font-bold">Certifications & Awards</h3>
+        <section className="py-16 px-6 border-b border-white/5 bg-[#080808] relative z-20">
+            <div className="container mx-auto max-w-6xl">
+                <div className="mb-8">
+                    <span className="font-mono text-primary text-xs tracking-[0.4em] uppercase block mb-2">
+                        Credentials
+                    </span>
+                    <h3 className="text-2xl text-zinc-100 font-bold tracking-tight">Certifications &amp; Awards</h3>
                 </div>
 
-                <div className="flex flex-wrap justify-center gap-4">
+                <div className="flex flex-wrap gap-4">
                     {resumeData.certifications.map((cert, idx) => {
                         const body = (
-                            <>
-                                <div className="p-3 bg-zinc-950 rounded border border-white/10 text-emerald-500 group-hover:text-primary transition-colors">
-                                    <ShieldCheck size={20} />
+                            <div className="flex-1 min-w-0">
+                                <div className="flex items-center justify-between gap-2 mb-1">
+                                    <span className="font-mono text-[11px] text-primary/85 uppercase tracking-wider">
+                                        {cert.issuer}
+                                    </span>
+                                    <span className="font-mono text-[11px] text-zinc-500">{cert.date}</span>
                                 </div>
-
-                                <div className="flex-1 text-left">
-                                    <div className="text-zinc-200 font-bold text-sm group-hover:text-primary transition-colors">
-                                        {cert.name}
-                                    </div>
-                                    <div className="flex justify-between items-center mt-1">
-                                        <span className="text-zinc-400 text-xs font-mono">{cert.issuer}</span>
-                                        <span className="text-zinc-400 text-[10px] font-mono border border-white/5 px-1.5 rounded bg-black/40">
-                                            {cert.date}
-                                        </span>
-                                    </div>
+                                <div className="text-zinc-100 font-semibold text-sm group-hover:text-primary transition-colors">
+                                    {cert.name}
                                 </div>
-                            </>
+                            </div>
                         );
 
-                        // A credential without a verification link is still worth showing, but it must not
-                        // render as a link to nowhere.
                         if (!cert.url) {
                             return (
                                 <div key={idx} className={CARD_CLASS}>
@@ -52,13 +45,10 @@ export const Certifications = () => {
                                 href={cert.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className={`${CARD_CLASS} hover:bg-white/5 hover:border-primary/30`}
+                                className={`${CARD_CLASS} hover:border-primary/45`}
                             >
                                 {body}
-                                <ExternalLink
-                                    size={14}
-                                    className="text-zinc-700 group-hover:text-zinc-400 absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-all"
-                                />
+                                <ExternalLink size={14} className="text-zinc-600 group-hover:text-primary shrink-0 transition-colors" />
                             </a>
                         );
                     })}

@@ -20,7 +20,7 @@ const DIRECT_LINKS = [
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
 const FIELD =
-    'w-full px-4 py-3 bg-zinc-900/60 border border-white/10 rounded-lg text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
+    'w-full px-4 py-3 bg-black/60 border border-white/10 text-zinc-100 text-sm placeholder:text-zinc-600 focus:outline-none focus:border-primary transition-colors';
 
 export const Contact = () => {
     const [topic, setTopic] = useState(CONTACT_TOPICS[0].id);
@@ -66,8 +66,11 @@ export const Contact = () => {
         <section id="contact" className="py-24 px-6 relative z-20 scroll-mt-20 border-t border-white/5">
             <div className="container mx-auto max-w-6xl grid grid-cols-1 lg:grid-cols-5 gap-12">
                 <div className="lg:col-span-2">
-                    <SectionHeading eyebrow="Contact" title="Tell me what you are building">
-                        Send a short brief: what you need, a rough timeline, and a budget if you have one.
+                    <SectionHeading eyebrow="04 // Transmission" title="Let's build something together">
+                        Open to Unity engineering roles, technical art, and select collaborations. For studio outsourcing, visit{' '}
+                        <a href="https://billthedevstudio.com/" target="_blank" rel="noopener noreferrer" className="text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
+                            billthedevstudio.com
+                        </a>.
                     </SectionHeading>
 
                     <ul className="space-y-3">
@@ -77,9 +80,9 @@ export const Contact = () => {
                                     href={link.href}
                                     target={link.href.startsWith('mailto') ? undefined : '_blank'}
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-3 text-zinc-300 hover:text-primary transition-colors"
+                                    className="inline-flex items-center gap-3 font-mono text-sm text-zinc-400 hover:text-primary transition-colors"
                                 >
-                                    <link.icon size={18} aria-hidden />
+                                    <link.icon size={16} aria-hidden />
                                     {link.label}
                                 </a>
                             </li>
@@ -87,47 +90,47 @@ export const Contact = () => {
                     </ul>
                 </div>
 
-                <form onSubmit={onSubmit} className="lg:col-span-3 space-y-5 p-6 md:p-8 bg-zinc-900/40 border border-white/10 rounded-xl">
+                <form onSubmit={onSubmit} className="lg:col-span-3 space-y-5 p-6 md:p-8 bg-[#0c0c0e]/90 border border-white/10 backdrop-blur-sm">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         <label className="block">
-                            <span className="block mb-2 text-sm text-zinc-300">Name</span>
+                            <span className="block mb-2 font-mono text-xs uppercase tracking-wider text-zinc-400">Name</span>
                             <input name="name" required autoComplete="name" className={FIELD} />
                         </label>
                         <label className="block">
-                            <span className="block mb-2 text-sm text-zinc-300">Email</span>
+                            <span className="block mb-2 font-mono text-xs uppercase tracking-wider text-zinc-400">Email</span>
                             <input name="email" type="email" required autoComplete="email" className={FIELD} />
                         </label>
                     </div>
 
                     <label className="block">
-                        <span className="block mb-2 text-sm text-zinc-300">What is it about?</span>
+                        <span className="block mb-2 font-mono text-xs uppercase tracking-wider text-zinc-400">Topic</span>
                         <select name="topic" value={topic} onChange={(e) => setTopic(e.target.value)} className={FIELD}>
                             {CONTACT_TOPICS.map((t) => (
-                                <option key={t.id} value={t.id}>{t.title}</option>
+                                <option key={t.id} value={t.id} className="bg-zinc-950">{t.title}</option>
                             ))}
                         </select>
                     </label>
 
                     <label className="block">
-                        <span className="block mb-2 text-sm text-zinc-300">Budget <span className="text-zinc-400">(optional)</span></span>
+                        <span className="block mb-2 font-mono text-xs uppercase tracking-wider text-zinc-400">Budget <span className="text-zinc-600">(optional)</span></span>
                         <input name="budget" placeholder="e.g. $2,000, or hourly" className={FIELD} />
                     </label>
 
                     <label className="block">
-                        <span className="block mb-2 text-sm text-zinc-300">Message</span>
-                        <textarea name="message" required rows={5} className={FIELD} placeholder="What do you need, and by when?" />
+                        <span className="block mb-2 font-mono text-xs uppercase tracking-wider text-zinc-400">Message</span>
+                        <textarea name="message" required rows={4} className={FIELD} placeholder="What are you building, and on what timeline?" />
                     </label>
 
                     <input type="text" name="_honey" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
 
-                    <div className="flex flex-wrap items-center gap-4">
+                    <div className="flex flex-wrap items-center gap-4 pt-1">
                         <button
                             type="submit"
                             disabled={status === 'sending'}
-                            className="inline-flex items-center gap-2 px-6 py-3 font-bold text-black bg-primary rounded-lg hover:bg-white disabled:opacity-60 transition-colors"
+                            className="inline-flex items-center gap-2.5 px-7 py-3.5 font-mono text-xs font-bold uppercase tracking-widest text-black bg-primary border border-primary hover:bg-white hover:border-white disabled:opacity-60 transition-colors"
                         >
-                            <Send size={16} aria-hidden />
-                            {status === 'sending' ? 'Sending…' : 'Send message'}
+                            <Send size={14} aria-hidden />
+                            {status === 'sending' ? 'Sending…' : 'Send Message'}
                         </button>
 
                         <p role="status" className="text-sm">

@@ -66,14 +66,12 @@ export function Lucy() {
   const [lead, setLead] = useState({ name: "", contact: "", message: "" });
   const talk = useAnimationControls();
 
-  // phones: she waits until the visitor is past the first screen, so she never covers the hero
+  // Keep the Hero 100% clean like b06bfde; reveal Lucy smoothly once the visitor scrolls past the first screen.
   useEffect(() => {
-    const narrow = window.matchMedia("(max-width: 639px)");
-    const check = () => setShown(!narrow.matches || window.scrollY > window.innerHeight * 0.9);
+    const check = () => setShown(window.scrollY > window.innerHeight * 0.65);
     check();
     window.addEventListener("scroll", check, { passive: true });
-    narrow.addEventListener("change", check);
-    return () => { window.removeEventListener("scroll", check); narrow.removeEventListener("change", check); };
+    return () => window.removeEventListener("scroll", check);
   }, []);
 
   // the line on the bubble: once per visit, 6 s after load, computers only
@@ -157,10 +155,10 @@ export function Lucy() {
       {!open && (
         <div className={`fixed bottom-0 right-0 z-40 flex items-end transition-[opacity,transform] duration-300 ${shown ? "" : "pointer-events-none translate-y-6 opacity-0"}`}>
           {tease && (
-            <div className="lucy-pop relative mb-[108px] mr-[-14px] max-w-[230px] rounded-[14px_14px_4px_14px] bg-white py-2.5 pl-3.5 pr-7 text-[14px] leading-snug text-[#1C1917] shadow-[0_10px_30px_rgb(0_0_0/.5)]">
-              <button type="button" onClick={hideTease} aria-label={T.close} className="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-[#8A837C] hover:text-[#1C1917]"><X size={14} /></button>
-              <b className="block text-[13px] tracking-[0.06em] text-[#5B48C9]">L.U.C.Y</b>
-              <button type="button" onClick={openIt} className="text-left">{T.tease}</button>
+            <div className="lucy-pop relative mb-[108px] mr-[-14px] max-w-[230px] rounded-[14px_14px_4px_14px] border border-white/15 bg-[#121214]/95 backdrop-blur-md py-2.5 pl-3.5 pr-7 text-[13px] leading-snug text-zinc-200 shadow-[0_14px_34px_rgb(0_0_0/.7)]">
+              <button type="button" onClick={hideTease} aria-label={T.close} className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full text-zinc-500 hover:text-zinc-100"><X size={14} /></button>
+              <b className="block font-mono text-[11px] tracking-[0.12em] text-[#CFC8FF] mb-0.5">L.U.C.Y</b>
+              <button type="button" onClick={openIt} className="text-left hover:text-white transition-colors">{T.tease}</button>
             </div>
           )}
           <button type="button" onClick={openIt} aria-label={`${T.ask}, ${T.role}`} tabIndex={shown ? 0 : -1} className="group block">
@@ -175,8 +173,12 @@ export function Lucy() {
       {open && (
         <motion.section role="dialog" aria-label={`L.U.C.Y, ${T.ai}`}
           initial={reduce ? false : { opacity: 0, y: 28, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ type: "spring", stiffness: 380, damping: 30 }} style={{ transformOrigin: "100% 100%" }}
-          className="fixed inset-x-2 bottom-2 z-[65] h-[min(600px,86dvh)] overflow-hidden rounded-[18px] border border-[#3D3766] bg-gradient-to-b from-[#2B2547] from-0% to-[#1E2142] to-60% shadow-[0_30px_80px_rgb(0_0_0/.6)] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[620px] sm:w-[440px]">
+          transition={{ type: "spring", stiffness: 380, damping: 30 }}
+          style={{
+            transformOrigin: "100% 100%",
+            backgroundImage: "radial-gradient(circle at 76% 24%, rgba(183, 166, 255, 0.2), rgba(14, 14, 16, 0) 58%)",
+          }}
+          className="fixed inset-x-2 bottom-2 z-[65] h-[min(600px,86dvh)] overflow-hidden rounded-[20px] border border-white/15 bg-[#0e0e10] shadow-[0_30px_80px_rgb(0_0_0/.8)] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[610px] sm:w-[430px]">
           <motion.div aria-hidden="true" className="pointer-events-none absolute -right-5 -top-6 w-[230px] sm:-right-6 sm:-top-2 sm:w-[320px]"
             initial={reduce ? false : { y: 70, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 20, delay: 0.08 }}>
             <motion.div animate={talk}>

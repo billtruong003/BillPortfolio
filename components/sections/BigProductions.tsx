@@ -37,13 +37,13 @@ export const BigProductions = () => {
             <div className="container mx-auto px-6">
                 <div className="mb-12">
                     <span className="font-mono text-primary text-xs tracking-[0.4em] uppercase mb-2 block">
-                        Work
+                        02 // Key Deployments
                     </span>
                     <h2 className="text-3xl font-bold text-zinc-100 mb-4">
-                        Selected Work
+                        Impactful Products
                     </h2>
-                    <p className="text-zinc-400 text-sm max-w-2xl">
-                        Products I worked on at studios, plus my own projects. Click a card for the story.
+                    <p className="text-zinc-500 text-sm max-w-2xl">
+                        Major titles and systems I&apos;ve architected at studios and on my own. Click a card for the story.
                     </p>
                 </div>
 
