@@ -16,12 +16,14 @@
   "always_allowed": [
     "data/posts.json",
     "data/docs.json",
-    "public/lab/feed.xml"
+    "public/lab/feed.xml",
+    "docs/image-concepts.md"
   ],
   "scope_ignore": [
     "data/posts.json",
     "data/docs.json",
-    "public/lab/feed.xml"
+    "public/lab/feed.xml",
+    "docs/image-concepts.md"
   ],
   "generic_checks": [],
   "bootstrap": {

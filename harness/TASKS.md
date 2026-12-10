@@ -2,7 +2,7 @@
 
 File này sinh tự động bằng `run report` từ dữ liệu ở `harness/tasks/*.py`. Muốn đổi task thì sửa file dữ liệu rồi sinh lại, đừng sửa tay.
 
-Hiện có 8 task trong 1 phase. 0 tiêu chí chưa có check.
+Hiện có 13 task trong 2 phase. 0 tiêu chí chưa có check.
 
 ## Thứ tự nhóm
 
@@ -18,16 +18,25 @@ Task cùng nhóm không đụng file của nhau nên chạy song song được. 
 | REFA | 6 | T-REFA-06 (S) |
 | REFA | 7 | T-REFA-07 (S) |
 | REFA | 8 | T-REFA-GATE (S) |
+| REWR | 1 | T-REWR-01 (M) |
+| REWR | 2 | T-REWR-02 (M) |
+| REWR | 3 | T-REWR-03 (S) |
+| REWR | 4 | T-REWR-04 (S) |
+| REWR | 5 | T-REWR-GATE (S) |
 
 ## Ý tưởng và task phủ nó
 
 | Mã | Ý tưởng | Task |
 |---|---|---|
 | I-3D | Raw Three.js close-up hologram + soft circular particles | T-REFA-02, T-REFA-06, T-REFA-07 |
+| I-COPY | Builder-voice Arcade descriptions, HLSL-prioritized Docs & tight Lab copy | T-REWR-03 |
+| I-CORE | Unified email, sharp personal positioning & curated resume data | T-REWR-01 |
 | I-FONT | Hybrid Outfit (EN) + Be Vietnam Pro (VI) & clean prose | T-REFA-01 |
 | I-HOME | Pure Hero without topbar clutter, scroll-reveal nav, zero broken images | T-REFA-03, T-REFA-07 |
 | I-LAB | De-AI Dev Lab & Docs (zero emojis, editorial dark-amber) | T-REFA-04 |
 | I-QA | Full static build + automated browser visual audit | T-REFA-05, T-REFA-06 |
+| I-QA2 | Full static build + real browser screenshot audit of rewritten content | T-REWR-04 |
+| I-SECTIONS | High-signal ImpactNumbers, de-AI YouTubeChannels & authentic About page | T-REWR-02 |
 
 ## REFA: Portfolio A-Refined (Classic 3D + Clean Lab)
 
@@ -193,4 +202,109 @@ Nguồn: -
 - **Tiêu chí chấp nhận và cách kiểm:**
   1. Mọi task đã tích hợp của phase vẫn xanh → audit mọi task của phase REFA
   2. Bill reviews local preview at http://localhost:3000 and approves before merging to main → người duyệt xác nhận (`gate`): Bill reviews local preview at http://localhost:3000 and approves before merging to main
+
+
+## REWR: Content Rewrite & Editorial Polish
+
+Unify personal Technical Artist / Senior Unity Engineer voice, fix email/positioning mismatches, curate high-signal portfolio & milestones, de-AI Arcade/YouTube/About copy, and verify visually.
+
+Cổng: All rewritten pages compile cleanly (205 static pages), pass automated checks & real Desktop+Mobile browser visual QA, hosted locally at http://localhost:3000 for Bill to review.
+
+### T-REWR-01: Unify brand data, curate portfolio/milestones & align Contact/Lucy copy
+
+```task
+ID: T-REWR-01
+Phase: REWR
+Nhóm song song: 1
+Cỡ: M
+Phụ thuộc: -
+Ý tưởng: I-CORE
+Sở hữu file: data/site.json, data/resume.json, data/services.ts, components/overlay/Lucy.tsx, components/sections/Contact.tsx
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Fix email mismatch (billtruong003@gmail.com everywhere including Lucy.tsx). Sharpen data/site.json and data/resume.json (profile.about, company stories, productions priority order, curated high-signal portfolio adding Timeless Soul & Zombie War and removing beginner filler, factual Awards & Recognition milestones, remove Marathon Edu from top studio logos while keeping it in Teaching). Align Contact.tsx, data/services.ts, and Lucy.tsx copy to Bill's personal Unity Engineer / Technical Artist voice with clear pointer to billthedevstudio.com for studio outsourcing.
+- **Không làm:** Never invent fake companies, metrics, or credentials; keep 100% factual career data from resume.json.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Single unified email (billtruong003@gmail.com) and zero truongbill003 typo → lệnh `python -c import json; l=open('components/overlay/Lucy.tsx',encoding='utf-8').read(); s=json.loads(open('data/site.json',encoding='utf-8').read()); r=json.loads(open('data/resume.json',encoding='utf-8').read()); assert 'truongbill003' not in l, 'Old wrong email still in Lucy.tsx'; assert 'billtruong003@gmail.com' in l, 'Unified email missing from Lucy.tsx'; assert s['email'] == r['profile']['contact']['email'] == 'billtruong003@gmail.com'; assert 'What are his rates?' not in l, 'Old rates chip still in Lucy.tsx'; print('CORE_CONTENT_UNIFIED')` thoát 0, output có `CORE_CONTENT_UNIFIED`
+  2. TypeScript and ESLint pass → lệnh `cmd /c npx tsc --noEmit && npm run lint` thoát 0
+
+### T-REWR-02: Rewrite & unify Homepage sections (Impact, TrustedBy, YouTube, Awards) & /about
+
+```task
+ID: T-REWR-02
+Phase: REWR
+Nhóm song song: 2
+Cỡ: M
+Phụ thuộc: T-REWR-01
+Ý tưởng: I-SECTIONS
+Sở hữu file: components/sections/ImpactNumbers.tsx, components/sections/TrustedBy.tsx, components/sections/YouTubeChannels.tsx, components/sections/Certifications.tsx, app/page.tsx, app/about/page.tsx
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Upgrade ImpactNumbers to lead with engineering milestones (50M+ Downloads, 72-90 FPS Quest VR, 10 Playable Builds, 48 Technical Lessons) in crisp dark-amber cards. Unify YouTubeChannels to the #0c0c0e + #FFB84D dark-amber design language (removing red/pink/violet gradient banners and bubbly rounded-2xl cards). Polish TrustedBy, Certifications (renamed Milestones & Recognition), app/page.tsx Interactive Lab strip, and rewrite app/about/page.tsx into an authentic, sharp-bordered personal narrative.
+- **Không làm:** No rainbow red/violet gradients on YouTubeChannels; no rounded-full AI pill buttons on /about.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. YouTubeChannels de-rainbowed and ImpactNumbers uses Game Arcade label → lệnh `python -c y=open('components/sections/YouTubeChannels.tsx',encoding='utf-8').read(); i=open('components/sections/ImpactNumbers.tsx',encoding='utf-8').read(); a=open('app/about/page.tsx',encoding='utf-8').read(); assert 'from-red-900' not in y and 'text-violet-400' not in y, 'Rainbow styles still in YouTubeChannels'; assert 'Game Lab' not in i, 'Stale Game Lab label in ImpactNumbers'; assert 'rounded-full' not in a, 'Old rounded-full buttons remain in About'; print('SECTIONS_REWRITTEN')` thoát 0, output có `SECTIONS_REWRITTEN`
+  2. TypeScript and ESLint pass → lệnh `cmd /c npx tsc --noEmit && npm run lint` thoát 0
+
+### T-REWR-03: Rewrite Arcade game descriptions, prioritize HLSL Docs & tighten Lab copy
+
+```task
+ID: T-REWR-03
+Phase: REWR
+Nhóm song song: 3
+Cỡ: S
+Phụ thuộc: T-REWR-02
+Ý tưởng: I-COPY
+Sở hữu file: public/webgl-games/registry.json, lib/series.ts, lib/docs-tracks.ts, app/lab/page.tsx, app/docs/page.tsx
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Rewrite all 10 WebGL game descriptions in public/webgl-games/registry.json into crisp, honest builder voice (removing AI buzzwords like 'dynamic fusion' and 'epic arena'). Promote HLSL cho Unity to track #2 right after C# in lib/docs-tracks.ts and tighten Vietnamese track descriptions. Tighten series descriptions in lib/series.ts (labeling SwiftUI clearly as Archive) and refine Lab/Docs hero intros.
+- **Không làm:** Do not break any game IDs, build URLs, series IDs, or doc track IDs.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Arcade registry valid JSON without AI cliches and HLSL promoted in docs-tracks → lệnh `python -c import json; reg=json.loads(open('public/webgl-games/registry.json',encoding='utf-8').read()); txt=json.dumps(reg, ensure_ascii=False).lower(); assert 'dynamic fusion' not in txt and 'epic arena' not in txt, 'AI buzzwords remain in registry.json'; assert len(reg['games']) == 10, 'Game count changed'; dt=open('lib/docs-tracks.ts',encoding='utf-8').read(); assert dt.index("id: 'hlsl'") < dt.index("id: 'javascript'"), 'HLSL not promoted above JS'; print('ARCADE_LAB_DOCS_REWRITTEN')` thoát 0, output có `ARCADE_LAB_DOCS_REWRITTEN`
+  2. TypeScript and ESLint pass → lệnh `cmd /c npx tsc --noEmit && npm run lint` thoát 0
+
+### T-REWR-04: Full static build + automated Desktop & Mobile visual QA of rewritten site
+
+```task
+ID: T-REWR-04
+Phase: REWR
+Nhóm song song: 4
+Cỡ: S
+Phụ thuộc: T-REWR-03
+Ý tưởng: I-QA2
+Sở hữu file: -
+File mới: harness/results/rewrite-verification.md
+Nguồn: -
+```
+
+- **Việc cần làm:** Run full npm run build (205 static pages), visually audit updated Homepage sections (ImpactNumbers, TrustedBy, YouTubeChannels, Portfolio, Recognition, Contact), /about/, /arcade/, /lab/, and /docs/ across Desktop 1440x900 and Mobile 390x844, inspect screenshots pixel-by-pixel, and record report in harness/results/rewrite-verification.md.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Full static production build succeeds cleanly (205 pages) → lệnh `cmd /c npm run build` thoát 0, output có `Generating static pages`
+  2. Visual verification report recorded for Phase REWR → tài liệu `harness/results/rewrite-verification.md` có: 1440, 390, Console errors: 0, Horizontal overflow: 0
+
+### T-REWR-GATE: Cổng REWR
+
+```task
+ID: T-REWR-GATE
+Phase: REWR
+Nhóm song song: 5
+Cỡ: S
+Phụ thuộc: mọi task của phase
+Ý tưởng: -
+Sở hữu file: -
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Chạy audit của phase, sinh báo cáo cổng (run gate REWR), gom mục cần người duyệt xem.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Mọi task đã tích hợp của phase vẫn xanh → audit mọi task của phase REWR
+  2. Bill reviews rewritten content at http://localhost:3000 and approves before merging to main → người duyệt xác nhận (`gate`): Bill reviews rewritten content at http://localhost:3000 and approves before merging to main
 
