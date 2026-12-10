@@ -30,6 +30,55 @@
   }
  ],
  "tasks": {
+  "T-DEAI-01": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  },
+  "T-DEAI-02": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  },
+  "T-DEAI-03": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  },
+  "T-DEAI-04": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  },
+  "T-DEAI-05": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  },
+  "T-DEAI-06": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  },
+  "T-DEAI-GATE": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  },
   "T-REFA-01": {
    "attempts": 0,
    "base": "d1547c7a62cf63034b2c3847024cbe4a897acff5",
