@@ -701,6 +701,20 @@
    "history": [],
    "posts": 0,
    "status": "todo"
+  },
+  "T-VOICE-01": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  },
+  "T-VOICE-GATE": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
   }
  },
  "version": 2
