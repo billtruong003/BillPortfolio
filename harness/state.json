@@ -776,6 +776,34 @@
    "started_at": "2026-12-10T16:50:29",
    "status": "integrated"
   },
+  "T-VOICE-03": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  },
+  "T-VOICE-04": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  },
+  "T-VOICE-05": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  },
+  "T-VOICE-06": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  },
   "T-VOICE-GATE": {
    "attempts": 0,
    "extra_attempts": 0,
