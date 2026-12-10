@@ -54,5 +54,45 @@ TASKS = [
             ),
         ],
     ),
-    gate_task("VOICE", 2, "Bill reviews pilot voice at /lab/shader-toon-urp/ & /docs/hlsl/shader-la-gi/ and approves full rollout"),
+    T(
+        "T-VOICE-02",
+        "Recalibrate pilot voice to Bill's exact relaxed YouTube-dev tone on shader-toon-urp & 01-shader-la-gi",
+        "VOICE",
+        2,
+        "S",
+        deps=["T-VOICE-01"],
+        owns=[
+            "content/posts/shader/shader-toon-urp.md",
+            "content/docs/hlsl/01-shader-la-gi.md",
+        ],
+        ideas=["I-VOICE-PILOT"],
+        work=(
+            "Rewrite shader-toon-urp.md and docs/hlsl/01-shader-la-gi.md in Bill's exact relaxed, natural conversational Vietnamese dev tone "
+            "(matching Bill's own sample opener 'Hello ae, lại là Bill đây... Oke rồi không chần chừ nữa let's gooo' without forced try-hard jokes)."
+        ),
+        avoid="No forced jokes every paragraph, no em-dashes (—), no HTML boxes, no emojis.",
+        criteria=[
+            C(
+                "Pilot matches Bill's relaxed tone with zero em-dashes or HTML boxes",
+                cmd(
+                    [
+                        "python", "-c",
+                        "p=open('content/posts/shader/shader-toon-urp.md',encoding='utf-8').read(); "
+                        "d=open('content/docs/hlsl/01-shader-la-gi.md',encoding='utf-8').read(); "
+                        "assert 'Hello ae, lại là Bill đây' in p, 'Missing Bill opener'; "
+                        "assert '—' not in p and '—' not in d, 'Em-dash found'; "
+                        "assert 'class=\"lesson-' not in p, 'HTML box found'; "
+                        "print('VOICE_CALIBRATED_V2')"
+                    ],
+                    name="voice-v2-check",
+                    expect="VOICE_CALIBRATED_V2",
+                ),
+            ),
+            C(
+                "Static production build succeeds cleanly",
+                cmd(["cmd", "/c", "npm run build"], name="next-build-voice-02", expect="Generating static pages", tier="fast"),
+            ),
+        ],
+    ),
+    gate_task("VOICE", 3, "Bill approves calibrated pilot voice before rolling out across all Lab & Docs"),
 ]
