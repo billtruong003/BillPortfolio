@@ -16,7 +16,9 @@ featured: false
 
 ## Define buff rules before adding drop randomness
 
-Save the scene as `SEU_09_Pickups`. The tricky part of pickups is not loot probability, it is cleanly refreshing active timers and clearing buffs on death. Lock down each pickup's exact rules first:
+Now that we have a real game loop, let's give runs some momentum and reward. Today we're adding three classic arcade pickups: Extra Life, Shield, and Rapid Fire.
+
+Save the scene as `SEU_09_Pickups`. The sneaky part of pickups isn't loot probability; it's cleanly refreshing active timers and wiping buffs on death. Lock down each pickup's exact rules first:
 
 | Type | Effect | On re-collect | Expiration |
 |---|---|---|---|
@@ -64,7 +66,7 @@ In `ScriptableObjects/Pickups`, create `Pickup_ExtraLife` (`ExtraLife`, Fall Spe
 
 Create **`Weapon_Rapid`** (**Shots Per Second = 15**, **Projectile Speed = 14**, **Damage = 1**) and assign it to `Pickup_RapidFire.weaponOverride`.
 
-Update `PlayerShooting` from the lesson 9 package, which adds `OverrideWeapon` and `ClearOverride`. Never mutate `Weapon_Laser` fields at runtime to implement rapid fire; ScriptableObject edits persist after Play Mode stops.
+Update `PlayerShooting` from the lesson 9 package, which adds `OverrideWeapon` and `ClearOverride`. Never cheat by mutating `Weapon_Laser` fields at runtime for rapid fire: remember from lesson 6 that ScriptableObject edits persist after Play Mode ends, which would leave your base laser firing like a minigun on the next run.
 
 **Assets/_ShootEmUp/Scripts/Player/PlayerPowerups.cs**
 
@@ -241,7 +243,7 @@ Create **`Pickup_Generic.prefab`**: Layer **Pickup**, Sprite Renderer on Sorting
 
 ![The Pickup_Generic prefab](/images/posts/unity-shmup/09/pickup_04_pickup-prefab.webp)
 
-Drop one `Pickup_Generic` manually above the ship and test all three `PickupData` assets directly before enabling RNG. Testing deterministic pickups first separates pickup bugs from bad RNG rolls. Delete the test instance once verified.
+Drop one `Pickup_Generic` manually above the ship and test all three `PickupData` assets before wiring up RNG. Always test pickups deterministically first; nothing eats an afternoon faster than debugging a broken pickup while wondering if you're just rolling unlucky drops. Delete the test instance once verified.
 
 ## Refresh timers instead of overlapping coroutines
 
@@ -252,7 +254,7 @@ Drop one `Pickup_Generic` manually above the ship and test all three `PickupData
 | `t = 6` | Shield remains active |
 | `t = 10` | Shield expires |
 
-`Restart(ref slot, routine)` stops the previous coroutine before starting a new one. Without cancelling, the first coroutine wakes at `t = 6` and strips the freshly refreshed shield prematurely. Separate `shieldRoutine` and `weaponRoutine` slots allow both buffs to run concurrently.
+`Restart(ref slot, routine)` stops the previous coroutine before starting a new one. Forget to cancel it and the first coroutine wakes up right on schedule at `t = 6`, ripping away your freshly refreshed shield way too early. Separate `shieldRoutine` and `weaponRoutine` slots let both buffs run at the same time.
 
 ![The shield active around the ship](/images/posts/unity-shmup/09/pickup_09_shield-active.webp)
 
@@ -364,7 +366,9 @@ Create **PickupPool** (`Prefab = Pickup_Generic`, `Prewarm = 5`, `Max Size = 30`
 
 ## Verification pass
 
-Verify six cases: `ExtraLife` clamps at `Max`, `Shield` blocks damage and expires cleanly, `RapidFire` reverts to `Weapon_Laser`, collecting a duplicate refreshes the timer cleanly, pickups ignore a dead ship after Game Over, and Restart clears every active buff. Remember that at `dropChance = 0.3`, dry streaks of 5 to 7 kills are statistically normal.
+Run through six quick checks: `ExtraLife` clamps at `Max`, `Shield` blocks damage and expires cleanly, `RapidFire` reverts to `Weapon_Laser`, grabbing a duplicate refreshes the timer without cutting out early, pickups ignore a dead ship after Game Over, and Restart clears every active buff. Keep in mind that at `dropChance = 0.3`, dry streaks of 5 to 7 kills are totally normal.
+
+Play a couple of runs, chain a Shield straight into Rapid Fire, and save the scene once everything resets cleanly. Next up is easily my favorite lesson in the series: sound, hit flashes, explosions, and screen shake.
 
 ## Source for this stage
 

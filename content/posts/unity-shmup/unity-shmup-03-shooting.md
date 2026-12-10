@@ -14,29 +14,31 @@ published: true
 featured: false
 ---
 
+Chào mọi người, tàu bay mượt rồi, sang bài này tụi mình gắn súng để bắn đạn nha.
+
 ## Tách người bắn khỏi viên đạn
 
-Bài này thêm khả năng bắn đạn cho tàu. Kết quả cuối bài là một chuỗi laser bay liên tục, đồng thời Hierarchy sẽ đầy `Bullet_Player(Clone)` sinh ra rồi bị hủy liên tục, tạo tiền đề trực tiếp cho Object Pool ở bài 4.
+Cuối bài, tàu sẽ bắn chuỗi laser liên tục và Hierarchy sẽ đầy `Bullet_Player(Clone)` sinh ra rồi bị xóa liên hồi, làm nền trực tiếp cho Object Pool ở bài 4 nhé.
 
 ![Tàu bắn một tràng laser lên phía trên](/images/posts/unity-shmup/03/shoot_06_firing.webp)
 
-Lưu scene bài 2 thành `SEU_03_Shoot`. Logic được tách thành hai script vì vòng đời khác nhau:
+Lưu scene bài 2 thành `SEU_03_Shoot`. Phần bắn tách làm hai script vì vòng đời khác nhau:
 
-- **`PlayerShooting`**: quyết định *khi nào* và *ở đâu* sinh ra viên đạn.
-- **`Projectile`**: quyết định viên đạn *bay thế nào* và *tồn tại bao lâu* độc lập với tàu.
+- **`PlayerShooting`**: quyết định *khi nào* và *ở đâu* bắn ra viên đạn.
+- **`Projectile`**: lo viên đạn *bay thế nào* và *sống bao lâu* độc lập với tàu.
 
 ## Dựng Prefab viên đạn
 
-Mọi thực thể sinh ra lúc runtime (đạn, địch, hiệu ứng) đều cần lưu thành Prefab. Sửa trong Prefab Mode sẽ áp dụng cho mọi bản sao; sửa trên instance trong scene chỉ ghi đè riêng bản đó (hiển thị chữ đậm).
+Mọi thứ sinh ra lúc runtime (đạn, địch, hiệu ứng) đều lưu thành Prefab. Sửa trong Prefab Mode áp dụng cho mọi bản sao; sửa trên instance ngoài scene chỉ ghi đè riêng bản đó (chữ in đậm).
 
-1. Tạo Empty tên **Bullet_Player**, gắn Sprite Renderer với sprite laser, Sorting Layer **Projectiles**, chỉnh scale nhỏ hơn tàu.
-2. Tạo và gắn script `Projectile` (mục dưới), đặt `Speed = 14`, `Lifetime = 2`.
-3. Chỉnh Rigidbody 2D sang **Kinematic**, bật **Interpolate** (sẵn sàng cho va chạm ở bài 5).
-4. Kéo `Bullet_Player` từ Hierarchy thả vào folder `Prefabs` để tạo file `.prefab`, sau đó xóa object gốc khỏi Hierarchy.
+1. Tạo Empty **Bullet_Player**, gắn Sprite Renderer với sprite laser, Sorting Layer **Projectiles**, chỉnh scale nhỏ hơn tàu.
+2. Tạo và gắn `Projectile` (mục dưới), đặt `Speed = 14`, `Lifetime = 2`.
+3. Đặt Rigidbody 2D sang **Kinematic**, bật **Interpolate** (chờ sẵn cho va chạm bài 5).
+4. Kéo `Bullet_Player` thả vào folder `Prefabs` thành `.prefab`, rồi xóa object gốc khỏi Hierarchy nha.
 
 ![Bullet_Player.prefab nằm trong folder Prefabs](/images/posts/unity-shmup/03/shoot_02_prefab-in-project.webp)
 
-Double click vào prefab để mở **Prefab Mode** và kiểm tra cấu hình khuôn:
+Double click vào prefab để mở **Prefab Mode** và kiểm tra lại cấu hình khuôn cho chắc:
 
 ![Inspector của Bullet_Player trong Prefab Mode](/images/posts/unity-shmup/03/shoot_01_bullet-prefab-inspector.webp)
 
@@ -80,18 +82,18 @@ namespace ShootEmUp.Combat
 }
 ```
 
-- Dùng `transform.up` thay vì `Vector2.up` để đạn bay theo góc xoay của chính nó (bài 5 cần đạn địch bay xuống chỉ việc xoay prefab 180°).
-- Hẹn giờ hủy đặt trong `OnEnable` thay vì `Start` để chuẩn bị cho việc bật/tắt object ở bài 4 (`Start` chỉ chạy một lần duy nhất). Lưu ý bài 4 sẽ phải thay `Destroy(gameObject, lifetime)` bằng cơ chế trả về pool, nếu không đạn tái sử dụng sẽ bị xóa giữa chừng.
+- Dùng `transform.up` thay vì `Vector2.up` để đạn bay theo góc xoay của nó (đạn địch bay xuống chỉ việc xoay prefab 180°).
+- Đặt hẹn giờ hủy trong `OnEnable` thay vì `Start` để đón đầu bài 4 (`Start` chỉ chạy một lần). Sang bài 4 nhớ bỏ hẳn `Destroy(gameObject, lifetime)` thay bằng trả về pool, không là đạn tái sử dụng tự biến mất giữa chừng.
 
-Kiểm tra nhanh: kéo prefab vào giữa scene, bấm Play xem đạn bay lên và biến mất sau 2 giây, rồi Stop và xóa instance thử.
+Test nhanh: kéo prefab ra giữa scene, bấm Play xem đạn bay lên rồi biến mất sau 2 giây, xong Stop và xóa instance thử nhé.
 
 ## Đặt điểm bắn Muzzle
 
-Tạo Empty con của `Player` tên **Muzzle**, Local Position `(0, 1.05, 0)`, Local Rotation `(0, 0, 0)`. Không cần renderer hay collider. Dùng Transform con thay vì hard-code offset trong C# giúp bạn kéo chỉnh vị trí nòng súng trực tiếp trong Scene view hoặc mở rộng sang hai nòng sau này.
+Tạo Empty con của `Player` tên **Muzzle**, Local Position `(0, 1.05, 0)`, Local Rotation `(0, 0, 0)`, không cần renderer hay collider. Dùng Transform con thay vì hard-code offset giúp kéo chỉnh đầu nòng trong Scene view rất tiện, sau mở rộng hai nòng cũng dễ.
 
 ## Action Fire và Cooldown theo thời gian
 
-Mở `ShmupControls`, thêm Action **Fire** (Action Type **Button**) vào map **Gameplay** với ba binding: `Space`, chuột trái, và `<Gamepad>/buttonSouth`. Bấm **Save Asset**.
+Mở `ShmupControls`, thêm Action **Fire** (Action Type **Button**) vào map **Gameplay** với `Space`, chuột trái và `<Gamepad>/buttonSouth`. Lại nhắc nhẹ: nhớ **Save Asset** nha!
 
 Tạo `Scripts/Player/PlayerShooting.cs`:
 
@@ -149,12 +151,12 @@ namespace ShootEmUp.Player
 }
 ```
 
-- `IsPressed()` trả về true suốt lúc giữ nút (nếu muốn bắn từng phát theo từng cú nhấn, đổi sang `WasPressedThisFrame()`).
-- Cooldown dùng `Time.time` thay vì đếm frame để tốc độ bắn không phụ thuộc fps (144 fps và 30 fps đều giữ nhịp ~6 phát/giây, dù ở fps rất thấp nhịp bắn vẫn bị làm tròn theo frame). Với `shotsPerSecond = 6`, chu kỳ mục tiêu là `1/6 ≈ 0.167` giây:
-  - **t = 0**: bắn ngay nếu đang giữ nút.
-  - **0 < t < 0.167**: bỏ qua dù vẫn giữ nút.
-  - **t ≥ 0.167**: frame kế tiếp thỏa điều kiện sẽ bắn phát mới.
-- Đọc input bắn nằm trong `Update` để nhạy theo từng khung hình, còn di chuyển đạn nằm trong `FixedUpdate` theo nhịp Rigidbody.
+- `IsPressed()` trả về true liên tục suốt lúc giữ phím (nếu anh em muốn bấm từng cái bắn từng phát thì đổi qua `WasPressedThisFrame()`).
+- Cooldown tính bằng `Time.time` chứ không đếm frame, để tốc độ bắn không bị phụ thuộc fps (máy 144 fps hay 30 fps đều giữ nhịp khoảng 6 phát/giây, dù fps quá thấp thì vẫn có chút làm tròn theo frame). Với `shotsPerSecond = 6`, chu kỳ mỗi phát là `1/6 ≈ 0.167` giây:
+  - **t = 0**: bắn ngay lập tức nếu đang giữ nút.
+  - **0 < t < 0.167**: bỏ qua kể cả khi vẫn đang giữ nút.
+  - **t ≥ 0.167**: frame tiếp theo thỏa điều kiện sẽ bắn phát kế tiếp.
+- Đọc input bắn đặt trong `Update` cho nhạy theo từng khung hình, còn di chuyển viên đạn nằm trong `FixedUpdate` để khớp nhịp Rigidbody.
 
 ## Nối reference cho PlayerShooting
 
@@ -169,22 +171,22 @@ Add Component `PlayerShooting` lên `Player`:
 | Muzzle | Hierarchy | Player/Muzzle |
 | Shots Per Second | Nhập tay | 6 |
 
-`Controls` và `Projectile Prefab` là asset nên kéo từ Project; `Muzzle` kiểu `Transform` nên bắt buộc kéo từ Hierarchy.
+`Controls` và `Projectile Prefab` là asset nên kéo từ Project; riêng `Muzzle` có kiểu `Transform` trong scene nên bắt buộc kéo từ Hierarchy nhé.
 
 ![PlayerShooting sau khi nối đủ ba reference](/images/posts/unity-shmup/03/shoot_04_player-inspector-after-wire.webp)
 
 ## Kiểm tra và quan sát Hierarchy
 
-Bấm Play, vừa di chuyển vừa giữ Fire. Đạn phải sinh tại mũi tàu, bay độc lập không dính theo tàu, ngừng sinh khi thả phím và tự xóa sau 2 giây.
+Bấm Play, vừa lái tàu vừa giữ phím bắn. Đạn phải xuất phát ngay mũi tàu, bay thẳng độc lập chứ không dính lây theo hướng tàu rẽ, thả phím là ngừng bắn và tự biến mất sau 2 giây.
 
-Mở rộng Hierarchy lúc đang giữ Space:
+Bây giờ anh em mở rộng cột Hierarchy ra trong lúc đang giữ Space xem thử nhé:
 
 ![Hàng loạt Bullet_Player(Clone) trong Hierarchy lúc Play](/images/posts/unity-shmup/03/shoot_05_hierarchy-clones-in-play.webp)
 
-Số đạn sống đồng thời xấp xỉ `shotsPerSecond × lifetime ≈ 12` viên. Mỗi lần tạo là một lần `Instantiate` cấp phát bộ nhớ, mỗi lần biến mất là một lần `Destroy` sinh rác cho Garbage Collector. Với 12 viên bạn chưa thấy giật, nhưng tới bài 7 khi màn hình có hàng chục địch và đạn cùng lúc, chi phí này sẽ bộc lộ rõ. Bài 4 sẽ thay toàn bộ vòng đời này bằng Object Pool.
+Số đạn tồn tại cùng lúc khoảng `shotsPerSecond × lifetime ≈ 12` viên. Mỗi phát là một lần `Instantiate` cấp phát bộ nhớ, mỗi lần hết hạn là một lần `Destroy` xả rác cho Garbage Collector. Mới 12 viên thì máy chạy êm ru, nhưng tới bài 7 khi địch và đạn phủ kín màn hình, chi phí này sẽ lộ rõ thành khựng frame. Bài 4 sẽ thay toàn bộ bằng Object Pool.
 
 ## Mã nguồn chặng này
 
-[Tải script bài 3](/downloads/shmup/lesson-03.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp từ bài trước thì chép đè file cùng đường dẫn.
+[Tải script bài 3](/downloads/shmup/lesson-03.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp thì chép đè file cùng đường dẫn.
 
-Tiếp theo: [Shmup #4](/lab/unity-shmup-04-object-pool).
+Hẹn gặp anh em ở bài 4 để dọn sạch đống `Clone` này bằng Object Pool nha: [Shmup #4](/lab/unity-shmup-04-object-pool).

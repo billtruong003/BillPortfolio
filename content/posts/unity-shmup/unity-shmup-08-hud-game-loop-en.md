@@ -16,7 +16,9 @@ featured: false
 
 ## Define the run state machine first
 
-Save the scene as `SEU_08_HUD`. A run cycles through three states without touching `Time.timeScale`:
+Waves are rolling in and lasers are popping bugs, which means we're super close to an actual game. What's missing is a score counter, a proper Game Over screen, and a clean Restart button.
+
+Save the scene as `SEU_08_HUD`. A run cycles through three states without ever touching `Time.timeScale`:
 
 | State | Behavior |
 |---|---|
@@ -42,7 +44,7 @@ Event flow stays strictly one-way:
 
 `Health` knows nothing about scoring, `GameSession` knows nothing about UI, and `HudView` only subscribes and renders. Passing the `Enemy` instance in `Enemy.Killed` exposes both `Data` and death position before pool return (reused by lessons 9 and 10).
 
-Overwrite `Enemy.cs` with the lesson 8 version, which subscribes to `Health.Died` and raises static `Enemy.Killed`. Because `Killed` is static, every subscriber must unsubscribe in `OnDisable` to avoid leaking references across scene reloads.
+Overwrite `Enemy.cs` with the lesson 8 version, which subscribes to `Health.Died` and raises static `Enemy.Killed`. Watch out here: because `Killed` is static, forgetting to unsubscribe in `OnDisable` is a classic Unity leak across scene reloads (restart twice and suddenly every bug awards triple points).
 
 ## Implement GameSession
 
@@ -131,7 +133,7 @@ Disabling the ship's collider (and any child colliders) prevents dead-ship colli
 
 Create **GameObject → UI → Canvas** named `HUD` (**Screen Space - Overlay**). Set **Canvas Scaler** to **Scale With Screen Size**, **Reference Resolution = 1080 × 1920**, **Match = 0.5**. Import TMP Essentials when creating your first TMP Text.
 
-On `EventSystem`, ensure it uses **InputSystemUIInputModule** (click **Replace** if `StandaloneInputModule` was added). Its built-in UI actions handle mouse/gamepad clicks without adding a UI map to `ShmupControls`.
+On `EventSystem`, make sure it uses **InputSystemUIInputModule** (Unity still likes dropping a legacy `StandaloneInputModule` onto new canvases, so hit **Replace** right away or your Restart button will sit there ignoring clicks). Its built-in UI actions handle mouse and gamepad clicks without adding a UI map to `ShmupControls`.
 
 Build this hierarchy:
 
@@ -236,7 +238,7 @@ On `RestartButton`, add an **On Click ()** entry, drag `HUD` into the target slo
 
 ![The RestartButton's On Click pointing at HudView.OnRestartClicked](/images/posts/unity-shmup/08/hud_07_restart-button-onclick.webp)
 
-Open **File → Build Profiles → Scene List** and add `SEU_08_HUD` so `SceneManager.LoadScene` resolves its build index cleanly.
+Open **File → Build Profiles → Scene List** and add `SEU_08_HUD` so `SceneManager.LoadScene` resolves its build index cleanly (skip this and Restart will throw an error in the Console).
 
 ## Verify all three states
 
@@ -250,7 +252,9 @@ Open **File → Build Profiles → Scene List** and add `SEU_08_HUD` so `SceneMa
 
 ![The ship still present in the Hierarchy after death](/images/posts/unity-shmup/08/hud_11_player-health-keep.webp)
 
-3. **Restart**: restart three consecutive times. Score must reset to 0, HP must refill, and kills must never double-score (double-scoring means a static event listener was not unsubscribed in `OnDisable`).
+3. **Restart**: restart three consecutive times. Score must reset to 0, HP must refill, and kills must never double-score (double-scoring is the dead giveaway that a static event listener wasn't unsubscribed in `OnDisable`).
+
+Once all three restarts behave cleanly, save your scene. You've got a complete playable loop now! Meet me in lesson 9 to add heal, shield, and rapid-fire pickups.
 
 ## Source for this stage
 

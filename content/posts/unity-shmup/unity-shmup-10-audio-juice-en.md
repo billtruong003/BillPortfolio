@@ -16,7 +16,9 @@ featured: false
 
 ## Map events to feedback without changing gameplay logic
 
-Save the scene as `SEU_10_Juice`. No damage or wave numbers change here: we add four decoupled presentation layers (audio, hit flash, pooled explosions, and camera shake) so players hear shots, see impacts, register kills, and feel ship hits. Build and verify one stage at a time.
+Welcome to the fun one! Right now the game plays well, sure, but it's completely silent and hits feel a little flat. Today we bring it to life without changing a single damage or wave number.
+
+Save the scene as `SEU_10_Juice`. We'll bolt on four decoupled presentation layers (audio, hit flash, pooled explosions, and camera shake) so you can hear shots, see impacts, register kills, and really feel ship hits. Build and test one stage at a time:
 
 | Event | Sound | Visual | Camera |
 |---|---|---|---|
@@ -113,7 +115,7 @@ namespace ShootEmUp.Audio
 }
 ```
 
-`PlayOneShot` overlaps rapid SFX on a single `AudioSource` without cutting off active clips. Lowering `laserVolume` to `0.35` keeps rapid fire from masking damage warnings.
+`PlayOneShot` overlaps rapid SFX on a single `AudioSource` without cutting off active clips. Trust me, keep `laserVolume` down around `0.35`: full-volume rapid fire gets tiring fast and drowns out the player-hit warning.
 
 Create an Empty named **`GameSfx`**, add an `AudioSource` (**Play On Awake = false**, **Spatial Blend = 0** for 2D audio), and wire the five sources and clips (leave `Camera Shake` empty until stage 4):
 
@@ -288,7 +290,7 @@ namespace ShootEmUp.FX
 }
 ```
 
-Using `MaterialPropertyBlock` instead of `spriteRenderer.material` sets `_FlashAmount` per renderer without cloning the material per enemy. Resetting `SetFlash(0f)` in `OnEnable` and `OnDisable` prevents pooled enemies killed mid-flash from respawning solid white.
+Using `MaterialPropertyBlock` instead of `spriteRenderer.material` sets `_FlashAmount` per renderer without silently cloning a new material for every enemy. And resetting `SetFlash(0f)` in both `OnEnable` and `OnDisable` prevents that goofy pooling bug where an enemy killed mid-flash respawns stuck solid white.
 
 ![A flash frame on an enemy that just took a hit](/images/posts/unity-shmup/10/juice_04_enemy-prefab-hitflash.webp)
 
@@ -358,7 +360,7 @@ Confirm each explosion returns to inactive after playing and replays cleanly on 
 
 ## Stage 4: CameraRig and CameraShake
 
-Shaking `Main Camera` directly shifts `ScreenBounds`, causing player clamp bounds and spawn bounds to jitter on every hit. Instead, create an Empty named **`CameraRig`** at `(0, 0, 0)`, parent `Main Camera` under it at local `(0, 0, −10)`, and overwrite `PlayerMovement` and `ScreenBounds` with the lesson 10 package versions so gameplay coordinates read from `CameraRig`.
+Shaking `Main Camera` directly shifts `ScreenBounds`, causing player clamp bounds and spawn bounds to jitter on every hit (remember back in lesson 2 when I mentioned we'd add a camera rig later? This is why). Create an Empty named **`CameraRig`** at `(0, 0, 0)`, parent `Main Camera` under it at local `(0, 0, −10)`, and overwrite `PlayerMovement` and `ScreenBounds` with the lesson 10 package versions so gameplay coordinates read from `CameraRig`.
 
 Attach `CameraShake` to **`Main Camera`** (not the rig):
 
@@ -429,7 +431,9 @@ Play a complete run through Game Over and Restart and confirm five invariants:
 
 ![A run with sound, flash, explosions, and shake all active](/images/posts/unity-shmup/10/juice_08_juice.webp)
 
-Disabling `GameSfx`, `HitFlash`, and `ExplosionOnKill` should revert presentation to lesson 9 with zero gameplay regressions.
+Disabling `GameSfx`, `HitFlash`, and `ExplosionOnKill` should revert presentation back to lesson 9 with zero gameplay regressions.
+
+Throw on headphones, play a full run, and enjoy the night-and-day difference. That's the entire game built! Save `SEU_10_Juice`, and let's ship it to the browser in our final lesson.
 
 ## Source for this stage
 

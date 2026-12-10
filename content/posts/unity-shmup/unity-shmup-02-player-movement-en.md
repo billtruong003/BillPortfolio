@@ -16,7 +16,9 @@ featured: false
 
 ## From hardware input to world position
 
-Unity's Input System separates hardware bindings from gameplay code:
+Welcome back! Last time we framed our 9:16 stage, set up the parallax stars, and parked our ship near the bottom. Now let's actually fly it.
+
+Unity's Input System keeps hardware bindings nicely separated from gameplay code:
 
 `Device → Binding → Move Action → Vector2 → Rigidbody2D.MovePosition`
 
@@ -42,7 +44,7 @@ Select `ShootEmUp.asmdef`, open **Assembly Definition References**, add **Unity.
 
 ![Unity.InputSystem listed in the ShootEmUp.asmdef references](/images/posts/unity-shmup/02/move_02_asmdef-inspector.webp)
 
-Without this reference, Unity throws `namespace UnityEngine.InputSystem could not be found` even though the package is installed. Always check `.asmdef` references first when you see that error.
+Without this reference, Unity throws `namespace UnityEngine.InputSystem could not be found` even though the package is clearly installed. That one trips up just about everyone the first time they use `.asmdef` files, so always check your assembly references first when a known package suddenly "doesn't exist."
 
 ## Read in Update, move in FixedUpdate
 
@@ -162,18 +164,20 @@ Press Play, click inside Game view, and test every case:
 
 ## Troubleshooting
 
-If the ship refuses to move, check these in order:
+If the ship refuses to budge, run down this quick checklist in order:
 
-1. **Game view lacks focus.** Click inside Game view so Input System receives keystrokes.
-2. **Input Actions asset is unsaved.** The Input Actions editor does not autosave.
+1. **Game view lacks focus.** Click inside Game view so Input System actually receives keystrokes.
+2. **Input Actions asset is unsaved.** The Input Actions editor does not autosave, and it will happily let you debug for five minutes before you notice the little asterisk on the tab.
 3. **Controls is `None`.** Assign `ShmupControls` in the Inspector.
 4. **Action path mismatch.** `FindAction("Gameplay/Move")` is case-sensitive.
 
-If the Console logs an input backend error, verify **Project Settings → Player → Active Input Handling**:
+If the Console logs an input backend error, double-check **Project Settings → Player → Active Input Handling**:
 
 ![Active Input Handling in Player Settings](/images/posts/unity-shmup/02/move_06_input-system-settings.webp)
 
-If the ship clips off-screen edges, adjust **Edge Padding** to match half your sprite dimensions. Remember that Inspector edits made during Play Mode revert on stop.
+If the ship clips off-screen edges, tweak **Edge Padding** to match half your sprite dimensions. Just remember that Inspector edits made during Play Mode revert the second you hit Stop (every Unity dev learns that one the hard way at least once).
+
+Take the ship for a quick spin around all four borders until it feels snappy. Once you're happy with the movement, save the scene and we'll bolt on the lasers in lesson 3.
 
 ## Source for this stage
 

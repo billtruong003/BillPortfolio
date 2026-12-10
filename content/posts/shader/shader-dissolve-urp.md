@@ -4,7 +4,7 @@ date: "2026-09-27"
 lang: vi
 series: "shader"
 order: 3
-excerpt: "Viết shader dissolve cho Unity 6 URP từ con số không: noise triplanar không lộ đường nối UV, remap noise cho thanh trượt chạy đều, viền cháy HDR, mặt trong của vỏ và bóng đổ tan theo vật."
+excerpt: "Chào các bạn, mình là Bill. Bài mở màn series dissolve cho Unity 6 URP: làm noise triplanar không lộ đường nối UV, remap noise cho thanh trượt chạy đều, viền cháy HDR, mặt trong của vỏ và bóng đổ tan theo vật."
 coverImage: "/images/lab/shaders/dissolve-still.webp"
 category: "shader"
 tags: ["Unity", "Unity 6", "URP", "Shader", "HLSL", "Dissolve"]
@@ -14,26 +14,28 @@ featured: true
 
 ![Burrow cháy tan rồi hiện lại, viền cháy màu cam, bóng trên sàn thủng theo](/images/lab/shaders/dissolve.webp)
 
-Dissolve là hiệu ứng làm vật thể tan biến từng mảng: quái chết cháy thành tro, nhân vật dịch chuyển, rương biến mất sau khi mở. Công thức cốt lõi chỉ có một dòng `clip`, nên đây thường là shader đầu tiên người ta tự viết. Cũng vì chỉ có một dòng nên phần lớn bản dissolve trên mạng dừng ở đó, và mang theo cả loạt lỗi: đường nối UV lộ ra trên nhân vật, nửa đầu thanh trượt chẳng có gì xảy ra, mặt trong của vật rỗng như giấy, và bóng đổ vẫn nằm nguyên trên sàn khi vật đã cháy hết.
+Chào các bạn, mình là Bill. Hôm nay mình mở màn một chuỗi bài mới mà khá nhiều anh em hay hỏi: làm hiệu ứng dissolve trong Unity 6 URP. Chắc ai chơi game cũng quá quen cảnh quái chết cháy thành tro, nhân vật dịch chuyển biến mất, hay mở rương xong rương tan từng mảng rồi đúng không. Vì lõi của nó chỉ có đúng một dòng `clip`, nên dissolve thường là shader đầu tiên anh em tự tập viết. Cơ mà cũng tại chỉ một dòng đó nên đa số bản mẫu trên mạng dừng luôn ở mức cơ bản, kéo theo cả đống lỗi khó chịu: đường nối UV lộ rõ trên nhân vật, kéo nửa đầu thanh trượt chẳng thấy động tĩnh gì, nhìn qua lỗ thủng thấy con vật rỗng tuếch như tờ giấy, và hài nhất là nhân vật tan sạch rồi mà cái bóng trên sàn vẫn đứng trơ trơ.
 
-Bài này đi qua từng lỗi đó, trên con chuột chũi Burrow. Đây là phần đầu của loạt bài dissolve:
+Trong bài này mình sẽ cùng anh em xử lý gọn từng lỗi một trên con chuột chũi Burrow nhé. Đây là phần mở đầu trong chuỗi bốn bài dissolve:
 
-1. **Phần 1 (bài này):** nền móng. Noise, viền cháy, mặt trong, bóng đổ.
-2. **Phần 2:** tan theo hình dạng. Theo một hướng, từ tâm ra ngoài, từ ngoài vào trong.
-3. **Phần 3:** tan đến đâu đẩy mesh đến đó, và kéo mesh như bị hút vào một điểm.
+1. **Phần 1 (bài này):** xây nền móng. Noise, viền cháy, mặt trong, bóng đổ.
+2. **Phần 2:** tan theo hình dạng. Theo một hướng, từ tâm loang ra, từ ngoài co vào.
+3. **Phần 3:** tan đến đâu đẩy mesh phồng đến đó, và kéo mesh như bị hút vào một điểm.
 4. **Phần 4:** transition bằng nhiều hình dạng cùng lúc, dùng để nhìn xuyên tường và làm X-ray.
 
-**Môi trường:** Unity 6 (6000.3), URP 17.3. Cần một Volume có **Bloom** (Threshold khoảng 1) để viền cháy tỏa sáng.
+**Môi trường mình dùng:** Unity 6 (6000.3), URP 17.3. Anh em nhớ đặt thêm một Volume có **Bloom** (Threshold khoảng 1) để viền cháy phát sáng đẹp nha.
 
-**Nền tảng:** phần chiếu sáng dùng lại hàm `ToonLighting` trong [bài toon shader](/lab/shader-toon-urp). Bài này chỉ nói phần dissolve.
+**Nền tảng:** phần chiếu sáng mình dùng lại hàm `ToonLighting` từ [bài toon shader](/lab/shader-toon-urp). Bài này chỉ tập trung hẳn vào phần dissolve thôi.
 
-**Tải mã nguồn:** [bill-dissolve-urp.zip](/downloads/shaders/bill-dissolve-urp.zip). Danh sách từng file ở [cuối bài](#file-và-texture-trong-bài).
+**Tải mã nguồn:** [bill-dissolve-urp.zip](/downloads/shaders/bill-dissolve-urp.zip). Chi tiết từng file mình để ở [cuối bài](#file-và-texture-trong-bài).
+
+Được rồi, không chần chừ nữa, mình bắt tay xây phần nền trước nha!
 
 ## Ý tưởng: mỗi điểm có một thời điểm biến mất
 
-Trước khi viết code, nên nghĩ về dissolve theo cách này: mỗi điểm trên bề mặt có một con số `t` từ 0 tới 1, là thời điểm điểm đó biến mất. Thanh trượt `_DissolveAmount` chạy từ 0 lên 1. Điểm nào có `t` nhỏ hơn giá trị hiện tại của thanh trượt thì bị cắt.
+Trước khi gõ code, anh em hình dung dissolve theo cách này cho dễ nè: mỗi điểm trên bề mặt vật có một con số `t` từ 0 tới 1, coi như "giờ lên đường" của điểm đó. Thanh trượt `_DissolveAmount` cũng chạy từ 0 lên 1. Điểm nào có `t` nhỏ hơn giá trị thanh trượt hiện tại thì bị cắt bỏ.
 
-Cả loạt bài chỉ xoay quanh câu hỏi `t` lấy từ đâu. Lấy từ noise thì vật tan lốm đốm. Lấy từ độ cao thì vật tan từ chân lên đầu. Lấy từ khoảng cách tới một điểm thì vật tan từ chỗ bị bắn. Phần cắt, viền cháy, bóng đổ đều giữ nguyên.
+Thật ra cả bốn bài trong series chỉ xoay quanh đúng một câu hỏi: `t` lấy từ đâu. Lấy từ noise thì vật tan lốm đốm. Lấy từ độ cao thì vật tan từ chân lên đầu. Lấy từ khoảng cách tới một điểm thì vật cháy loang từ chỗ trúng đòn. Còn toàn bộ phần cắt, viền cháy, bóng đổ bên dưới cứ giữ nguyên, dùng đi dùng lại sướng lắm.
 
 ## Chuẩn bị: thêm thông số vào khối CBUFFER
 
@@ -76,9 +78,9 @@ Single Channel chỉ giữ một kênh, một byte mỗi pixel (định dạng R
 
 ![Bước 1: bụng Burrow bị cắt thành từng dải ngang, hai tay mất một khúc gọn gàng](/images/lab/dissolve/dissolve-01-uvnoise.webp)
 
-Trên quả cầu, cách này trông ổn. Trên nhân vật thật thì hỏng ngay. UV của Burrow được trải phẳng thành từng mảnh để họa sĩ vẽ texture: thân một mảnh, tay một mảnh, mặt một mảnh, mỗi mảnh một tỷ lệ và một hướng khác nhau. Noise đọc theo UV thì bị kéo giãn theo từng mảnh, nên bụng tan thành dải ngang, còn ở chỗ hai mảnh UV giáp nhau thì hoa văn đứt gãy thành một đường thẳng.
+Trên quả cầu tròn vo thì cách này trông tạm ổn. Nhưng gắn lên nhân vật thật là thấy hỏng ngay nè. UV của Burrow được trải thành nhiều mảnh rời để họa sĩ vẽ texture: thân một mảnh, tay một mảnh, mặt một mảnh, mỗi mảnh một tỷ lệ với một hướng xoay khác nhau. Noise mà đọc theo UV thì bị kéo dãn lung tung theo từng mảnh, làm bụng tan thành mấy dải ngang kỳ cục, còn ngay mép hai mảnh UV giáp nhau thì hoa văn đứt cái rụp thành đường thẳng.
 
-Vấn đề nằm ở chỗ UV là tọa độ của **texture**, không phải của **hình khối**. Noise cần một hệ tọa độ bám theo hình dạng 3D của vật.
+Gốc rễ vấn đề nằm ở chỗ: UV là tọa độ của **texture**, không phải tọa độ của **hình khối**. Muốn dissolve đẹp thì noise cần bám theo không gian 3D của vật thể.
 
 ## Bước 2: noise triplanar theo object space
 
@@ -138,13 +140,13 @@ Bài này chưa đẩy mesh nên chưa thấy khác biệt, nhưng tới phần 
 
 ## Bước 3: remap noise
 
-Kéo thanh trượt từ 0 lên 1 thì thấy một chuyện lạ: từ 0 tới khoảng 0.35 không có gì xảy ra, rồi từ 0.35 tới 0.65 cả con vật tan sạch, phần còn lại của thanh trượt lại không làm gì.
+Kéo thanh trượt từ 0 lên 1, anh em sẽ thấy một chuyện hơi lú: từ 0 tới tầm 0.35 chẳng có gì xảy ra hết, xong từ 0.35 tới 0.65 nguyên con Burrow tan sạch bách, rồi phần còn lại tới 1 lại đứng im không làm gì.
 
 ![Hàng trên: noise chưa remap, Amount 0.3 gần như nguyên vẹn, Amount 0.7 đã mất gần hết. Hàng dưới: đã remap, Amount 0.3 bắt đầu thủng, Amount 0.7 còn lại một phần](/images/lab/dissolve/dissolve-remap-compare.webp)
 
-Lý do nằm trong texture. Mình đo Perlin_02: 98% số pixel nằm trong khoảng 0.29 tới 0.71, không có pixel nào đen hẳn hay trắng hẳn. Triplanar còn làm khoảng đó hẹp thêm, vì trộn ba giá trị với nhau thì kết quả dồn về giữa. Trên Burrow, noise thực tế chỉ nằm trong khoảng 0.36 tới 0.64.
+Lý do nằm ngay trong tấm texture noise. Mình đo thử Perlin_02 thì thấy tới 98% số pixel nằm gọn trong khoảng 0.29 tới 0.71, chẳng có pixel nào đen hẳn hay trắng hẳn. Qua thêm bước trộn triplanar thì khoảng đó còn co hẹp nữa, vì trung bình ba giá trị sẽ kéo kết quả dồn về giữa. Kết cục là trên Burrow, noise thực tế chỉ chạy loanh quanh từ 0.36 tới 0.64.
 
-Hầu hết texture noise đều vậy, nên trước khi dùng một tile nào, nên đo xem nó thật sự trải từ đâu tới đâu. Sau đó kéo khoảng đó về 0 tới 1:
+Đa số texture noise đều dính chuyện này, nên trước khi xài tile nào anh em nhớ đo xem nó thật sự trải từ đâu tới đâu nhé. Biết khoảng rồi thì kéo nó giãn ra đủ 0 tới 1 thôi:
 
 ```hlsl
 half noise = /* ba hình chiếu triplanar như trên */;
@@ -155,11 +157,11 @@ return saturate((noise - _NoiseRemap.x) / max(_NoiseRemap.y - _NoiseRemap.x, 1e-
 
 ![Inspector của material Dissolve_Burrow, mục Dissolve: Amount 0.45, Noise là Perlin_02, Noise Tiles per Meter 1.6, Noise Range 0.36 và 0.64, Edge Width 0.1, Edge Color HDR màu cam](/images/lab/dissolve/dissolve-p1-inspector-material.webp)
 
-Đổi noise khác thì đo lại. Có thể dùng Unity để đo: render riêng giá trị noise ra màn hình rồi đọc pixel. Mình thì đo thẳng file ảnh bằng một đoạn Python.
+Đổi qua noise khác thì anh em nhớ đo lại nha. Có thể đo ngay trong Unity bằng cách render riêng giá trị noise ra màn hình rồi đọc pixel, còn mình hay lười nên chạy nhanh một đoạn Python đo thẳng trên file ảnh luôn cho gọn.
 
 ## Bước 4: viền cháy
 
-Chỗ bị cắt đang sắc như cắt bằng kéo. Muốn ra cảm giác cháy, những pixel sắp bị cắt phải phát sáng.
+Lúc này mấy chỗ bị cắt trông sắc như bị lấy kéo cắt giấy vậy. Muốn ra cảm giác cháy rực thì những pixel sắp bị cắt phải phát sáng lên.
 
 Pixel sắp bị cắt là pixel có `t` chỉ lớn hơn thanh trượt một chút. Gọi phần chênh lệch là `t - amount`: bằng 0 ngay trên đường cắt, tăng dần khi đi sâu vào phần còn nguyên. Viền cháy là những pixel có chênh lệch nhỏ hơn `_EdgeWidth`:
 
@@ -178,13 +180,13 @@ Bloom nằm trong một Volume của cảnh. Threshold 1 nghĩa là chỉ pixel 
 
 ![Inspector của object PostProcess: Volume ở chế độ Global, profile có Bloom với Threshold 1, Intensity 0.6, Scatter 0.6](/images/lab/dissolve/dissolve-p1-bloom.webp)
 
-Code này chạy đúng khi Amount ở giữa, nhưng kéo về 0 thì thấy lỗi:
+Code trên chạy ngon lành khi Amount nằm lưng chừng ở giữa, nhưng anh em thử kéo Amount về 0 là thấy có biến liền nè:
 
 ![Trái: Amount bằng 0 mà người Burrow vẫn có những đốm vàng phát sáng. Phải: đã sửa ngưỡng, Amount 0 là nguyên vẹn](/images/lab/dissolve/dissolve-threshold-compare.webp)
 
-Sau khi remap, noise có chạm tới 0 ở một vài chỗ. Ở những chỗ đó, dù Amount bằng 0, `t - amount` vẫn nhỏ hơn `_EdgeWidth`, nên chúng phát sáng. Amount bằng 0 phải có nghĩa là chưa có gì xảy ra.
+Tại sau khi remap, noise chạm tới 0 ở vài điểm. Mấy chỗ đó dù Amount bằng 0 thì `t - amount` vẫn nhỏ hơn `_EdgeWidth`, thế là tự dưng trên người Burrow mọc ra mấy đốm vàng phát sáng dù chưa hề dissolve gì cả. Về logic, Amount bằng 0 thì nhân vật phải còn nguyên vẹn hoàn toàn.
 
-Cách sửa là cho ngưỡng cắt bắt đầu từ `-_EdgeWidth` thay vì từ 0, và kết thúc ở 1.001 thay vì 1:
+Cách sửa rất gọn: cho ngưỡng cắt bắt đầu từ `-_EdgeWidth` thay vì 0, và kết thúc ở 1.001 thay vì 1:
 
 ```hlsl
 half DissolveThreshold()
@@ -208,7 +210,7 @@ Từ đây, mọi pass đều cắt thông qua `DissolveClip`, không pass nào 
 
 ## Bước 5: mặt trong của vỏ
 
-Nhìn kỹ vào lỗ thủng ở mặt Burrow, qua lỗ thấy luôn bức tường phía sau. Con chuột chũi rỗng như vỏ giấy.
+Bây giờ anh em thử zoom kỹ vào lỗ thủng trên mặt Burrow xem: xuyên qua lỗ thấy luôn bức tường phía sau, cảm giác con chuột chũi mỏng dính rỗng tuếch như vỏ giấy vậy đó.
 
 ![Trái: nhìn qua lỗ thấy tường phía sau. Phải: thấy mặt trong tối màu, viền cháy chạy cả ở mép trong](/images/lab/dissolve/dissolve-inside-compare.webp)
 
@@ -236,11 +238,11 @@ half4 DissolveFragment(DissolveVaryings input, FRONT_FACE_TYPE face : FRONT_FACE
 
 ## Bước 6: bóng đổ, depth và viền
 
-Kéo Amount lên cao rồi nhìn xuống sàn:
+Tới đây nhìn nhân vật ổn rồi đúng không, nhưng anh em cứ kéo Amount lên cao cao chút rồi liếc xuống sàn thử xem:
 
 ![Trái: Burrow đã tan gần hết nhưng bóng trên sàn vẫn nguyên hình con chuột. Phải: bóng thủng lỗ theo đúng thân](/images/lab/dissolve/dissolve-shadow-compare.webp)
 
-Đây là lỗi hay gặp nhất trong các bản dissolve tự viết, vì nó không hiện ra khi test trong một cảnh không có bóng. Nguyên nhân: bóng không được vẽ bởi pass màu. URP vẽ bóng bằng pass `ShadowCaster`, là một lần vẽ riêng từ góc nhìn của đèn. Ở các bước trước, pass đó là pass dùng chung của toon, hoàn toàn không biết có dissolve.
+Cú này là lỗi kinh điển nhất trong các bài dissolve tự viết luôn, vì hồi test trên cảnh không có bóng đổ thì nhìn chẳng ai nhận ra. Nguyên nhân rất đơn giản: bóng đổ không phải do pass màu vẽ. URP vẽ bóng bằng pass `ShadowCaster`, là một lượt vẽ riêng từ góc nhìn của đèn. Mấy bước trên mình đang xài ké pass `ShadowCaster` dùng chung của toon, mà pass đó đâu có biết gì về chuyện dissolve đâu.
 
 Pass `DepthOnly` và `DepthNormals` cũng vậy: chúng ghi vật vào depth texture, thứ mà SSAO và shader nước ở bài trước đọc. Không cắt ở đó thì SSAO vẫn tô tối những chỗ không còn gì. Pass viền (inverted hull) cũng phải cắt, nếu không thì qua lỗ thủng sẽ thấy lớp vỏ viền màu đen.
 
@@ -297,9 +299,11 @@ void SetAmount(Renderer renderer, float amount)
 
 `MaterialPropertyBlock` đổi giá trị cho riêng một renderer mà không tạo material mới. Đổi lại, renderer có property block sẽ không đi qua SRP Batcher nữa. Với vài con quái đang chết cùng lúc thì không đáng kể. Nếu một lúc có cả trăm vật đang tan, dùng `renderer.material` để mỗi vật có một bản material riêng: SRP Batcher vẫn gom được chúng vì chung shader, nhưng nhớ `Destroy` material đó khi vật bị hủy, vì Unity không tự dọn.
 
-Một điều nữa: đừng để shader dissolve trên vật thể suốt cả game. Như đã nói ở bước 6, `clip` có giá. Cách thường làm là nhân vật dùng `Bill/Toon` lúc còn sống, và chỉ đổi sang `Bill/Dissolve` khi bắt đầu chết. Hai shader chung thông số toon nên đổi qua không bị khác màu.
+Một lưu ý nhỏ nữa cho anh em làm game thật: đừng gắn sẵn shader dissolve lên nhân vật suốt cả trận nhé. Như mình nói ở bước 6, lệnh `clip` có chi phí hiệu năng của nó. Cách làm chuẩn là lúc quái còn sống thì cho chạy `Bill/Toon` bình thường, khi nào bắt đầu dính hiệu ứng chết mới đổi material sang `Bill/Dissolve`. Vì hai shader dùng chung bộ thông số toon nên lúc đổi qua màu sắc khớp nhau y chang, người chơi không tài nào nhận ra luôn.
 
-`PropertyPingPong.cs` trong gói tải về là script mình dùng để quay ảnh động đầu bài: nó đẩy Amount lên xuống theo hàm cos bằng đúng cách trên.
+Trong gói tải về có sẵn script `PropertyPingPong.cs`, chính là cái mình dùng để quay ảnh động đầu bài: nó kéo Amount lên xuống êm ru theo hàm cos bằng đúng cách ở trên đó.
+
+Ok vậy là xong gọn phần 1 rồi nha anh em! Tải gói ZIP ở dưới về gắn thử lên nhân vật của mình xem bóng đổ với viền cháy đã ăn khớp chưa nhé. Sang [phần 2](/lab/shader-dissolve-shapes-urp), mình sẽ nâng cấp tiếp cho nó tan theo hướng, từ tâm loang ra và từ ngoài co vào!
 
 ## File và texture trong bài
 

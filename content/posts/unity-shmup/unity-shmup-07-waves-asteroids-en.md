@@ -16,7 +16,7 @@ featured: false
 
 ## Define the wave schedule first
 
-Replace the three hand-placed enemies with a timed schedule. Save the scene as `SEU_07_Waves`.
+Hand-placing three enemies at the top of the scene got us through testing, but a shoot 'em up needs waves that keep rolling in. Let's jump right in and replace those test bugs with a timed schedule. Save the scene as `SEU_07_Waves`.
 
 Example single-wave timeline (`initialDelay = 1.0`, `count = 3`, `interval = 0.8`, `delayAfter = 2.0`):
 
@@ -27,7 +27,7 @@ Example single-wave timeline (`initialDelay = 1.0`, `count = 3`, `interval = 0.8
 | `2.6 s` | Spawn #3 |
 | `4.6 s` | Next wave starts (after `2.0 s` `delayAfter`) |
 
-`interval` applies **between spawns only**, never after the last spawn; adding an extra `interval` after Spawn #3 would silently push the next wave to `5.4 s`. Waves advance once all enemies have spawned (clearing all live enemies first would require an active-enemy counter). Coroutine waits align to frame boundaries, so slight millisecond jitter is expected.
+`interval` applies **between spawns only**, never after the last spawn. Adding an extra `interval` after Spawn #3 is a classic off-by-one timing bug that quietly stretches the pause before the next wave to `5.4 s`. Waves advance once all enemies have spawned (waiting until the screen is clear would need an active-enemy counter). Coroutine waits align to frame boundaries, so slight millisecond jitter is completely normal.
 
 ## Create the WaveSet asset
 
@@ -157,11 +157,11 @@ Key guards in `WaveSpawner`:
 
 - **`if (i + 1 < wave.count)`**: waits `interval` only between spawns, skipping it after the final spawn.
 - **`OnDisable`**: stops the active coroutine so lesson 8 can halt spawning cleanly via `enabled = false` (re-enabling restarts from wave 0).
-- **Empty `waveSet` guard + `yield return null`**: prevents an infinite synchronous loop if `loop` is enabled on an empty or zero-count `WaveSet`.
+- **Empty `waveSet` guard + `yield return null`**: prevents an infinite synchronous loop if `loop` is ticked on an empty or zero-count `WaveSet`. Without that `yield return null`, hitting Play on an empty looping list will freeze Unity solid. Ask me how I know.
 
 ## Reuse PrefabPool for enemies
 
-Delete the three hand-placed enemies. Create an Empty named **EnemyPool**, attach `PrefabPool` from `_Common`, and set **Prefab = `Enemy_Insect`**, **Prewarm = 15**, **Max Size = 60**. Because `PrefabPool` has zero game-specific dependencies, it handles enemies with zero code edits.
+Delete the three hand-placed enemies. Create an Empty named **EnemyPool**, attach `PrefabPool` from `_Common`, and set **Prefab = `Enemy_Insect`**, **Prewarm = 15**, **Max Size = 60**. Remember that `_Common` folder we set up back in lesson 0? This is the payoff: `PrefabPool` has zero game-specific dependencies, so it handles enemies without changing a single line of pooling code.
 
 ![PrefabPool configured for enemies](/images/posts/unity-shmup/07/waves_05_enemypool-inspector.webp)
 
@@ -185,7 +185,7 @@ While spawning is active, uncheck `WaveSpawner` in the Inspector: active enemies
 
 ## Add asteroids as pure EnemyData assets
 
-Overwrite `EnemyData`, `Enemy`, and `EnemyMover` with the lesson 7 package versions (adding `colliderRadius` and `rotationSpeed`). No `Asteroid` subclass is needed; asteroids are just `EnemyData` assets with spin and larger radii:
+Overwrite `EnemyData`, `Enemy`, and `EnemyMover` with the lesson 7 package versions (adding `colliderRadius` and `rotationSpeed`). No new prefab and no `Asteroid` subclass needed: asteroids are just `EnemyData` assets with spin and bigger collider radii:
 
 | Asset | HP | Speed | Radius (scale 1) | Rotation °/s | Score |
 |---|---|---|---|---|---|
@@ -213,6 +213,8 @@ Populate `Waves_Level1` with six waves, then enable **Loop** after verifying one
 To interleave two enemy types in one encounter, place two consecutive rows with `delayAfter = 0` on the first.
 
 ![The six-wave schedule running](/images/posts/unity-shmup/07/waves_07_waves.webp)
+
+Let a full pass of all six waves play out and make sure everything recycles cleanly through `EnemyPool`. Once it feels good, save the scene. In lesson 8, we turn this endless shooting gallery into an actual playable game with score, lives, and a Game Over loop.
 
 ## Source for this stage
 

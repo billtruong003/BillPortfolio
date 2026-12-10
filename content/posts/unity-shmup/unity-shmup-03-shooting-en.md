@@ -16,7 +16,7 @@ featured: false
 
 ## Separate the shooter from the bullet
 
-This lesson wires up firing and intentionally spawns `Bullet_Player(Clone)` instances via `Instantiate`/`Destroy` so lesson 4 has a concrete allocation loop to replace with an object pool.
+Now that our ship can weave around the screen, let's let it shoot. We'll mostly be firing into empty space today since enemies don't show up until lesson 5, and yes, we're going to spawn `Bullet_Player(Clone)` instances with `Instantiate` and `Destroy` on purpose. Every Unity performance tip tells you not to do that in production, and they're right. Doing it the straightforward way here lets us actually watch the Hierarchy churn before we replace it with an object pool in lesson 4.
 
 ![The ship firing a stream of lasers upward](/images/posts/unity-shmup/03/shoot_06_firing.webp)
 
@@ -86,13 +86,13 @@ namespace ShootEmUp.Combat
 Two design choices here pay off later:
 
 - **`transform.up` instead of `Vector2.up`**: the projectile flies along its own facing, so enemy projectiles in lesson 5 can rotate 180° and reuse the same script.
-- **Expiration in `OnEnable` instead of `Start`**: `Start` runs once per object, whereas `OnEnable` runs on every activation, preparing the hook for lesson 4's object pool. Note that lesson 4 replaces `Destroy(gameObject, lifetime)` completely; leaving `Destroy` in a pooled object will delete it mid-flight.
+- **Expiration in `OnEnable` instead of `Start`**: `Start` only runs once per object, whereas `OnEnable` runs every time an object turns back on, lining us up nicely for lesson 4's pool. Just remember that lesson 4 replaces `Destroy(gameObject, lifetime)` completely; leaving a stray `Destroy` inside a pooled bullet is a classic way to watch your ammo permanently vanish mid-run.
 
 Verify standalone flight by dragging `Bullet_Player` into the scene and pressing Play. It should fly upward and vanish after ~2 seconds. Remove the test instance afterward.
 
 ## Add a Muzzle child transform
 
-Create an Empty child under `Player` named **Muzzle** at local `(0, 1.05, 0)`, rotation `0`. Storing spawn points as child Transforms rather than hardcoded offsets lets you realign barrels visually if the ship sprite changes.
+Create an Empty child under `Player` named **Muzzle** at local `(0, 1.05, 0)`, rotation `0`. Using a child Transform instead of hardcoded offsets in code saves you from digging back into scripts every time you swap or resize your ship sprite.
 
 ## Add the Fire action and PlayerShooting
 
@@ -191,7 +191,7 @@ Watch the Hierarchy while holding Fire:
 
 ![Rows of Bullet_Player(Clone) in the Hierarchy during Play](/images/posts/unity-shmup/03/shoot_05_hierarchy-clones-in-play.webp)
 
-At 6 shots/sec and a 2-second lifetime, roughly `6 × 2 = 12` clones stay live simultaneously. Every row appearing is an `Instantiate` allocation; every row disappearing is a `Destroy` leaving managed garbage. Twelve bullets rarely stutter on desktop, but lesson 7's 30-enemy waves will. Lesson 4 replaces this allocation loop with an object pool.
+At 6 shots/sec and a 2-second lifetime, roughly `6 × 2 = 12` clones stay live at once. Every row popping in is an `Instantiate` allocation; every row popping out is a `Destroy` leaving managed garbage behind. Twelve bullets won't make your desktop sweat, sure, but wait until lesson 7 throws 30 enemies at you. Save the scene once firing feels crisp, and I'll see you in lesson 4 to swap this clone factory for a real object pool.
 
 ## Source for this stage
 

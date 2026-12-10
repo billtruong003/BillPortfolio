@@ -14,15 +14,17 @@ published: true
 featured: false
 ---
 
+Hello mọi người, lại là Bill đây! Game đã có bắn súng và wave địch rồi, hôm nay tụi mình dựng HUD, màn hình Game Over và nút Restart để chơi trọn một ván nhé.
+
 ## Ba trạng thái của một ván chơi
 
-Lưu scene bài 7 thành `SEU_08_HUD`. Vòng đời một ván đi qua ba trạng thái:
+Lưu scene bài 7 thành `SEU_08_HUD` nha. Vòng đời ván chơi đi qua ba trạng thái:
 
-- **Playing**: nhận input, spawn địch, cộng điểm, bắt đầu với `0` điểm và `3` HP.
-- **Game Over**: khóa điều khiển, tắt collider tàu, dừng `WaveSpawner`, hiện bảng kết quả. Đạn và địch còn trên màn hình vẫn bay nốt, điểm số bị chốt.
-- **Restart**: tải lại scene hiện tại để bắt đầu ván mới.
+- **Playing**: nhận input, spawn địch, cộng điểm; bắt đầu với `0` điểm và `3` HP.
+- **Game Over**: khóa điều khiển, tắt collider tàu, dừng `WaveSpawner`, bật bảng kết quả. Đạn và địch còn trên màn hình vẫn bay nốt, điểm số bị chốt cứng.
+- **Restart**: tải lại scene hiện tại cho ván mới.
 
-Ta **không** dùng `Time.timeScale = 0` cho Game Over vì nó đóng băng cả nền sao lẫn hiệu ứng. Chỉ tắt các `Behaviour` làm thay đổi trạng thái gameplay.
+Mình **không** dùng `Time.timeScale = 0` khi Game Over nhé, vì nó đóng băng cứng ngắc cả nền sao lẫn hiệu ứng. Cứ tắt đúng mấy `Behaviour` gameplay là gọn nhất.
 
 ## Phân tách dữ liệu và giao diện
 
@@ -34,11 +36,11 @@ Ta **không** dùng `Time.timeScale = 0` cho Game Over vì nó đóng băng cả
 | `HudView` | Reference tới widget | Cập nhật Text và Panel |
 | `RestartButton` | Thao tác click | Gọi `GameSession.Restart` |
 
-Luồng sự kiện đi một chiều: `Enemy.Health.Died` → `Enemy.Killed` → `GameSession.Score` → `HudView`.
+Luồng sự kiện đi một chiều rất sạch: `Enemy.Health.Died` → `Enemy.Killed` → `GameSession.Score` → `HudView`.
 
-`Health` không biết điểm số, `GameSession` không biết UI, còn `HudView` chỉ lắng nghe để vẽ lại. Nếu xóa toàn bộ Canvas HUD, logic ván chơi vẫn chạy đúng.
+`Health` không biết điểm số, `GameSession` không biết UI, còn `HudView` chỉ nghe rồi vẽ lại. Xóa cả Canvas HUD thì logic ván chơi vẫn chạy đúng.
 
-Cập nhật `Enemy.cs` từ gói bài 8: khi `Health.Died` bắn (trước lúc trả địch về pool), `Enemy` phát static event `Killed` kèm chính tham chiếu `Enemy` để các hệ thống sau (tính điểm, rơi pickup ở bài 9, nổ ở bài 10) đọc được cả `Data` lẫn vị trí chết. Vì là static event, mọi listener bắt buộc phải gỡ đăng ký trong `OnDisable` để tránh giữ reference của scene cũ sau khi Restart.
+Cập nhật `Enemy.cs` từ gói bài 8: khi `Health.Died` bắn (trước lúc trả về pool), `Enemy` phát static event `Killed` kèm chính `Enemy` để các hệ thống sau (điểm, rớt đồ bài 9, nổ bài 10) lấy được `Data` lẫn vị trí chết. Cẩn thận nha: vì là static event nên mọi listener bắt buộc gỡ đăng ký trong `OnDisable`, quên là bấm Restart xong điểm cộng nhân đôi luôn đó!
 
 ## Viết và nối GameSession
 
@@ -103,10 +105,10 @@ namespace ShootEmUp.Core
 }
 ```
 
-- Cờ `IsOver` vừa chặn kích hoạt Game Over hai lần, vừa chặn cộng điểm muộn từ những viên đạn đang bay sau khi tàu chết.
-- `disableOnGameOver` dùng kiểu `Behaviour[]` thay vì `GameObject[]` để chỉ tắt từng component mà vẫn giữ sprite tàu hiện trên màn hình.
+- Cờ `IsOver` làm hai việc cùng lúc: chặn gọi Game Over hai lần, và chặn mấy viên đạn bay trễ sau khi tàu chết còn lỡ cộng thêm điểm.
+- Mình dùng mảng `Behaviour[]` cho `disableOnGameOver` thay vì `GameObject[]` để chỉ tắt từng component cần thiết mà vẫn giữ nguyên hình con tàu trên màn hình.
 
-Tạo Empty **GameSession**, gắn script và nối reference:
+Tạo Empty **GameSession**, gắn script rồi nối các reference theo bảng dưới nha:
 
 ![GameSession trước khi nối reference](/images/posts/unity-shmup/08/hud_03_gamesession-before-wire.webp)
 
@@ -120,15 +122,15 @@ Tạo Empty **GameSession**, gắn script và nối reference:
 
 ![GameSession sau khi nối đủ bốn phần tử](/images/posts/unity-shmup/08/hud_05_gamesession-after-wire.webp)
 
-Đưa collider của tàu vào danh sách (nếu có nhiều collider con thì thêm hết) để địch không tiếp tục kích hoạt va chạm sau khi chết. Đồng thời xác nhận `Health` của `Player` vẫn để `Remove On Death = false`.
+Nhớ kéo cả collider của tàu vào danh sách này nhé (nếu tàu có nhiều collider con thì kéo hết luôn), để sau khi chết địch bay ngang không tiếp tục kích hoạt va chạm nữa. Đồng thời ngó lại `Health` của `Player` xem `Remove On Death` vẫn đang tắt không nha.
 
 ## Dựng Canvas HUD
 
 ![HUD với điểm ở góc trái và máu ở góc phải](/images/posts/unity-shmup/08/hud_08_game-view-hud.webp)
 
-1. Tạo **GameObject → UI → Canvas**, đặt tên `HUD`. Render Mode: **Screen Space - Overlay**. Canvas Scaler: **Scale With Screen Size**, Reference Resolution `1080 × 1920`, `Match = 0.5`. Đồng ý import **TMP Essentials** khi tạo TMP Text đầu tiên.
-2. Kiểm tra `EventSystem`: nếu dùng `StandaloneInputModule`, bấm **Replace with InputSystemUIInputModule** (module này đã có sẵn action UI mặc định, không cần thêm map UI vào `ShmupControls`).
-3. Dựng cây widget như bảng dưới:
+1. Tạo **GameObject → UI → Canvas**, đặt tên `HUD`. Đặt Render Mode là **Screen Space - Overlay**, Canvas Scaler là **Scale With Screen Size**, Reference Resolution `1080 × 1920`, `Match = 0.5`. Lúc tạo TMP Text đầu tiên Unity sẽ hỏi import **TMP Essentials**, cứ bấm đồng ý nhé.
+2. Kiểm tra `EventSystem`: nếu nó đang gắn `StandaloneInputModule` cũ thì bấm **Replace with InputSystemUIInputModule** (module này có sẵn action UI mặc định rồi, không cần thêm map UI vào `ShmupControls`).
+3. Dựng cây widget theo bảng dưới đây:
 
 ![Cây Canvas HUD trong Hierarchy](/images/posts/unity-shmup/08/hud_01_hierarchy.webp)
 
@@ -141,7 +143,7 @@ Tạo Empty **GameSession**, gắn script và nối reference:
 | FinalScoreText | giữa / giữa | (0,40) / (900,80) | 56 |
 | RestartButton | giữa / giữa | (0,−160) / (480,130) | con TMP Label, RESTART |
 
-Anchor quy định điểm bám trên object cha, còn Pivot là tâm của chính widget (đặt cả hai ở `(0,1)` giúp `ScoreText` luôn neo góc trên trái khi đổi tỉ lệ màn hình). Dựng xong thì **tắt `GameOverPanel`** (giữ nguyên Canvas `HUD` đang bật).
+Hiểu nhanh hai khái niệm dễ nhầm của UI Unity: Anchor là điểm bám vào khung cha, còn Pivot là tâm của chính widget đó (đặt cả hai ở `(0,1)` giúp `ScoreText` luôn ghim chắc ở góc trên trái dù tỉ lệ màn hình thay đổi). Dựng xong thì **nhớ tắt `GameOverPanel`** đi, chỉ giữ Canvas `HUD` đang bật thôi nha.
 
 ![GameOverPanel với ba object con](/images/posts/unity-shmup/08/hud_06_gameoverpanel.webp)
 
@@ -219,24 +221,26 @@ namespace ShootEmUp.UI
 }
 ```
 
-`HudView` vừa đăng ký event vừa đọc trực tiếp trạng thái khởi đầu trong `OnEnable` và `Start`, đảm bảo màn hình hiện ngay `SCORE 000000` cùng 3 vạch máu ngay khi vào ván mà không phải chờ sự kiện đầu tiên.
+`HudView` vừa lắng nghe event vừa chủ động đọc trạng thái ban đầu trong `OnEnable` và `Start`, nên vừa bấm Play là góc màn hình hiện ngay `SCORE 000000` với 3 vạch máu chứ không bị trống trơn chờ sự kiện đầu tiên.
 
-Gắn `HudView` lên `HUD` và nối đủ 6 reference (`Session` và `Player Health` từ Hierarchy, 4 widget từ cây `HUD`):
+Gắn `HudView` lên `HUD` rồi kéo đủ 6 reference (`Session` và `Player Health` từ Hierarchy, 4 widget từ cây `HUD`):
 
 ![HudView trước khi nối sáu reference](/images/posts/unity-shmup/08/hud_02_hudview-before-wire.webp)
 
 ![HudView sau khi nối đủ](/images/posts/unity-shmup/08/hud_04_hudview-after-wire.webp)
 
-Nối nút Restart: chọn `RestartButton`, trong **On Click ()** bấm `+`, kéo object `HUD` vào ô object và chọn **HudView → OnRestartClicked**:
+Giờ nối nút Restart: chọn `RestartButton`, mục **On Click ()** bấm `+`, kéo object `HUD` vào rồi chọn **HudView → OnRestartClicked**:
 
 ![On Click của RestartButton trỏ tới HudView.OnRestartClicked](/images/posts/unity-shmup/08/hud_07_restart-button-onclick.webp)
 
-Cuối cùng, mở **File → Build Profiles → Scene List** và thêm `SEU_08_HUD` vào danh sách. Nếu scene chưa có trong Build Profiles, `SceneManager.LoadScene(buildIndex)` sẽ báo lỗi ngay khi bấm Restart.
+Bước chốt cực kỳ dễ quên: mở **File → Build Profiles → Scene List** và thêm `SEU_08_HUD` vào danh sách nhé. Nếu quên thêm vào Build Profiles, tới lúc bấm Restart là `SceneManager.LoadScene(buildIndex)` báo lỗi đỏ lòm ngay.
 
 ## Kiểm tra trọn vòng đời ván chơi
 
-1. Vừa vào Play Mode: hiển thị `SCORE 000000` và `HP |||`.
-2. Bắn hạ `InsectBasic` cộng 10 điểm; địch trôi khỏi đáy cộng 0 điểm.
+Bấm Play và đi qua đủ 4 bước này nha:
+
+1. Vừa vào game: hiện đúng `SCORE 000000` và `HP |||`.
+2. Bắn hạ `InsectBasic` được cộng 10 điểm; còn địch trôi thoát xuống đáy phải cộng 0 điểm.
 
 ![Điểm tăng dần trong lúc chơi](/images/posts/unity-shmup/08/hud_10_score-to-gameover.webp)
 
@@ -246,10 +250,10 @@ Cuối cùng, mở **File → Build Profiles → Scene List** và thêm `SEU_08_
 
 ![Tàu còn nguyên trong Hierarchy sau khi chết](/images/posts/unity-shmup/08/hud_11_player-health-keep.webp)
 
-4. Bấm **Restart** ba lần liên tiếp và chơi thử: điểm về 0, máu đầy 3, mỗi con địch giết chỉ cộng điểm đúng 1 lần. Nếu điểm bị nhân đôi sau Restart, kiểm tra lại `OnDisable` của các listener; nếu báo Missing reference tới tàu, kiểm tra `Remove On Death`.
+4. Bấm **Restart** ba lần liên tiếp và chơi thử: điểm về 0, máu đầy 3, mỗi con địch diệt cộng đúng 1 lần. Nếu điểm bị nhân đôi sau Restart thì soi ngay `OnDisable` của mấy listener; báo Missing reference tới tàu thì kiểm tra `Remove On Death` nhé.
 
 ## Mã nguồn chặng này
 
-[Tải script bài 8](/downloads/shmup/lesson-08.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp từ bài trước thì chép đè file cùng đường dẫn.
+[Tải script bài 8](/downloads/shmup/lesson-08.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp thì chép đè file cùng đường dẫn.
 
-Tiếp theo: [Shmup #9](/lab/unity-shmup-09-pickups-shield).
+Vòng lặp ván chơi xong xuôi rồi, sang bài 9 tụi mình thêm hệ thống Pickup hồi máu, khiên và bắn liên thanh nha: [Shmup #9](/lab/unity-shmup-09-pickups-shield).

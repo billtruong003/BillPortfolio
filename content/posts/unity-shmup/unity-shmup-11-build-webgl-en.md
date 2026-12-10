@@ -16,7 +16,9 @@ featured: false
 
 ## Five release gates
 
-Shipping a WebGL build breaks down into five sequential checks: Editor verification, WebGL build configuration, local HTTP testing, static hosting with correct headers, and performance measurement. Publish `SEU_10_Juice` directly without duplicating it into another scene.
+We made it to the finish line! Our game looks, sounds, and plays great inside Unity, so let's get it out of the Editor and running in a real browser via WebGL.
+
+Shipping a WebGL build comes down to five sequential checks: Editor verification, WebGL build configuration, local HTTP testing, static hosting with correct headers, and performance measurement. Publish `SEU_10_Juice` directly without duplicating it into another scene.
 
 ## Gate 1: clean Editor run
 
@@ -57,7 +59,7 @@ Ensure **Web Build Support** is installed in Unity Hub. Open **File → Build Pr
 
 ![Player Settings for the Web platform](/images/posts/unity-shmup/11/build_01_player-settings-webgl.webp)
 
-Disable compression on the first smoke build so you never conflate a broken build with missing `Content-Encoding` headers; enable gzip or Brotli after the uncompressed build runs cleanly. Output to `Builds/WebGL/ShootEmUp` (outside `Assets/`).
+Turn compression off on your very first smoke build so you never have to guess whether a browser error came from a broken build or missing `Content-Encoding` headers; turn on gzip or Brotli right after the uncompressed build runs cleanly. Output to `Builds/WebGL/ShootEmUp` (outside `Assets/`).
 
 Note that **Run In Background** cannot override browser tab throttling; do not assume fixed simulation timing when the tab loses focus.
 
@@ -69,11 +71,11 @@ Serve the build directory over HTTP from the project root:
 npx serve Builds/WebGL/ShootEmUp
 ```
 
-Do not open `index.html` via `file://`; browser security restrictions block WebAssembly fetches on local files.
+Don't double-click `index.html` directly via `file://`; modern browsers block WebAssembly fetches on local files every single time.
 
 In DevTools (**Network** and **Console**), confirm the loader, framework, `.wasm`, and `.data` files return HTTP `200` with matching MIME types and expected sizes (watch out for misconfigured servers returning `200` with an HTML fallback page).
 
-Click the canvas once before testing input or audio; browsers mute Web Audio until a user gesture per [Unity's WebGL audio documentation](https://docs.unity3d.com/6000.0/Documentation/Manual/webgl-audio.html). Test both cold load and reload, edge clamping, pickups, Game Over, and Restart.
+Click the canvas once before testing input or audio; if the game starts silent, don't panic, browsers mute Web Audio until a user gesture per [Unity's WebGL audio documentation](https://docs.unity3d.com/6000.0/Documentation/Manual/webgl-audio.html). Test both cold load and reload, edge clamping, pickups, Game Over, and Restart.
 
 ## Gate 4: hosting and compression headers
 
@@ -108,7 +110,7 @@ This site registers WebGL builds in `public/webgl-games/registry.json` (Build fo
 
 Open the live URL in a fresh browser window and verify: zero 404/MIME errors, audio starts on first click, 9:16 framing holds, Restart produces no duplicate events, and controls (keyboard + gamepad) are stated next to the embed.
 
-The full 12-part chain is complete: setup → scene → movement → shooting → pooling → collisions → ScriptableObjects → waves → HUD/session → pickups → SFX/VFX/shake → WebGL. Good next extensions: enemy projectiles, homing drones, or a pause menu.
+And that's a wrap on the full 12-part chain: setup → scene → movement → shooting → pooling → collisions → ScriptableObjects → waves → HUD/session → pickups → SFX/VFX/shake → WebGL. Thanks for building along with me! If you want to push the project further on your own, enemy projectiles, homing drones, or a pause menu are great next extensions. Have fun shipping your own twists!
 
 ## Source for this stage
 

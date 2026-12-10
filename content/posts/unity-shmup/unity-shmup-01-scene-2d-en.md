@@ -6,7 +6,7 @@ lang: en
 translationKey: unity-shmup-01-scene-2d
 series: "shmup"
 order: 1
-excerpt: "Configure an orthographic 9:16 camera, sprite sorting layers, and seamless parallax star scrolling in Unity 6."
+excerpt: "Configure an orthographic 9:16 camera, sprite sorting layers, and smooth parallax star scrolling in Unity 6."
 coverImage: "/images/posts/unity-shmup/01/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -16,7 +16,9 @@ featured: true
 
 ## Render stack from top to bottom
 
-A vertical shooter screen stacks four sprite tiers, ordered by Unity's Sorting Layers rather than Z depth:
+Alright, folders are set up and your ship sprite imports cleanly. Let's actually put something on screen!
+
+A vertical shooter stacks four sprite tiers, ordered by Unity's Sorting Layers instead of juggling Z positions:
 
 | Tier (top to bottom) | Contents |
 |---|---|
@@ -27,7 +29,7 @@ A vertical shooter screen stacks four sprite tiers, ordered by Unity's Sorting L
 
 ![The ship centred in a vertical frame with two star layers scrolling behind it](/images/posts/unity-shmup/01/scene_08_scrolling-stars.webp)
 
-Lock down the static layout first (background, then ship) before writing scrolling code so layout bugs never mask motion bugs. Create a new **Basic (URP)** scene and save it as `_ShootEmUp/Scenes/SEU_01_Scene.unity`.
+Lock down the static layout first (background, then ship) before writing any scrolling code so layout bugs don't disguise themselves as motion bugs. Create a new **Basic (URP)** scene and save it as `_ShootEmUp/Scenes/SEU_01_Scene.unity`.
 
 ## Frame the camera to 9 × 16 world units
 
@@ -64,7 +66,7 @@ Open **Project Settings → Tags and Layers → Sorting Layers** and add, in ord
 
 Lower entries render later (on top). Within a layer, higher **Order in Layer** renders on top.
 
-Do not confuse **Sorting Layer** with the GameObject **Layer** dropdown at the top-right of the Inspector. Sorting Layer controls 2D draw order only; Layer drives physics collision matrices and camera culling (covered in lesson 5).
+Watch out for a classic Unity mix-up here: do not confuse **Sorting Layer** with the GameObject **Layer** dropdown up at the top-right of the Inspector. Almost every 2D dev has burned ten minutes wondering why a sprite disappeared before realizing they edited the wrong dropdown. Sorting Layer controls 2D draw order only; Layer drives physics collision matrices and camera culling (we'll use that in lesson 5).
 
 Assign `Player` to Sorting Layer **Player**, Order `0`.
 
@@ -102,7 +104,7 @@ Scene view shows overhanging background outside the frustum; Game view crops to 
 
 Confirm before scripting: no gaps around the backdrop, `EngineFire` renders behind the tail, and `Stars-Far` is dimmer than `Stars-Near`.
 
-## Seamless scrolling with `Mathf.Repeat`
+## Smooth looping with `Mathf.Repeat`
 
 In `_ShootEmUp/Scripts`, create an Assembly Definition named **ShootEmUp** with Root Namespace `ShootEmUp` (skip this if you already imported the `.asmdef` from the lesson zip).
 
@@ -130,7 +132,7 @@ namespace ShootEmUp.Background
 }
 ```
 
-`Mathf.Repeat` preserves the sub-frame overshoot instead of snapping `distance` to zero. A naive `if (distance > wrapDistance) distance = 0` drops the remainder on every cycle and causes a visible hitch.
+`Mathf.Repeat` keeps the sub-frame overshoot instead of snapping `distance` back to zero. A naive `if (distance > wrapDistance) distance = 0` drops that tiny remainder on every loop, and once your eye catches that rhythmic twitch, you can't unsee it.
 
 Attach `ScrollingLayer` to both star layers: `Stars-Far` at **Speed = 0.6**, `Stars-Near` at **Speed = 1.8**, and both at **Wrap Distance = 10**.
 
@@ -138,15 +140,15 @@ Attach `ScrollingLayer` to both star layers: `Stars-Far` at **Speed = 0.6**, `St
 
 ## Test across a full wrap cycle
 
-Run Play Mode for at least 30 seconds. `Stars-Near` wraps every `10 ÷ 1.8 = 5.6s`, while `Stars-Far` needs `10 ÷ 0.6 = 16.67s`. Stopping after five seconds misses far-layer seam bugs.
+Let Play Mode run for at least 30 seconds. `Stars-Near` wraps every `10 ÷ 1.8 = 5.6s`, while `Stars-Far` takes `10 ÷ 0.6 = 16.67s`. It's tempting to hit Stop after five seconds and call it done, which is the exact way far-layer wrap bugs sneak past you.
 
 Common issues:
 
-- **Stutter at each wrap**: `wrapDistance` does not match the tile height, or the texture edges do not tile seamlessly.
+- **Stutter at each wrap**: `wrapDistance` does not match the tile height, or the texture edges do not tile cleanly.
 - **Blank band appearing**: The tiled region is too short. Increase Tiled Size or add another duplicate group.
-- **No motion**: Confirm the script is attached, enabled, and Play Mode is running.
+- **No motion**: Confirm the script is attached, enabled, and Play Mode is actually running.
 
-Next, we wire player input to move the ship inside this 9 × 16 frame.
+Once both star layers glide past without a single hiccup, save your scene. Next up, we hand over the controls and get this ship flying inside our 9 × 16 frame.
 
 ## Source for this stage
 

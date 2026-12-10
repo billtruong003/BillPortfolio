@@ -14,19 +14,21 @@ published: true
 featured: false
 ---
 
+Ok anh em, không vòng vo nữa, bắt đầu luôn nhé! Địch đã có từ bài 6, hôm nay mình viết `WaveSpawner` bằng Coroutine để thả từng đợt từ pool rồi thêm thiên thạch chỉ bằng dữ liệu.
+
 ## Mô tả wave bằng timeline
 
-Thay vì đặt tay ba con địch trong scene, ta mô tả đợt địch bằng lịch thời gian. Lưu scene bài 6 thành `SEU_07_Waves`. Ví dụ một wave có `initialDelay = 1`, `count = 3`, `interval = 0.8`, `delayAfter = 2`:
+Lưu scene bài 6 thành `SEU_07_Waves` nha. Thay vì đặt tay từng con, ta mô tả đợt địch bằng lịch thời gian. Ví dụ một wave đặt `initialDelay = 1`, `count = 3`, `interval = 0.8`, `delayAfter = 2`:
 
 - **1.0 s**: Spawn #1
 - **1.8 s**: Spawn #2 (sau 0.8 s)
 - **2.6 s**: Spawn #3 (sau 0.8 s)
 - **4.6 s**: Bắt đầu wave tiếp theo (sau 2.0 s nghỉ `delayAfter`)
 
-Hai quy ước cần chốt từ đầu:
+Chốt nhanh hai quy ước ngay từ đầu để code không bị nhập nhằng:
 
-- `interval` chỉ nằm **giữa hai lần spawn**; sau con cuối cùng không chờ thêm `interval` mà chuyển thẳng sang `delayAfter`.
-- Một wave kết thúc ngay khi spawn đủ số lượng, không chờ người chơi diệt hết địch (các mốc thời gian thực tế có thể lệch vài mili giây do làm tròn theo frame).
+- `interval` chỉ tính **giữa hai lần spawn**; tới con cuối cùng của wave thì không chờ thêm `interval` nữa mà chuyển thẳng sang `delayAfter`.
+- Một wave coi như xong ngay khi spawn đủ số lượng, không chờ người chơi bắn sạch hết địch trên màn hình (mốc thời gian thực tế có thể xê dịch vài mili giây do làm tròn theo frame).
 
 ## Dữ liệu lịch WaveSet
 
@@ -68,13 +70,13 @@ namespace ShootEmUp.Data
 }
 ```
 
-Struct `Wave` bắt buộc có `[Serializable]` để Unity hiển thị các phần tử mảng trong Inspector. Tạo asset **Waves_Level1** trong `ScriptableObjects/Waves`, trước mắt chỉ điền 1 wave như bảng trên và tắt `Loop`:
+Struct `Wave` bắt buộc phải gắn `[Serializable]` thì Unity mới chịu hiện các phần tử mảng lên Inspector nha. Giờ tạo asset **Waves_Level1** trong `ScriptableObjects/Waves`, mới test thì chỉ cần điền 1 wave như bảng trên rồi tắt `Loop` cho dễ quan sát:
 
 ![WaveSet với một wave duy nhất](/images/posts/unity-shmup/07/waves_02_waveset-inspector.webp)
 
 ## Viết WaveSpawner bằng Coroutine
 
-Hàm thông thường chạy trọn trong một frame, nên không thể dừng chờ 0.8 giây mà không đóng băng game. Coroutine chạy trên luồng chính nhưng được phép tạm dừng tại `yield return` và tiếp tục ở frame thỏa điều kiện (`WaitForSeconds` tính theo thời gian game).
+Hàm C# bình thường chạy một lèo xong trong đúng một frame, nên bạn không thể bảo nó dừng chờ 0.8 giây mà không làm treo cả game. Coroutine vẫn chạy trên luồng chính, nhưng hay ở chỗ nó được phép tạm nghỉ ngay dòng `yield return` rồi tự chạy tiếp ở frame đủ điều kiện (`WaitForSeconds` tính theo thời gian game).
 
 **Assets/_ShootEmUp/Scripts/Enemies/WaveSpawner.cs**
 
@@ -152,13 +154,13 @@ namespace ShootEmUp.Enemies
 }
 ```
 
-- `if (i + 1 < wave.count)` ngăn chờ thừa một `interval` sau con cuối cùng.
-- `OnDisable` gọi `StopCoroutine`, nhờ đó bài 8 có thể tắt spawner bằng `enabled = false` (bật lại sẽ chạy lịch từ đầu).
-- Điều kiện thoát sớm ở đầu `Run` và `yield return null` ở cuối `do…while` tránh vòng lặp vô hạn làm treo Editor khi `waveSet` rỗng hoặc mọi wave có `interval = delayAfter = 0`.
+- `if (i + 1 < wave.count)` tránh chờ thừa một `interval` sau con cuối cùng.
+- `OnDisable` gọi `StopCoroutine`, để bài 8 chỉ cần `enabled = false` là dừng spawner (bật lại chạy từ đầu).
+- Thoát sớm ở đầu `Run` và `yield return null` cuối `do…while` chặn vòng lặp vô hạn làm treo Editor nếu lỡ để `waveSet` rỗng hoặc đặt `interval = delayAfter = 0`.
 
 ## Tái sử dụng PrefabPool cho địch
 
-Xóa ba con địch đặt tay từ bài 5. Tạo Empty **EnemyPool**, gắn `PrefabPool` (từ `_Common`, không cần sửa một dòng code nào), cấu hình `Prefab = Enemy_Insect`, `Prewarm = 15`, `Max Size = 60`:
+Xóa ba con địch đặt tay từ bài 5 đi nhé. Tạo Empty **EnemyPool**, gắn lại `PrefabPool` từ `_Common` (không sửa một dòng code nào, thấy tách `_Common` hồi bài 4 tiện chưa!), cấu hình `Prefab = Enemy_Insect`, `Prewarm = 15`, `Max Size = 60`:
 
 ![PrefabPool cấu hình cho địch](/images/posts/unity-shmup/07/waves_05_enemypool-inspector.webp)
 
@@ -166,19 +168,19 @@ Tạo Empty **WaveSpawner**, gắn `WaveSpawner`:
 
 ![WaveSpawner trước khi nối reference](/images/posts/unity-shmup/07/waves_03_spawner-before-wire.webp)
 
-Kéo `EnemyPool` (từ Hierarchy) và `Waves_Level1` (từ Project) vào hai ô tương ứng. Đặt `Initial Delay = 1`, `Spawn Margin = 1.5`, `Horizontal Padding = 1` (tránh thiên thạch lớn xuất hiện lòi nửa người ngoài mép ngang):
+Kéo `EnemyPool` (từ Hierarchy) và `Waves_Level1` (từ Project) vào hai ô tương ứng. Đặt `Initial Delay = 1`, `Spawn Margin = 1.5`, `Horizontal Padding = 1` để lát mấy cục thiên thạch bự không bị sinh ra lòi nửa người ngoài mép ngang:
 
 ![WaveSpawner sau khi nối đủ](/images/posts/unity-shmup/07/waves_04_spawner-after-wire.webp)
 
-Bấm Play và kiểm chứng trước khi mở rộng: đúng 3 con spawn rồi dừng (`Loop` đang tắt). Thử bỏ tick component `WaveSpawner` giữa chừng: không có con mới sinh ra, các con đang bay vẫn bay tiếp.
+Bấm Play test gọn trước khi mở rộng thêm nha: đúng 3 con bay ra rồi dừng vì `Loop` đang tắt. Thử bỏ tick component `WaveSpawner` giữa chừng xem: sẽ không có con mới sinh thêm, còn mấy con đang bay vẫn bay nốt bình thường.
 
 ![Địch trong Hierarchy lúc wave đang chạy](/images/posts/unity-shmup/07/waves_06_hierarchy-in-play.webp)
 
 ## Thêm thiên thạch bằng dữ liệu thay vì class mới
 
-Thay `EnemyData.cs`, `Enemy.cs` và `EnemyMover.cs` bằng bản bài 7 trong gói source (thêm `colliderRadius` và `rotationSpeed` rồi áp dụng trong `Apply`). Không cần tạo class `Asteroid` riêng vì toàn bộ khác biệt giữa bọ và thiên thạch đều biểu diễn được bằng thông số.
+Chép đè `EnemyData.cs`, `Enemy.cs` và `EnemyMover.cs` từ gói bài 7 (thêm `colliderRadius` và `rotationSpeed` rồi áp dụng trong `Apply`). Không cần tạo class `Asteroid` riêng vì mọi khác biệt giữa bọ và thiên thạch đều chỉnh bằng thông số được.
 
-Tạo ba `EnemyData` mới (giữ `Rotation Speed = 0` cho hai loại bọ):
+Tạo thêm ba `EnemyData` mới (giữ `Rotation Speed = 0` cho hai loại bọ):
 
 | Asset | HP | Speed | Radius ở scale 1 | Rotation °/s | Score |
 |---|---|---|---|---|---|
@@ -188,11 +190,11 @@ Tạo ba `EnemyData` mới (giữ `Rotation Speed = 0` cho hai loại bọ):
 
 ![EnemyData của thiên thạch](/images/posts/unity-shmup/07/waves_01_asteroid-data.webp)
 
-Chỉnh lại `colliderRadius` theo Scene view nếu sprite của bạn khác kích thước/scale. Có thể đổi tên prefab `Enemy_Insect` thành `Enemy_Generic` trong Project window để đúng vai trò (Unity tự giữ reference).
+Nếu sprite của bạn kích thước hay scale khác mẫu thì nhớ mở Scene view đo lại `colliderRadius` cho vừa vặn nha. Anh em cũng có thể đổi tên prefab `Enemy_Insect` thành `Enemy_Generic` ngay trong Project window cho đúng vai trò mới (Unity tự giữ nguyên mọi reference).
 
 ## Cấu hình lịch sáu wave
 
-Cập nhật `Waves_Level1` theo bảng sau rồi bật `Loop` sau khi đã kiểm tra trọn một vòng:
+Cập nhật `Waves_Level1` theo bảng sau, test trọn một vòng thấy ổn hết rồi hãy bật `Loop`:
 
 | Wave | Enemy | Count | Interval | Delay After |
 |---|---|---|---|---|
@@ -203,12 +205,12 @@ Cập nhật `Waves_Level1` theo bảng sau rồi bật `Loop` sau khi đã ki�
 | 5 | InsectBasic | 5 | 0.5 | 0.5 |
 | 6 | Asteroid_Large | 1 | 0.8 | 3 |
 
-Mỗi dòng chứa một `EnemyData`; muốn ghép hai loại sát nhau thì đặt `delayAfter = 0` ở dòng trước (như wave 5 dùng `0.5` để nối nhanh sang thiên thạch lớn ở wave 6).
+Mỗi dòng chứa một `EnemyData`; muốn ghép hai loại ra sát rạt nhau thì chỉ việc đặt `delayAfter = 0` ở dòng trước (như wave 5 mình để `0.5` để nối nhanh sang cục thiên thạch khổng lồ ở wave 6).
 
 ![Lịch sáu wave đang chạy](/images/posts/unity-shmup/07/waves_07_waves.webp)
 
 ## Mã nguồn chặng này
 
-[Tải script bài 7](/downloads/shmup/lesson-07.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp từ bài trước thì chép đè file cùng đường dẫn.
+[Tải script bài 7](/downloads/shmup/lesson-07.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp thì chép đè file cùng đường dẫn.
 
-Tiếp theo: [Shmup #8](/lab/unity-shmup-08-hud-game-loop).
+Địch và thiên thạch đã tràn xuống theo wave rồi, sang bài 8 dựng HUD, Game Over và Restart nha: [Shmup #8](/lab/unity-shmup-08-hud-game-loop).

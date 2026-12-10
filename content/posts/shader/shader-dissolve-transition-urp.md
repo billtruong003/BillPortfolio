@@ -4,7 +4,7 @@ date: "2026-09-28"
 lang: vi
 series: "shader"
 order: 6
-excerpt: "Một mặt nạ dùng chung cho cả cảnh, ghép từ hình cầu, hộp và viên nhộng bằng signed distance. Dùng nó để làm transition cho level, khoét tường khi nhân vật bị che, và vẽ bóng X-ray mà không tự tô lên chính mình."
+excerpt: "Chào anh em, tới phần chốt của chuỗi dissolve rồi nè. Bài này mình làm một mặt nạ dùng chung cho cả cảnh, ghép từ hình cầu, hộp và viên nhộng bằng signed distance để làm transition cho level, khoét tường khi nhân vật bị che và vẽ bóng X-ray."
 coverImage: "/images/lab/shaders/dissolve-transition-still.webp"
 category: "shader"
 tags: ["Unity", "Unity 6", "URP", "Shader", "HLSL", "Dissolve", "SDF"]
@@ -14,14 +14,16 @@ featured: false
 
 ![Một level prototype hiện ra rồi biến mất bên trong ba hình dạng lần lượt mở ra: một hình cầu, một hình hộp và một viên nhộng chạy chéo qua sàn](/images/lab/shaders/dissolve-transition.webp)
 
-Minions Art có một mẹo rất gọn về world position shader. Script gửi vị trí của một vật vào shader bằng `Shader.SetGlobalVector`. Shader tính khoảng cách từ mỗi pixel tới vị trí đó, rồi trong bán kính thì dùng texture này, ngoài bán kính dùng texture khác. Cỏ mọc ra quanh chân nhân vật, tuyết tan quanh ngọn lửa, mọi thứ trong cảnh cùng phản ứng với một điểm.
+Chào anh em, cuối cùng cũng tới phần 4, bài chốt hạ của chuỗi dissolve rồi nè! Trước khi vào code, mình kể nhanh nguồn cảm hứng của bài này: Minions Art có một mẹo world position shader cực kỳ gọn. Script gửi vị trí một vật vào shader bằng `Shader.SetGlobalVector`, xong shader đo khoảng cách từ mỗi pixel tới điểm đó: trong bán kính thì xài texture này, ngoài bán kính xài texture khác. Nhờ vậy cỏ tự mọc quanh chân nhân vật, tuyết tự tan quanh ngọn lửa, cả cảnh đồng loạt phản ứng với đúng một tọa độ.
 
-Ba phần trước làm dissolve cho **từng vật riêng lẻ**: mỗi con Burrow một Amount, một tâm cầu. Bài này đi theo hướng của mẹo trên: một mặt nạ dùng chung cho **cả cảnh**, và mở rộng thêm hai điều:
+Ba phần trước mình mới làm dissolve cho **từng vật riêng lẻ**: mỗi con Burrow có một thanh Amount, một tâm cầu riêng. Bài này mình sẽ đi theo hướng world position ở trên để làm một mặt nạ dùng chung cho **cả cảnh**, đồng thời nâng cấp thêm hai món ăn chơi nữa:
 
-- Mặt nạ ghép từ **nhiều hình dạng** cùng lúc: cầu, hộp, viên nhộng, bao nhiêu cái cũng được.
-- Dùng mặt nạ đó vào ba việc: **transition** cho level, **khoét tường** khi nhân vật bị che, và **X-ray** vẽ bóng nhân vật sau vật cản.
+- Mặt nạ ghép được từ **nhiều hình dạng** cùng lúc: cầu, hộp, viên nhộng, thích đặt mấy cái cũng được.
+- Xài chung đúng mặt nạ đó cho ba tình huống thực chiến trong game: **transition** mở màn chơi, **khoét tường** khi nhân vật đi khuất sau vật cản, và **X-ray** vẽ bóng nhân vật xuyên tường.
 
-**Tải mã nguồn:** [bill-dissolve-urp.zip](/downloads/shaders/bill-dissolve-urp.zip), cùng gói với ba phần trước.
+**Tải mã nguồn:** [bill-dissolve-urp.zip](/downloads/shaders/bill-dissolve-urp.zip), vẫn chung gói với ba phần trước nha anh em.
+
+Ok, vào việc luôn thôi!
 
 ## Bước 1: từ biến của material sang biến global
 
@@ -48,7 +50,7 @@ Mỗi hình dạng gói trong hai `float4`, vì mảng của shader chỉ chứa
 | A | tâm cầu, tâm hộp, hoặc đầu viên nhộng | loại: 0 cầu, 1 hộp, 2 viên nhộng |
 | B | nửa kích thước hộp, hoặc đuôi viên nhộng | bán kính (với hộp là độ bo góc) |
 
-Phía C#, gửi lên bằng `Shader.SetGlobalVectorArray`. Có một cái bẫy: Unity quyết định kích thước của mảng global ở **lần gán đầu tiên** và không bao giờ nới ra. Lần đầu gán một mảng 2 phần tử thì về sau gửi 10 phần tử, shader cũng chỉ nhận 2. Nên script luôn gửi đủ 16 phần tử, kèm một biến đếm số hình thật sự dùng:
+Phía C#, mình gửi dữ liệu lên bằng `Shader.SetGlobalVectorArray`. Có một cái bẫy rất dễ dính ở đây nha anh em: Unity chốt cứng kích thước của mảng global ngay ở **lần gán đầu tiên** và không bao giờ tự nới thêm. Lần đầu lỡ gửi mảng 2 phần tử thì về sau có gửi 10 phần tử, shader cũng chỉ đọc đúng 2 cái đầu thôi. Nên kinh nghiệm là script cứ gửi sẵn đủ 16 phần tử ngay từ đầu, kèm thêm một biến đếm số hình thực tế đang bật:
 
 **Scripts/TransitionMask.cs**
 
@@ -68,7 +70,7 @@ void LateUpdate()
 }
 ```
 
-`SetGlobalInteger` chứ không phải `SetGlobalInt`: cái tên sau là di sản cũ, thật ra nó ghi một số thực, và biến `int` trong shader sẽ đọc sai.
+Nhớ gọi `SetGlobalInteger` chứ đừng gọi `SetGlobalInt` nha: cái tên sau là hàng cũ từ xưa, bên dưới nó lại ghi ra số thực nên biến `int` trong shader đọc vào bị sai bét liền. Hồi trước mình từng dính đúng quả này ngồi nhìn màn hình đen thui một lúc mới nhớ ra đó.
 
 Kết quả là một mặt nạ duy nhất chạy xuyên qua mọi object. Trong ảnh dưới, sàn, bức tường, bậc thang, bệ và thùng là năm object riêng với năm material riêng, nhưng cùng bị cắt theo một đường. Khung cam là gizmo của ba hình đang chọn.
 
@@ -103,7 +105,7 @@ float SdCapsule(float3 p, float3 a, float3 b, float radius)
 - **Hình hộp** gập điểm về góc phần tám dương bằng `abs`, vì hộp đối xứng. Sau đó đo xem điểm vượt khỏi mặt hộp bao xa. Trừ thêm `rounding` thì góc hộp được bo tròn.
 - **Viên nhộng** là mọi điểm cách một đoạn thẳng không quá `radius`. `h` là vị trí gần nhất trên đoạn `a` tới `b`, kẹp trong 0 tới 1 để không trượt ra ngoài hai đầu.
 
-Đọc công thức thì khó hình dung, nên mình viết thêm một shader debug (`Dissolve_10_SdfDebug`, có trong gói tải về). Nó tô mọi bề mặt theo khoảng cách: đỏ là bên trong hình, xanh là bên ngoài, mỗi vạch cách nhau 25 cm, vạch trắng là bề mặt của hình, chỗ khoảng cách bằng 0.
+Đọc công thức chay không thì hơi khó tưởng tượng, nên mình viết thêm sẵn một shader debug (`Dissolve_10_SdfDebug`, nằm trong gói tải về luôn nhé). Nó tô màu mọi bề mặt theo khoảng cách SDF: đỏ là bên trong hình, xanh là bên ngoài, cứ mỗi vạch cách nhau 25 cm, còn vạch trắng sáng là đúng bề mặt có khoảng cách bằng 0.
 
 ![Bốn ảnh debug. Hình cầu: các vòng tròn đồng tâm. Hình hộp: vạch chạy song song các mặt, bo tròn ở góc. Viên nhộng: dải thẳng bo tròn hai đầu. Ảnh cuối: cả ba ghép lại, các vạch nối liền mạch ở chỗ hai hình gặp nhau](/images/lab/dissolve/dissolve-p4-sdf-debug.webp)
 
@@ -190,7 +192,7 @@ half DissolveClip(float3 positionOS, half3 normalOS)
 }
 ```
 
-Vì mọi pass (màu, viền, bóng, depth) đều gọi `DissolveClip`, nên mọi thứ phần 1 đã làm đúng thì ở đây cũng đúng luôn, không phải viết thêm: bóng của tường bị khoét cũng thủng, mặt trong của tường có màu tối, SSAO không tô bóng vào chỗ đã mất. Đây là lợi ích của việc gom việc cắt vào một hàm duy nhất từ đầu loạt bài.
+Vì mọi pass (màu, viền, bóng, depth) đều đi qua chung một cửa `DissolveClip`, nên bao nhiêu thứ phần 1 làm chuẩn rồi thì sang đây tự động chạy ngon hết, không phải gõ thêm dòng nào: bóng của bức tường bị khoét cũng thủng theo, mặt trong bức tường có màu tối, SSAO không tô bóng bậy vào chỗ bị khoét. Tới lúc này mới thấy gom phần cắt vào một hàm chung từ đầu loạt bài nó sướng cỡ nào đúng không anh em!
 
 ## Bước 5: hình dạng là component
 
@@ -236,11 +238,11 @@ Component tự đăng ký vào một danh sách tĩnh khi bật và tự rút ra
 
 ## Bước 6: nhìn xuyên tường
 
-Game góc nhìn từ trên xuống nào cũng gặp: nhân vật đi ra sau tường là biến mất.
+Ai làm game góc nhìn từ trên xuống chắc chắn đều gặp cảnh này: nhân vật vừa lủi ra sau bức tường là mất hút khỏi màn hình luôn.
 
 ![Burrow đang đứng sau bức tường tối, không thấy đâu](/images/lab/dissolve/dissolve-p4-hidden.webp)
 
-Giải pháp: một viên nhộng chạy từ camera tới ngực nhân vật. Viên nhộng đi theo camera và nhân vật mỗi frame, nên bức tường nào chắn giữa hai điểm đó đều bị khoét. Chỉ vật cản mới dùng material có Shape là Global. Sàn dùng `Bill/Toon` thường nên viên nhộng đi xuyên qua sàn mà sàn vẫn nguyên.
+Cách xử lý bằng bộ đồ nghề mình vừa làm rất gọn: đặt một viên nhộng nối thẳng từ camera tới ngực nhân vật. Viên nhộng bám theo camera và nhân vật mỗi frame, nên bức tường nào chắn giữa hai điểm đó đều tự bị khoét lỗ. Anh em chỉ cần gắn material `Shape: Global` cho mấy vật cản (tường, cột) thôi; sàn nhà cứ dùng `Bill/Toon` bình thường nên viên nhộng có chọc xuống sàn thì sàn vẫn nguyên vẹn.
 
 Viên nhộng là một `TransitionShape` gắn thẳng lên camera, Kind là Capsule, đầu cuối trỏ vào một object con đặt ở ngực nhân vật:
 
@@ -248,7 +250,7 @@ Viên nhộng là một `TransitionShape` gắn thẳng lên camera, Kind là Ca
 
 ![Bức tường trước mặt bị khoét một lỗ viền cháy đúng chỗ Burrow đứng, bức tường cam phía sau còn nguyên](/images/lab/dissolve/dissolve-p4-seethrough.webp)
 
-Viên nhộng có một cái bẫy ở đầu cuối. Nó dừng ở ngực nhân vật, nhưng đầu viên nhộng là một nửa hình cầu bán kính 0.75 m, trùm ra sau lưng nhân vật đúng 0.75 m. Nhân vật đứng sát bức tường phía sau thì bức tường đó cũng bị khoét:
+Viên nhộng có một cái bẫy nhỏ ở đầu cuối nha anh em. Tuy đoạn thẳng dừng ngay ngực nhân vật, nhưng đầu viên nhộng là nửa hình cầu bán kính 0.75 m, thành ra nó trùm lố ra sau lưng nhân vật thêm đúng 0.75 m nữa. Hễ nhân vật đứng áp lưng sát bức tường phía sau là bức tường đó cũng bị khoét lẹm một miếng luôn:
 
 ![Trái: viên nhộng dài tới ngực, bức tường cam sau lưng Burrow bị ăn một mảng đen. Phải: viên nhộng dừng trước ngực một đoạn bằng bán kính, tường sau nguyên vẹn](/images/lab/dissolve/dissolve-p4-capsule-compare.webp)
 
@@ -260,7 +262,7 @@ Bài [Wall Cutout của Daniel Ilett](https://danielilett.com/2021-03-19-tut5-15
 
 ## Bước 7: X-ray
 
-Khoét tường đôi khi là quá nhiều: tường là vật cản trong gameplay, người chơi cần thấy nó còn đó. X-ray là cách mềm hơn: tường giữ nguyên, nhân vật hiện ra thành một bóng sáng ở chỗ bị che.
+Đôi khi khoét hẳn tường ra lại hơi quá tay, vì tường là vật cản trong gameplay nên người chơi vẫn cần biết nó đang đứng chắn ở đó. Lúc này X-ray sẽ nhẹ nhàng hơn: bức tường giữ nguyên không đụng tới, chỉ vẽ thêm một cái bóng phát sáng của nhân vật ở đúng phần bị che.
 
 ![Tường nguyên vẹn, bóng Burrow màu xanh phát sáng hiện xuyên qua](/images/lab/dissolve/dissolve-p4-xray.webp)
 
@@ -315,7 +317,9 @@ Nhìn qua tường, đường viền cơ thể dễ đọc hơn một mảng mà
 
 ## Chi phí
 
-Mỗi pixel của vật dùng Shape Global chạy vòng lặp qua mọi hình. 16 hình SDF là vài trăm phép tính, với GPU hiện nay thì nhẹ, nhưng cộng thêm `clip` thì không nên đặt lên mọi thứ trong cảnh. Cách mình dùng: chỉ những vật có thể chắn camera (tường, cột, mái) mới dùng Shape Global, và lúc không có hình nào (`_TransitionShapeCount` bằng 0) vòng lặp thoát ngay.
+Mỗi pixel của vật dùng Shape Global sẽ chạy vòng lặp qua danh sách các hình. Tầm 16 hình SDF chỉ tốn vài trăm phép tính, với GPU đời mới thì nhẹ hều, nhưng vì có thêm lệnh `clip` nên anh em đừng gắn bừa lên toàn bộ cảnh nhé. Kinh nghiệm của mình là chỉ những vật có khả năng chắn tầm nhìn camera (tường, cột, mái) mới dùng Shape Global, còn lúc không có hình nào bật (`_TransitionShapeCount` bằng 0) thì vòng lặp thoát cái rụp ngay đầu luôn.
+
+Vậy là mình đã đi trọn cả bốn phần của series dissolve rồi đó anh em! Từ một dòng `clip` cơ bản tới noise triplanar, viền cháy, tan theo hướng, đẩy kéo vertex, rồi mở rộng ra mặt nạ SDF cho cả màn chơi, khoét tường và X-ray. Anh em cứ tải gói ZIP bên dưới về nghịch thoải mái, thử chế thêm vài hình SDF mới trên trang Inigo Quilez xem sao nha. Cảm ơn anh em đã theo dõi tới tận đây, hẹn gặp lại ở các bài shader tiếp theo nhé!
 
 ## File trong bài
 

@@ -16,7 +16,9 @@ featured: false
 
 ## 360 Instantiate calls per minute
 
-At 6 shots/sec, holding Fire triggers 360 `Instantiate` and 360 `Destroy` calls per minute from the player alone. Each `Instantiate` allocates a GameObject and its components; each `Destroy` creates garbage that eventually triggers a GC collection spike.
+Remember that wall of `Bullet_Player(Clone)` rows flashing in the Hierarchy at the end of lesson 3? Today we clean that up.
+
+At 6 shots/sec, holding Fire triggers 360 `Instantiate` and 360 `Destroy` calls per minute from the player alone. Each `Instantiate` allocates a GameObject and its components; each `Destroy` leaves managed garbage behind, and sooner or later the garbage collector picks the exact moment you're dodging a tight shot to hiccup the frame.
 
 | Approach | Lifecycle | Allocation |
 |---|---|---|
@@ -46,7 +48,7 @@ If the pool runs empty, it allocates a new copy on demand. Pooling buys predicta
 Pooling introduces two real costs:
 
 1. **Permanent memory footprint**: prewarmed instances stay allocated for the entire scene lifetime, even when idle.
-2. **Manual state reset**: a rented instance keeps stale fields from its previous lifetime (position, velocity, HP, running coroutines). Forgetting to reset state in `OnEnable` is the #1 source of pooling bugs.
+2. **Manual state reset**: a rented instance keeps stale fields from its previous life (position, velocity, HP, running coroutines). Forgetting to reset state in `OnEnable` is easily the #1 bug people hit with pooling, where a fresh bullet suddenly expires on frame one or an enemy spawns half-dead.
 
 Pool objects with **high count, short lifetime, and identical structure**: bullets, enemies, asteroids, VFX bursts, floating damage numbers, one-shot `AudioSource`s, and virtualized UI rows. Never pool singletons or low-count entities (`Player`, `Camera`, `GameManager`, a boss).
 
@@ -171,7 +173,7 @@ namespace BillLab.Common.Pooling
 
 Key implementation details in `PrefabPool`:
 
-- **Inactive staging parent (`Inactive factory`)**: calling `Instantiate` and then `SetActive(false)` still fires `Awake` and `OnEnable` before deactivation (triggering timers or VFX during prewarm). Instantiating under a disabled parent creates objects inactive from birth.
+- **Inactive staging parent (`Inactive factory`)**: this is a handy Unity trick worth keeping in your toolkit. Calling `Instantiate` and then `SetActive(false)` still fires `Awake` and `OnEnable` before deactivation (triggering timers or VFX during prewarm). Instantiating under a disabled parent creates objects inactive from birth.
 - **Batch prewarm**: `ObjectPool<T>` only invokes `Create` on `Get()`; `defaultCapacity` only sizes the internal array. Renting all `N` instances before releasing them forces `N` distinct copies instead of recycling one copy `N` times.
 - **`maxSize` caps stored spares**, not live active instances. Excess returns are destroyed (see [Unity's ObjectPool documentation](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Pool.ObjectPool_1.html)).
 - **Nullable struct vs UnityEngine.Object**: `scale ?? prefab.transform.localScale` works because `Vector3?` is a C# nullable struct. For Unity components (`pooled == null`), keep explicit `== null` checks because Unity overrides equality for destroyed objects.
@@ -234,7 +236,7 @@ In `PlayerShooting`, change `GameObject projectilePrefab` to `PrefabPool project
 
 ## Wire the pool in five steps
 
-1. Open `Bullet_Player.prefab` and verify **Rigidbody 2D**, `Projectile`, and **`PooledObject`** are present (`[RequireComponent]` does not always backfill existing prefabs; add `PooledObject` manually if missing):
+1. Open `Bullet_Player.prefab` and verify **Rigidbody 2D**, `Projectile`, and **`PooledObject`** are all there (`[RequireComponent]` doesn't always backfill prefabs already sitting on disk, so add `PooledObject` manually if it's missing):
 
 ![The Bullet_Player prefab showing the PooledObject component](/images/posts/unity-shmup/04/pool_02_prefab-with-pooledobject.webp)
 
@@ -268,7 +270,9 @@ Run three quick checks:
 - **On-demand growth**: temporarily set **Prewarm = 1** to confirm the pool expands cleanly under load, then restore to `20`.
 - **Double-release check**: if the Console logs `already released`, find the duplicate caller instead of disabling `collectionCheck`.
 
-To measure real impact, open **Window → Analysis → Profiler** (CPU Usage → **GC Alloc**) and compare lessons 3 and 4 under identical fire rate and duration after prewarm completes. Hierarchy stability confirms pooling works; the Profiler measures the actual allocation drop.
+To see the real impact, open **Window → Analysis → Profiler** (CPU Usage → **GC Alloc**) and compare lessons 3 and 4 under the same fire rate and duration once prewarm finishes. A calm Hierarchy confirms pooling works; the Profiler shows the actual allocation drop.
+
+Once your bullet count stays rock-steady under continuous fire, save the scene. In lesson 5, we finally give these lasers something to shoot at.
 
 ## Source for this stage
 

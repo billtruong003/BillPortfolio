@@ -14,14 +14,16 @@ published: true
 featured: false
 ---
 
+Chào các bạn, tụi mình sắp chạm vạch đích rồi nha! Bài 10 là phần Bill thích nhất: giữ nguyên luật gameplay, chỉ thêm âm thanh, hit flash, hiệu ứng nổ và rung camera để bắn đã tay hơn hẳn.
+
 ## Bảng ánh xạ sự kiện sang phản hồi
 
-Bài này giữ nguyên 100% luật gameplay, chỉ biến các sự kiện đã có thành phản hồi nghe nhìn:
+Trước và sau bài này khác biệt rõ ngay khi bấm Play:
 
 - **Trước bài này (chỉ có logic)**: HP giảm, địch biến mất, điểm tăng.
 - **Sau bài này (có phản hồi)**: nghe tiếng bắn, thấy hit flash, nhận biết kill bằng vụ nổ và phân biệt tàu trúng đòn qua âm thanh kèm rung camera.
 
-Lưu scene bài 9 thành `SEU_10_Juice`. Bốn lớp phản hồi (âm thanh, flash, nổ, rung) hoạt động độc lập theo kiến trúc event listener: nếu tắt hết `GameSfx`, `HitFlash` và `ExplosionOnKill`, logic game vẫn chạy chính xác như bài 9.
+Lưu scene bài 9 thành `SEU_10_Juice` nhé. Bốn lớp phản hồi (âm thanh, flash, nổ, rung) đều đứng độc lập theo kiến trúc event listener: tắt sạch `GameSfx`, `HitFlash` và `ExplosionOnKill` thì logic game vẫn chạy chuẩn như bài 9.
 
 | Sự kiện | Âm thanh | Hình ảnh | Camera |
 |---|---|---|---|
@@ -34,9 +36,9 @@ Lưu scene bài 9 thành `SEU_10_Juice`. Bốn lớp phản hồi (âm thanh, fl
 
 ## 1. Âm thanh 2D (GameSfx)
 
-Chuẩn bị 5 clip ngắn hoặc tải [Kenney Sci-fi Sounds](https://kenney.nl/assets/sci-fi-sounds), lưu trong `Audio/SFX`: `Laser`, `Explosion`, `Hit`, `Pickup`, `GameOver`.
+Anh em chuẩn bị 5 file âm thanh ngắn hoặc tải bộ miễn phí [Kenney Sci-fi Sounds](https://kenney.nl/assets/sci-fi-sounds), bỏ vào `Audio/SFX`: `Laser`, `Explosion`, `Hit`, `Pickup`, `GameOver`.
 
-Cập nhật `PlayerShooting.cs` và `PlayerPowerups.cs` từ gói bài 10 để bổ sung event `Fired` và `Collected`. Sự kiện `Health.Damaged` từ bài 5 chỉ bắn khi trúng sát thương thật, nên hồi máu sẽ không phát nhầm tiếng va chạm.
+Cập nhật `PlayerShooting.cs` và `PlayerPowerups.cs` từ gói bài 10 để thêm hai event `Fired` và `Collected`. Nhớ lại bài 5, sự kiện `Health.Damaged` chỉ bắn khi ăn sát thương thật, nên lúc nhặt bình hồi máu nó sẽ không phát nhầm tiếng bị đánh đâu nha.
 
 **Assets/_ShootEmUp/Scripts/Audio/GameSfx.cs**
 
@@ -116,20 +118,20 @@ namespace ShootEmUp.Audio
 }
 ```
 
-- `PlayOneShot` cho phép nhiều clip chồng lên nhau trên cùng một `AudioSource` (không cắt ngang tiếng đang phát như `Play`).
-- `laserVolume = 0.35` hạ tiếng bắn liên thanh để không lấn át tiếng tàu bị trúng đòn.
+- `PlayOneShot` cho phép nhiều âm thanh phát chồng lên nhau trên cùng một `AudioSource` (không bị cắt ngang tiếng trước như hàm `Play`).
+- Mình hạ `laserVolume = 0.35` để tiếng bắn liên thanh nghe êm tai, không lấn át tiếng tàu bị trúng đòn.
 
-Tạo Empty `GameSfx`, gắn `AudioSource` (**Play On Awake = tắt**, **Spatial Blend = 0** cho âm 2D) và `GameSfx`. Nối 5 nguồn event và 5 clip (tạm để trống `Camera Shake` tới phần 4). Đảm bảo chỉ có đúng một `AudioListener` trên Main Camera.
+Tạo Empty `GameSfx`, gắn `AudioSource` (nhớ tắt **Play On Awake** và để **Spatial Blend = 0** cho âm 2D nhé) rồi gắn `GameSfx`. Nối đủ 5 nguồn event và 5 clip (ô `Camera Shake` cứ để trống tới phần 4 nối sau). Kiểm tra luôn trong scene chỉ có đúng một `AudioListener` trên Main Camera nha.
 
 ![GameSfx trước khi nối năm nguồn và năm clip](/images/posts/unity-shmup/10/juice_01_gamesfx-before.webp)
 
 ![GameSfx sau khi nối đủ](/images/posts/unity-shmup/10/juice_02_gamesfx-after.webp)
 
-Chạy thử từng âm thanh; nếu một thao tác phát hai tiếng chồng, kiểm tra xem scene có bị trùng hai `GameSfx` không.
+Chạy test thử từng âm thanh một nhé; nếu thấy một thao tác mà kêu hai tiếng vọng chồng lên nhau thì kiểm tra xem scene có lỡ dư hai object `GameSfx` không.
 
 ## 2. Hit Flash bằng Shader và MaterialPropertyBlock
 
-Hit flash đổi màu RGB của sprite sang trắng trong thời gian ngắn (`0.08` giây) nhưng giữ nguyên alpha để không mất viền. Tạo `Art/Shaders/SpriteFlash.shader` (shader unlit tối giản tương thích URP):
+Hit flash đơn giản là kéo màu RGB của sprite chớp sang trắng trong chốc lát (`0.08` giây) nhưng vẫn giữ nguyên kênh alpha để không mất viền hình. Anh em tạo `Art/Shaders/SpriteFlash.shader` (shader unlit gọn nhẹ tương thích URP):
 
 <details><summary>Shader đầy đủ (mở khi tạo file)</summary>
 
@@ -214,9 +216,9 @@ Shader "ShootEmUp/SpriteFlash"
 
 </details>
 
-Lưu ý hàm `frag` trộn `lerp` trước rồi mới nhân `tex.a` đúng một lần để khớp chế độ premultiplied alpha (`Blend One OneMinusSrcAlpha`), tránh viền bán trong suốt bị tối.
+Chú ý nhỏ trong hàm `frag`: mình trộn `lerp` trước rồi mới nhân `tex.a` đúng một lần cho khớp chế độ premultiplied alpha (`Blend One OneMinusSrcAlpha`), nhờ vậy mấy viền bán trong suốt không bị sạm đen.
 
-Tạo Material **Mat_SpriteFlash** dùng shader `ShootEmUp/SpriteFlash` (`Flash Amount = 0`), gán cho `SpriteRenderer` của `Player` và prefab địch, sau đó gắn `HitFlash` lên cả hai:
+Tạo Material **Mat_SpriteFlash** chọn shader `ShootEmUp/SpriteFlash` (`Flash Amount = 0`), gán vào `SpriteRenderer` của cả `Player` lẫn prefab địch, xong gắn component `HitFlash` lên cả hai nha:
 
 ![Material Mat_SpriteFlash](/images/posts/unity-shmup/10/juice_03_material.webp)
 
@@ -292,18 +294,18 @@ namespace ShootEmUp.FX
 }
 ```
 
-- `MaterialPropertyBlock` ghi đè `_FlashAmount` cho từng renderer mà không nhân bản material như `.material.SetFloat(...)`.
-- `SetFlash(0f)` trong `OnEnable` và `OnDisable` tránh trường hợp địch chết đúng lúc đang nháy trắng rồi tái sinh trong trạng thái trắng toát.
+- `MaterialPropertyBlock` giúp ghi đè `_FlashAmount` cho riêng từng con địch mà vẫn dùng chung một material, không bị Unity tự nhân bản hàng tá material như khi gọi `.material.SetFloat(...)`.
+- Gọi `SetFlash(0f)` ở cả `OnEnable` và `OnDisable` là cực cần thiết với object từ pool: tránh cảnh con địch vừa trúng đạn chớp trắng thì chết, tới lượt sau hồi sinh từ pool lại bay ra trong bộ dạng trắng xóa.
 
 ![Một frame flash trên con địch vừa trúng đạn](/images/posts/unity-shmup/10/juice_04_enemy-prefab-hitflash.webp)
 
 ![Flash trắng trong 0.08 giây](/images/posts/unity-shmup/10/juice_05_flash-frame.webp)
 
-Kiểm tra: địch 2 HP nháy ở phát đầu; tàu có khiên không phát `Damaged` nên không nháy khi đòn bị chặn.
+Test nhanh: địch 2 HP sẽ chớp trắng ở phát đầu; còn khi tàu đang bật khiên, đòn đánh bị chặn không bắn `Damaged` nên tàu cũng không chớp nhầm nhé.
 
 ## 3. Hiệu ứng nổ theo Pool
 
-Tạo Empty **FX_Explosion** và thêm `ParticleSystem`:
+Tạo Empty **FX_Explosion** và thêm `ParticleSystem`, chỉnh các module theo bảng sau:
 
 | Module | Cấu hình |
 |---|---|
@@ -318,11 +320,11 @@ Tạo Empty **FX_Explosion** và thêm `ParticleSystem`:
 
 ![ParticleSystem của FX_Explosion](/images/posts/unity-shmup/10/juice_06_particle-inspector.webp)
 
-- **Simulation Space = World**: hạt nổ giữ nguyên vị trí thế giới thay vì bị kéo đi khi object tái sử dụng.
-- **Stop Action = Callback**: bắt buộc bật để Unity gọi `OnParticleSystemStopped()` trả object về pool.
-- Preview trực tiếp trong Scene view trước khi nối code để chắc chắn material hạt hiển thị đúng.
+- **Simulation Space = World**: hạt nổ giữ đúng tọa độ thế giới chứ không bị kéo theo khi object tái sử dụng.
+- **Stop Action = Callback**: nhớ bật mục này nha, quên là Unity không gọi `OnParticleSystemStopped()` để trả vụ nổ về pool đâu.
+- Preview ngay trong Scene view trước khi nối code để chắc chắn material hạt hiển thị đúng.
 
-Gắn `PooledObject` và `PooledParticle` rồi lưu thành prefab:
+Gắn `PooledObject` và `PooledParticle` rồi lưu thành prefab nha:
 
 **Assets/_ShootEmUp/Scripts/FX/PooledParticle.cs**
 
@@ -357,17 +359,17 @@ namespace ShootEmUp.FX
 }
 ```
 
-Tạo `ExplosionPool` (`Prefab = FX_Explosion`, `Prewarm = 8`, `Max Size = 30`), gắn `ExplosionOnKill` (có sẵn trong gói bài 10) vào scene và nối pool. `ExplosionOnKill` đặt vị trí/scale trước khi bật object để burst đầu tiên xuất hiện đúng tại chỗ địch chết.
+Tạo `ExplosionPool` (`Prefab = FX_Explosion`, `Prewarm = 8`, `Max Size = 30`), gắn `ExplosionOnKill` (có sẵn trong gói bài 10) vào scene rồi kéo pool vào. `ExplosionOnKill` đặt vị trí và scale trước khi bật object lên nên chùm hạt nổ bung ra đúng ngay chỗ địch vừa chết.
 
 ![Vụ nổ tại chỗ con địch vừa chết](/images/posts/unity-shmup/10/juice_07_explosion-frame.webp)
 
 ## 4. Rung camera tách CameraRig
 
-Nếu rung trực tiếp `Main Camera`, `ScreenBounds` sẽ đọc theo vị trí lệch làm biên di chuyển tàu và vùng spawn dịch chuyển theo. Cách tách sạch:
+Đừng rung trực tiếp `Main Camera` ở ngoài gốc nhé, vì `ScreenBounds` đọc lệch làm biên tàu và vùng spawn dịch theo. Tách sạch chỉ mất 3 bước:
 
 1. Tạo Empty **CameraRig** tại `(0, 0, 0)`, kéo `Main Camera` làm con với Local Position `(0, 0, −10)`, giữ nguyên Orthographic Size `8` và Rotation `0`.
 2. Cập nhật `PlayerMovement.cs` và `ScreenBounds.cs` từ gói bài 10 để lấy tâm gameplay từ `CameraRig` (parent) thay vì camera con đang rung.
-3. Gắn `CameraShake` lên **Main Camera** (không gắn lên `CameraRig`):
+3. Gắn `CameraShake` lên **Main Camera** (không gắn lên `CameraRig` nha):
 
 **Assets/_ShootEmUp/Scripts/FX/CameraShake.cs**
 
@@ -421,23 +423,23 @@ namespace ShootEmUp.FX
 }
 ```
 
-`falloff` giảm tuyến tính từ `1` về `0` tạo cảm giác va đập tắt dần; cú rung mới gọi `StopCoroutine` ghi đè cú cũ thay vì cộng chồng; `OnDisable` trả về `restPosition` để camera không lệch cố định.
+`falloff` giảm đều từ `1` về `0` tạo cảm giác chấn động dịu dần tự nhiên; cú rung mới sẽ gọi `StopCoroutine` đè lên cú cũ chứ không cộng dồn rung loạn xạ; và `OnDisable` kéo camera về đúng `restPosition` để không bao giờ bị lệch khung hình vĩnh viễn.
 
-Kéo `CameraShake` vào ô tương ứng trên `GameSfx`. Kill dùng rung nhẹ (`0.12` / `0.15 s`), còn tàu trúng đòn dùng mặc định mạnh hơn (`0.25` / `0.2 s`).
+Giờ quay lại `GameSfx`, kéo `CameraShake` vào ô còn trống là xong. Hạ địch thì rung nhẹ nhàng (`0.12` / `0.15 s`), còn tàu mình trúng đòn thì rung mạnh tay hơn (`0.25` / `0.2 s`) cho dễ phân biệt.
 
 ## Kiểm tra tích hợp
 
-Chơi một vòng đầy đủ (bắn liên tục, diệt nhiều địch, chặn hit bằng khiên, hết khiên, trúng đòn, Game Over, Restart) và xác nhận:
+Anh em bấm Play chơi trọn một ván cho đã tay (bắn liên tục, diệt nhiều địch, bật khiên đỡ đòn, hết khiên, ăn đòn, Game Over rồi Restart) và để ý kỹ 4 điểm này:
 
-- Nhặt bình máu không phát tiếng hit.
-- Địch tái sử dụng từ pool không bị kẹt màu trắng.
-- Vụ nổ nổ đúng chỗ địch chết và tự quay về inactive trong `ExplosionPool`.
-- Camera quay về đúng `restPosition`, biên di chuyển tàu không trôi lúc rung.
+- Nhặt bình hồi máu không được phát nhầm tiếng hit.
+- Địch lấy lại từ pool không con nào bị kẹt trắng toát.
+- Vụ nổ bung đúng vị trí địch chết xong tự chuyển về inactive trong `ExplosionPool`.
+- Camera luôn trả về đúng `restPosition`, biên di chuyển tàu không bị trôi lúc màn hình đang rung.
 
 ![Ván chơi với đầy đủ âm thanh, flash, nổ và rung](/images/posts/unity-shmup/10/juice_08_juice.webp)
 
 ## Mã nguồn chặng này
 
-[Tải script bài 10](/downloads/shmup/lesson-10.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp từ bài trước thì chép đè file cùng đường dẫn.
+[Tải script bài 10](/downloads/shmup/lesson-10.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp thì chép đè file cùng đường dẫn.
 
-Tiếp theo: [Shmup #11](/lab/unity-shmup-11-build-webgl).
+Game trong Editor giờ đã trọn vẹn nghe nhìn rồi, sang bài cuối cùng để build và đưa lên WebGL nha: [Shmup #11](/lab/unity-shmup-11-build-webgl).

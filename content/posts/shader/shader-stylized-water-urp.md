@@ -4,7 +4,7 @@ date: "2026-09-27"
 lang: vi
 series: "shader"
 order: 2
-excerpt: "Viết shader nước stylized cho Unity 6 URP qua mười bước: đo độ sâu bằng depth texture, khúc xạ không lem, bọt bờ, bọt mặt nước, specular và sóng Gerstner."
+excerpt: "Chào anh em, lại là Bill đây. Bài này mình sẽ cùng viết shader nước stylized cho Unity 6 URP qua mười bước: đo độ sâu bằng depth texture, khúc xạ không lem, bọt bờ, bọt mặt nước, specular và sóng Gerstner."
 coverImage: "/images/lab/shaders/water-still.webp"
 category: "shader"
 tags: ["Unity", "Unity 6", "URP", "Shader", "HLSL", "Water"]
@@ -14,19 +14,21 @@ featured: true
 
 ![Stylized water: đảo nhỏ, vòng nước nông quanh bờ, bọt chạy dọc bờ đá và sóng Gerstner](/images/lab/shaders/water.webp)
 
-Nước là shader mình thích làm nhất, vì nó không có hình dạng riêng. Nước trông ra sao hoàn toàn do thứ nằm dưới nó và xung quanh nó: bờ cát thoai thoải thì có dải nước nông màu nhạt, tảng đá nhô lên thì có vòng bọt, chỗ sâu thì tối và đục. Shader trong bài đọc những thứ đó từ depth texture của camera, rồi quyết định màu cho từng pixel.
+Chào anh em, lại là Bill đây! Hôm nay chúng ta sẽ cùng làm một trong những shader mà cá nhân mình cực kỳ mê: nước stylized cho Unity 6 URP. Lý do mình thích làm shader nước là vì nó không có hình dạng cố định nào cả. Mặt nước trông ra sao phụ thuộc hoàn toàn vào thứ nằm bên dưới và xung quanh nó: bờ cát thoai thoải thì hiện dải nước nông màu nhạt, tảng đá nhô lên thì ôm một vòng bọt trắng, chỗ sâu thì tối và đục dần. Shader trong bài sẽ đọc mấy thông tin đó từ depth texture của camera rồi quyết định màu cho từng pixel.
 
-Cảnh minh họa là một hòn đảo nhỏ với vài tảng đá. Con chuột chũi Burrow đứng trên đảo chỉ để trang trí, nhân vật của bài này là mặt nước. Mỗi bước đều chụp lại cùng một góc máy, nên bạn sẽ thấy cả môi trường thay đổi thế nào khi shader biết thêm một điều.
+Cảnh minh họa lần này là một hòn đảo nhỏ với vài tảng đá. Con chuột chũi Burrow đứng trên đảo chỉ làm nền cho vui thôi, nhân vật chính của bài là mặt nước nha. Mỗi bước mình đều chụp lại đúng cùng một góc máy, để anh em nhìn thấy rõ mặt nước lột xác từng chút một mỗi khi shader biết thêm một thứ mới.
 
-**Môi trường:** Unity 6 (6000.3), URP 17.3. Bật **Depth Texture** và **Opaque Texture** trên URP Asset, hoặc bật riêng trên camera trong phần Rendering.
+**Môi trường mình dùng:** Unity 6 (6000.3), URP 17.3. Anh em nhớ bật cả **Depth Texture** và **Opaque Texture** trên URP Asset, hoặc bật riêng trên camera trong phần Rendering nhé.
 
 **Tải mã nguồn:** [bill-stylized-water-urp.zip](/downloads/shaders/bill-stylized-water-urp.zip).
 
-**Texture noise:** [SBS Noise Texture Pack](https://screamingbrainstudios.itch.io/noise-texture-pack) của Screaming Brain Studios, giấy phép CC0, dùng thương mại thoải mái. Mình dùng bản 128x128.
+**Texture noise:** [SBS Noise Texture Pack](https://screamingbrainstudios.itch.io/noise-texture-pack) của Screaming Brain Studios, giấy phép CC0 nên anh em dùng thương mại thoải mái. Mình dùng bản 128x128 cho nhẹ.
+
+Ok, không vòng vo nữa, bắt đầu ngay bước 1 thôi!
 
 ## Bước 1: một mặt phẳng màu xanh
 
-Mặt nước là một lưới phẳng, và shader ban đầu chỉ tô màu xanh đậm.
+Mình bắt đầu từ cái tối giản nhất: mặt nước là một lưới phẳng, và shader ban đầu chỉ tô nguyên một màu xanh đậm lên đó.
 
 ```hlsl
 half4 WaterFragment(Varyings input) : SV_Target
@@ -37,15 +39,15 @@ half4 WaterFragment(Varyings input) : SV_Target
 
 ![Bước 1: nước là một tấm nhựa xanh che kín chân đảo](/images/lab/water/water-01-flat.webp)
 
-Ai mới làm nước cũng từng qua bước này: một tấm nhựa xanh cắm ngang qua cảnh. Chân đảo và chân đá bị cắt phẳng, không có dấu hiệu nào cho thấy nước nông hay sâu. Để có những dấu hiệu đó, shader cần biết **dưới mỗi pixel nước có bao nhiêu nước**.
+Ai mới tập làm nước chắc cũng từng đi qua bước này: nhìn y chang một tấm nhựa xanh cắm ngang qua cảnh luôn. Chân đảo với chân đá bị cắt phẳng lì, chẳng có dấu hiệu nào cho biết chỗ nào nông chỗ nào sâu. Muốn hết phèn, bước tiếp theo shader cần biết **dưới mỗi pixel mặt nước có bao nhiêu nước**.
 
 ## Bước 2: đo độ sâu của nước
 
-Camera của URP có thể giữ lại depth texture: ảnh chứa khoảng cách tới vật đục gần nhất ở từng pixel, chụp xong trước khi vẽ nước. Nước được vẽ trong hàng đợi Transparent, tức là sau khi depth texture đã có, nên shader nước đọc được đáy biển, chân đá, chân đảo nằm ngay sau mình.
+Camera của URP có thể giữ lại depth texture: hiểu nôm na là tấm ảnh lưu khoảng cách tới vật đục gần nhất ở từng pixel, chụp xong trước khi vẽ nước. Do nước nằm trong hàng đợi Transparent (vẽ sau vật đục), nên lúc shader nước chạy là depth texture đã có sẵn, cứ thế đọc ra vị trí đáy biển, chân đá, chân đảo nằm ngay dưới mình thôi.
 
-Cách phổ biến trên mạng là lấy khoảng cách của đáy trừ khoảng cách của mặt nước, cả hai đo theo tia nhìn từ camera. Cách đó chạy được, nhưng con số đo được là độ dài đoạn tia nhìn nằm trong nước, không phải độ sâu. Nhìn nghiêng thì đoạn đó dài ra, nên khi camera hạ thấp, bờ nước nông co vào và cả mặt nước sẫm lại, dù đáy không đổi gì.
+Cách hay thấy trên mạng là lấy khoảng cách của đáy trừ khoảng cách mặt nước, cả hai đều đo dọc theo tia nhìn từ camera. Cách đó chạy vẫn ổn, nhưng con số đo ra thực chất là độ dài đoạn tia nhìn đi xuyên trong nước chứ không phải độ sâu thật. Khi camera hạ thấp góc nhìn nghiêng đi, đoạn tia đó dài ra, làm bờ nước nông tự dưng co lại và cả mặt nước sẫm màu xuống dù đáy chẳng đổi gì.
 
-Mình đo theo phương thẳng đứng: dựng lại vị trí world của đáy từ depth, rồi lấy độ cao mặt nước trừ độ cao đáy.
+Nên ở đây mình đo theo phương thẳng đứng luôn: dựng lại vị trí world của đáy từ depth, rồi lấy độ cao mặt nước trừ độ cao đáy là chuẩn đét.
 
 ```hlsl
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
@@ -77,11 +79,11 @@ return half4(depthFade.xxx, 1);
 
 ![Bước 2: độ sâu hiện thành ảnh xám, đen sát bờ và trắng dần ra xa](/images/lab/water/water-02-depthgray.webp)
 
-Ảnh xám này là bước quan trọng nhất của cả bài, nên mình giữ nó làm ảnh debug. Bờ đảo và quanh các tảng đá màu đen, ra xa trắng dần. Nếu ảnh của bạn trắng đều, depth texture đang trống. Kiểm tra lại Depth Texture trên URP Asset, và kiểm tra các vật dưới nước có dùng shader có pass `DepthNormals` hay không. Mình đã mắc đúng lỗi thứ hai và kể lại trong [bài toon shader](/lab/shader-toon-urp).
+Ảnh xám này là bước quan trọng nhất của cả bài nên mình cố tình giữ lại làm ảnh debug luôn nè. Anh em để ý bờ đảo với quanh mấy tảng đá có màu đen, ra xa thì trắng dần. Nếu máy anh em ra trắng tinh một màu thì chắc chắn depth texture đang trống rồi đó. Lúc đó nhớ kiểm tra lại hai chỗ: đã bật Depth Texture trên URP Asset chưa, và mấy vật dưới nước có đang dùng shader có pass `DepthNormals` không nha. Hồi trước mình dính đúng cái lỗi thứ hai và ngồi debug muốn lú luôn, mình có kể lại trong [bài toon shader](/lab/shader-toon-urp) rồi đó.
 
 ## Bước 3: nông và sâu
 
-Giờ thay ảnh xám bằng màu:
+Độ sâu ngon lành rồi, giờ thay ảnh xám bằng màu nước thôi:
 
 ```hlsl
 half4 waterColor = lerp(_ShallowColor, _DeepColor, depthFade);
@@ -90,15 +92,15 @@ return half4(waterColor.rgb, 1);
 
 ![Bước 3: vòng nước nông màu tím ôm lấy bờ đảo và các tảng đá](/images/lab/water/water-03-depthcolor.webp)
 
-Chỉ một dòng mà cảnh đã khác hẳn. Vòng màu nông ôm đúng theo hình dạng của bờ và của từng tảng đá, và không ai phải vẽ tay những vòng đó.
+Chỉ đúng một dòng mà cả cảnh nhìn khác hẳn luôn đúng không anh em! Vòng nước nông tự ôm sát theo hình dáng bờ đảo và từng tảng đá, khỏi ai phải ngồi vẽ tay mấy vòng đó cực khổ.
 
-Kênh alpha của hai màu chưa dùng tới. Bước sau sẽ dùng nó làm độ đục.
+Kênh alpha của hai màu lúc này mình chưa đụng tới. Qua bước 4 sẽ dùng nó để chỉnh độ đục nha.
 
 ## Bước 4: nhìn xuyên xuống đáy
 
-Ở chỗ nước nông, người chơi phải thấy được đáy. Cách nhanh nhất là bật alpha blending: shader trả về alpha thấp, GPU tự trộn với cảnh phía sau. Nhưng làm vậy thì shader không bao giờ đụng được vào màu của đáy, và bước khúc xạ ngay sau đó là bất khả thi.
+Ở chỗ nước nông thì người chơi phải nhìn thấy được đáy cát bên dưới. Cách nhanh nhất ai cũng nghĩ tới là bật alpha blending: shader trả về alpha thấp để GPU tự trộn với cảnh phía sau. Nhưng làm kiểu đó thì shader không bao giờ chạm tay được vào màu của đáy, thế là bước khúc xạ ngay sau đây coi như bó tay.
 
-Nên mình để pass vẽ đục (không có dòng `Blend`), và tự đọc màu cảnh phía sau từ opaque texture, thứ URP chụp lại sau khi vẽ xong mọi vật đục:
+Vậy nên mình để pass vẽ đục bình thường (không ghi dòng `Blend`), rồi tự đọc màu cảnh phía sau từ opaque texture, tấm ảnh mà URP chụp lại ngay sau khi vẽ xong mọi vật đục:
 
 ```hlsl
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
@@ -150,15 +152,15 @@ Phần `saturate(waterDepth)` làm khúc xạ yếu dần khi nước cạn, đ�
 
 ![Bước 5: đáy nhòe theo gợn sóng](/images/lab/water/water-05-refractionnaive.webp)
 
-Nhìn tổng thể thì ổn. Nhưng phóng to chỗ bờ đảo và tảng đá thì thấy lỗi.
+Nhìn tổng thể thì thấy khá ổn áp rồi. Cơ mà anh em thử phóng to chỗ bờ đảo và mấy tảng đá là thấy có biến liền nè.
 
 ## Bước 6: sửa khúc xạ lem vật nổi
 
 ![Trái: khúc xạ lem màu vàng của đảo và xám của đá xuống nước. Phải: đã sửa](/images/lab/water/water-refraction-compare.webp)
 
-Ở ảnh bên trái, có những mảng vàng và xám lấm tấm nổi trên mặt nước. UV bị lệch đã rơi vào những pixel của đảo và đá **nằm trên** mặt nước, và shader coi đó là đáy. Opaque texture không biết thứ gì ở trên nước, thứ gì ở dưới, nó chỉ là một tấm ảnh.
+Nhìn ảnh bên trái anh em sẽ thấy có mấy mảng vàng với xám lấm tấm trôi lơ lửng trên mặt nước. Lý do là UV bị lệch đã trượt trúng vào mấy pixel của đảo và đá **nằm trên** mặt nước, xong shader cứ tưởng đó là đáy rồi bê xuống luôn. Opaque texture vốn đâu biết thứ gì ở trên nước, thứ gì ở dưới nước, với nó thì tất cả chỉ là một tấm ảnh phẳng thôi.
 
-Nhưng độ sâu thì biết. Nếu tại UV bị lệch mà độ sâu âm, tức vật đó cao hơn mặt nước, thì bỏ khúc xạ ở pixel này:
+May là depth thì biết! Nếu tại UV bị lệch mà độ sâu ra số âm, tức là vật đó đang nằm cao hơn mặt nước, thì mình bỏ khúc xạ ở pixel đó, quay về lấy UV gốc cho an toàn:
 
 ```hlsl
 if (refractedDepth < 0.0)
@@ -186,9 +188,9 @@ Light mainLight = GetMainLight();
 color = lerp(color, _FoamColor.rgb * (mainLight.color * 0.8h + 0.2h), foam * _FoamColor.a);
 ```
 
-Noise lấy từ nhóm **Super Perlin** của pack SBS (SuperPerlin_03). Nhóm này có những vệt dài uốn lượn, cắt ngưỡng ra đúng hình vệt bọt. Texture noise import dạng **Single Channel**, kênh **Red**, chứ không để Default. Kiểu Default mặc định bật ô sRGB: Unity coi ảnh là màu và đổi gamma khi đọc, nên giá trị noise bị lệch và ngưỡng cắt lệch theo. Single Channel đọc thẳng giá trị gốc (định dạng R8), và Inspector không có ô sRGB nào để lo.
+Noise mình lấy từ nhóm **Super Perlin** của pack SBS (SuperPerlin_03). Nhóm này có mấy vệt dài uốn lượn sẵn, cắt ngưỡng một phát là ra đúng chất vệt bọt luôn. Có một lưu ý nhỏ khi import texture noise: anh em nhớ đổi sang **Single Channel**, kênh **Red**, chứ đừng để Default nha. Kiểu Default mặc định bật ô sRGB nên Unity tưởng đó là ảnh màu rồi đổi gamma khi đọc, làm giá trị noise bị lệch và ngưỡng cắt chạy sai theo. Chuyển qua Single Channel thì nó đọc thẳng giá trị gốc (định dạng R8), trong Inspector cũng khỏi có ô sRGB nào để lo.
 
-Dòng `normalTS.xy * _SurfaceFoamDistortion` cho gợn sóng uốn vệt bọt, để bọt trông như trôi trên mặt nước chứ không phải một tấm hình dán phía trên. Bọt nhân với màu đèn để khi trời chiều, bọt cũng ngả cam theo.
+Dòng `normalTS.xy * _SurfaceFoamDistortion` giúp gợn sóng uốn nhẹ mấy vệt bọt, nhìn bọt như đang trôi trên mặt nước thật chứ không phải tấm decal dán đè lên. Mình cũng nhân bọt với màu đèn để lúc đổi sang nắng chiều, bọt tự ngả cam theo cho hợp cảnh.
 
 ![Bước 7: vệt bọt trắng chạy khắp mặt nước](/images/lab/water/water-07-surfacefoam.webp)
 
@@ -203,11 +205,11 @@ half shoreNoise = SAMPLE_TEXTURE2D(_IntersectionMap, sampler_IntersectionMap, sh
 foam = saturate(foam + smoothstep(0.5h, 0.53h, shoreMask - (1.0h - shoreNoise) * _IntersectionNoise));
 ```
 
-Nếu chỉ lấy `shoreMask` rồi cắt ngưỡng, dải bọt sẽ là một đường viền đều tăm tắp quanh mọi vật, trông giống lỗi render hơn là bọt. Trừ đi một lượng noise thì mép ngoài của dải bị gặm nham nhở, còn sát bờ vẫn liền. `_IntersectionNoise` quyết định mép bị gặm nhiều hay ít.
+Nếu chỉ lấy `shoreMask` rồi cắt ngưỡng thì dải bọt sẽ thành một đường viền đều tăm tắp quanh mọi vật, nhìn giống lỗi render hơn là bọt biển. Trừ đi thêm một ít noise là mép ngoài của dải bọt bị gặm nham nhở tự nhiên liền, còn sát bờ vẫn ôm kín. `_IntersectionNoise` cho anh em chỉnh xem mép bị gặm nhiều hay ít.
 
-Noise cho bọt bờ là SuperPerlin_09, một tile khác hẳn tile của bọt mặt nước. Nếu dùng chung một tile, hai lớp bọt sẽ lặp cùng một hình và nhìn ra ngay.
+Noise cho bọt bờ mình chọn SuperPerlin_09, một tile khác hẳn với bọt mặt nước. Anh em đừng tiết kiệm mà xài chung một tile nhé, hai lớp bọt lặp cùng một hình là nhìn phát ra ngay đó.
 
-Ở đây dùng `waterDepth` chứ không dùng `refractedDepth`, để dải bọt bám chặt vào bờ thật chứ không bị khúc xạ làm lệch đi.
+Ở đây nhớ dùng `waterDepth` chứ đừng dùng `refractedDepth`, để dải bọt bám chặt vào bờ thật thay vì bị khúc xạ kéo lệch đi nha.
 
 ![Bước 8: dải bọt ôm lấy bờ đảo và chân từng tảng đá](/images/lab/water/water-08-intersectionfoam.webp)
 
@@ -229,7 +231,7 @@ Normal map lưu theo tangent space, trục Z hướng ra khỏi mặt. Mặt nư
 
 ## Bước 10: sóng Gerstner
 
-Mặt nước lúc này vẫn phẳng. Cộng `sin` vào độ cao đỉnh là cách dễ nhất, nhưng sóng `sin` đỉnh tròn, đáy tròn, nhìn như tấm vải. Sóng thật đỉnh nhọn và đáy thoải vì mỗi điểm nước chạy theo quỹ đạo tròn thay vì chỉ nhấp nhô lên xuống. Sóng Gerstner mô tả đúng chuyển động đó.
+Tới bước 9 mặt nước nhìn đã có hồn lắm rồi, nhưng hình khối vẫn còn phẳng lì. Cộng hàm `sin` vào độ cao đỉnh là cách dễ nhất, cơ mà sóng `sin` đỉnh tròn, đáy cũng tròn, nhìn cứ như tấm vải phất phơ. Sóng ngoài đời thì đỉnh nhọn, đáy thoải vì mỗi hạt nước chạy theo quỹ đạo tròn chứ không chỉ nhấp nhô lên xuống. Sóng Gerstner mô tả chuẩn luôn chuyển động đó.
 
 ```hlsl
 float3 GerstnerWave(float4 wave, float3 positionWS, inout float3 tangent, inout float3 binormal)
@@ -259,9 +261,9 @@ Mỗi sóng có bốn thông số gói trong một `float4`: hướng (xy), đ�
 
 Đạo hàm của độ dời theo X và theo Z cho hai vector tiếp tuyến, tích có hướng của chúng là normal mới. Cách rút ra các đạo hàm này, Catlike Coding có giải thích từng bước trong bài [Waves](https://catlikecoding.com/unity/tutorials/flow/waves/).
 
-Mình cộng ba sóng lệch hướng và lệch bước sóng. Có một điều kiện phải giữ: tổng độ dốc của tất cả các sóng nhỏ hơn 1. Vượt quá, đỉnh sóng tự gập lên chính nó và mặt nước có những vết rách.
+Mình cộng ba con sóng lệch hướng và lệch bước sóng cho tự nhiên. Có một quy tắc anh em nhớ giữ chặt nha: tổng độ dốc của tất cả các sóng phải nhỏ hơn 1. Lỡ tay kéo quá 1 là đỉnh sóng tự gập ngược lên chính nó, mặt nước rách tùm lum liền.
 
-Sóng chạy trên đỉnh lưới, nên lưới phải đủ dày. Lưới trong cảnh là 36 mét, chia 240 ô mỗi chiều, tức mỗi ô khoảng 15 cm. Bounds của mesh cũng phải nới rộng theo chiều cao, vì Unity cull theo bounds gốc, trong khi đỉnh sóng đã bị đẩy lên khỏi đó.
+Vì sóng đẩy trực tiếp trên đỉnh lưới nên lưới phải đủ dày. Lưới trong cảnh mình dùng rộng 36 mét, chia 240 ô mỗi chiều, tức mỗi ô tầm 15 cm. Anh em cũng nhớ nới rộng bounds của mesh theo chiều cao nhé, tại Unity cull vật thể theo bounds gốc, không nới là tới lúc camera liếc qua mép màn hình, đỉnh sóng cao bị cắt mất tiêu luôn.
 
 Normal từ sóng giờ không còn thẳng đứng, nên normal gợn sóng phải đổi sang world qua ma trận tiếp tuyến của sóng:
 
@@ -282,9 +284,11 @@ Cuối cùng là `MixFog` để nước chìm vào sương cùng với phần c�
 
 ## Vài điều khi dùng trong game thật
 
-- Ngoài xa, lưới dày 240 ô là lãng phí. Game thật thường dùng vài lưới với mật độ giảm dần theo khoảng cách, hoặc tắt sóng bằng keyword `_WAVES` trên mobile và chỉ giữ normal map.
-- Shader đọc depth texture và opaque texture, cả hai đều tốn băng thông. Trên mobile, cân nhắc hạ Opaque Downsampling trên URP Asset xuống 2x: khúc xạ vốn đã nhòe nên gần như không thấy khác.
-- Muốn vật thể nổi dập dềnh theo sóng, chạy lại đúng hàm `GerstnerWave` trên CPU với cùng thông số, lấy độ cao tại vị trí của vật. [Bài của Alexander Ameye](https://ameye.dev/notes/stylized-water-shader/) có một phần riêng về chuyện này.
+- Ngoài xa thì lưới dày 240 ô là hơi phí. Làm game thật anh em có thể dùng vài mức lưới giảm mật độ dần theo khoảng cách, hoặc tắt hẳn sóng bằng keyword `_WAVES` trên mobile rồi chỉ giữ normal map thôi.
+- Shader này đọc cả depth texture lẫn opaque texture nên hơi tốn băng thông. Trên mobile, anh em cân nhắc hạ Opaque Downsampling trên URP Asset xuống 2x: khúc xạ vốn đã nhòe sẵn rồi nên mắt thường gần như không thấy khác biệt gì đâu.
+- Muốn thuyền hay thùng gỗ nổi dập dềnh đúng theo nhịp sóng, anh em cứ chép lại đúng hàm `GerstnerWave` lên CPU với cùng bộ thông số rồi lấy độ cao tại vị trí của vật. [Bài của Alexander Ameye](https://ameye.dev/notes/stylized-water-shader/) có hẳn một phần nói rất kỹ về vụ này.
+
+Vậy là xong trọn bộ shader nước stylized rồi đó anh em! Tải gói ZIP ở dưới về thử chỉnh lại bảng màu nông, sâu, chân trời xem có ra đúng vibe game mình muốn không nhé. Hẹn anh em ở loạt bài dissolve tiếp theo nha!
 
 ## File và texture trong bài
 

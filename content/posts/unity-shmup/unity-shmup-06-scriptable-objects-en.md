@@ -16,7 +16,7 @@ featured: false
 
 ## Separate configuration from structure
 
-Duplicating an enemy prefab for every new variant breaks down as soon as you need to adjust a collider or component across every copy. Both enemy types share the exact same components (`SpriteRenderer`, `Rigidbody2D`, `Collider2D`, `Health`, `EnemyMover`, `DamageOnContact`) and differ only in data:
+Right now we have one enemy prefab with numbers typed straight into its Inspector. That feels totally fine for a single bug, right up until you want five enemy types and have to edit five prefabs every time you nudge a collider. Both of our enemy types share the exact same components (`SpriteRenderer`, `Rigidbody2D`, `Collider2D`, `Health`, `EnemyMover`, `DamageOnContact`) and differ only in data:
 
 | Type | HP | Speed | Score |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Keep **one prefab** and move variant stats into **ScriptableObject assets**. Sav
 | **ScriptableObject** | Shared read-only type config | `maxHealth = 2`, `speed = 3` |
 | **Instance component** | Mutable per-object runtime state | Enemy A at 1 HP, Enemy B at 2 HP |
 
-Never store mutable runtime HP on a `ScriptableObject`: every enemy referencing that asset would lose health simultaneously. Runtime HP stays on `Health.Current`.
+Never store mutable runtime HP on a `ScriptableObject`: if you do, every enemy sharing that asset loses health together and drops dead the moment you shoot one of them (funny once, awful in a real game). Runtime HP stays on `Health.Current`.
 
 ## Define EnemyData
 
@@ -153,7 +153,7 @@ Select the middle hand-placed enemy in the scene and override its `Data` field t
 
 ![The overridden Data row shown in bold on the instance](/images/posts/unity-shmup/06/data_06_instance-override.webp)
 
-Do **not** click **Apply All**, or `InsectFast` will overwrite the prefab default. Press Play and verify all three properties: the outer enemies move slowly and take 2 hits, while the middle enemy moves fast and dies in 1 hit.
+Resist the muscle memory to click **Apply All** here, or `InsectFast` will overwrite the prefab default for every bug. Press Play and verify all three properties: the outer enemies move slowly and take 2 hits, while the middle enemy zips down fast and pops in 1 hit.
 
 ![Two different enemy types produced from one prefab](/images/posts/unity-shmup/06/data_08_two-enemy-types.webp)
 
@@ -246,7 +246,9 @@ Select `Player`, assign `Weapon_Laser` to **Weapon**, and confirm `Controls`, `P
 
 During Play Mode, changing `Weapon_Laser.shotsPerSecond` from 6 to 12 alters fire rate immediately because `PlayerShooting` reads `WeaponData` **on every shot**. Changing `Enemy_InsectBasic.speed` affects only newly enabled enemies because `Enemy` reads `EnemyData` **once in `OnEnable`**. ScriptableObjects do not push updates to existing instances.
 
-Note that **ScriptableObject edits persist after exiting Play Mode** (unlike scene component edits). Reset `Weapon_Laser` to `6 / 14 / 1` after testing.
+One Unity quirk to keep in mind: **ScriptableObject edits persist after you exit Play Mode** (unlike regular scene component edits). That's awesome for live balancing, and super sneaky if you forget to revert a test tweak. Reset `Weapon_Laser` back to `6 / 14 / 1` once you're done playing around.
+
+Save your scene when both enemy types and the weapon asset behave cleanly. In lesson 7, we ditch the three hand-placed enemies and build a proper wave spawner.
 
 ## Source for this stage
 

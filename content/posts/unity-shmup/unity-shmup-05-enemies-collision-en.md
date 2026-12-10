@@ -16,13 +16,15 @@ featured: false
 
 ## Define collision rules first
 
-Start from lesson 4's scene and save it as `SEU_05_Enemies`. We need three interaction rules:
+Shooting into empty space was good practice, sure, but it's time to put some targets on the board. Start from lesson 4's scene, save it as `SEU_05_Enemies`, and let's wire up enemies, health, and 2D trigger collisions.
+
+We want three clean interaction rules:
 
 - **Player bullet → Enemy**: deals 1 damage, bullet returns to pool.
 - **Enemy → Player**: deals 1 damage on overlap start, enemy continues flying.
 - **Player bullet → Player** and **Enemy → Enemy**: ignored.
 
-The tricky part is the Physics 2D Layer Collision Matrix: one unchecked cell makes bullets pass straight through enemies with zero Console warnings.
+The classic Unity trap here is the Physics 2D Layer Collision Matrix: one unchecked box makes bullets sail right through enemies with zero Console errors, zero warnings, and plenty of head-scratching.
 
 Four pieces work together: **Collider2D** (shape), **Is Trigger** (overlap without bounce), **Rigidbody2D** (physics participation), and the **Layer Collision Matrix** (pair filtering).
 
@@ -155,7 +157,7 @@ namespace ShootEmUp.Combat
 }
 ```
 
-Setting `consumed = true` **before** calling `health.TakeDamage(damage)` is critical. If a bullet overlaps two colliders in the same physics step, Unity invokes `OnTriggerEnter2D` twice before deactivation finishes. Setting `consumed` first blocks the second callback so one bullet cannot pierce two enemies.
+Setting `consumed = true` **before** calling `health.TakeDamage(damage)` is a tiny detail that saves you from a very real physics bug. If a bullet overlaps two colliders in the same physics step, Unity invokes `OnTriggerEnter2D` twice before deactivation finishes. Flipping `consumed` first blocks the second callback so one laser can't accidentally double-kill two stacked enemies.
 
 Using `GetComponentInParent<Health>()` supports colliders mounted on child objects.
 
@@ -259,7 +261,7 @@ Drag three `Enemy_Insect` instances into the scene above the top edge (`Y = 8`) 
 
 ## Run the verification matrix
 
-Test each rule in isolation (inspect `Health.Current` via Inspector Debug mode):
+Test each rule one by one (flip the Inspector to Debug mode so you can watch `Health.Current` tick down live):
 
 1. **Bullet vs enemy**: first hit leaves 1 HP; second hit removes the enemy. Each bullet returns to the pool immediately on contact.
 2. **Enemy vs player**: ship loses 1 HP on overlap entry only (`OnTriggerEnter2D` fires once per contact, not every frame).
@@ -270,6 +272,8 @@ Test each rule in isolation (inspect `Health.Current` via Inspector Debug mode):
 ![Shooting down enemies in Game view](/images/posts/unity-shmup/05/enemy_08_shooting-enemies.webp)
 
 If collisions fail completely, check in order: **Layer Collision Matrix → Is Trigger → Rigidbody2D → collider bounds → positions**. If hits fire with wrong numbers, inspect `Damage` and `Max Health`.
+
+Once all five checks pass, give yourself a quick high-five: you've got real combat! Next time, we pull all these hardcoded stats out of our prefabs and move them into ScriptableObjects.
 
 ## Source for this stage
 

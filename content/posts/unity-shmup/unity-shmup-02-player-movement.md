@@ -14,17 +14,19 @@ published: true
 featured: false
 ---
 
+Chào anh em, tiếp nối bài trước nhé! Màn hình đã có tàu và nền sao trôi đẹp rồi, hôm nay tụi mình gắn Input System và Rigidbody2D để lái tàu mượt và chặn mép màn hình.
+
 ## Luồng dữ liệu từ input tới vị trí
 
-Input System tách thiết bị khỏi logic gameplay theo chuỗi: `Thiết bị` → `Binding` → `Move Action` → `Vector2` → `Rigidbody2D.MovePosition`. Code chỉ đọc `Vector2` từ Action `Move` nên bàn phím hay gamepad chạy chung một đoạn xử lý.
+Input System tách thiết bị khỏi gameplay theo chuỗi: `Thiết bị` → `Binding` → `Move Action` → `Vector2` → `Rigidbody2D.MovePosition`. Code chỉ đọc `Vector2` từ `Move` nên bàn phím hay gamepad chạy chung một đoạn xử lý.
 
-Mở scene bài 1 và lưu thành `SEU_02_PlayerMove`. Cuối bài, WASD, phím mũi tên và left stick đều lái được tàu, đồng thời tàu dừng lại ngay mép màn hình.
+Lưu scene bài 1 thành `SEU_02_PlayerMove` nha. Cuối bài, WASD, mũi tên và left stick đều lái được tàu và dừng gọn ngay mép khung.
 
 ## Tạo Input Action Move
 
-Trong `_ShootEmUp/Input`, chọn Create → Input Actions, đặt tên **ShmupControls**. Tạo Action Map **Gameplay**, thêm Action **Move** với Action Type **Value**, Control Type **Vector2**.
+Trong `_ShootEmUp/Input`, chọn Create → Input Actions, đặt tên **ShmupControls**. Tạo Action Map **Gameplay**, thêm Action **Move** (Action Type **Value**, Control Type **Vector2**).
 
-Thêm ba binding rồi bấm **Save Asset**:
+Thêm ba binding rồi **nhớ bấm Save Asset** (cực dễ quên nút này nhé):
 
 - Up/Down/Left/Right Composite cho WASD (chế độ **Digital Normalized**).
 - Composite tương tự cho bốn phím mũi tên.
@@ -32,19 +34,19 @@ Thêm ba binding rồi bấm **Save Asset**:
 
 ![Ba cột map, action và binding trong Input Actions editor](/images/posts/unity-shmup/02/move_01_input-actions-editor.webp)
 
-Chế độ **Digital Normalized** chuẩn hóa vector về độ dài 1 để bấm chéo (W + D) không nhanh hơn đi thẳng `√2 ≈ 1.41` lần. `Fire` sẽ thêm ở bài 3; Control Schemes chưa cần dùng.
+Chế độ **Digital Normalized** sẽ chuẩn hóa vector về độ dài 1, nhờ vậy khi bấm chéo (W + D) tàu không bị chạy nhanh hơn đi thẳng `√2 ≈ 1.41` lần. Còn Action `Fire` thì để bài 3 mình thêm sau; Control Schemes cũng chưa cần đụng tới.
 
 ## Thêm reference Input System vào asmdef
 
-Chọn `ShootEmUp.asmdef`, trong mục **Assembly Definition References** bấm `+`, thêm **Unity.InputSystem** và bấm Apply.
+Chọn `ShootEmUp.asmdef`, kéo xuống mục **Assembly Definition References**, bấm `+`, chọn **Unity.InputSystem** rồi bấm Apply.
 
 ![Unity.InputSystem trong danh sách reference của ShootEmUp.asmdef](/images/posts/unity-shmup/02/move_02_asmdef-inspector.webp)
 
-Nếu quên bước này, Console báo `namespace UnityEngine.InputSystem could not be found` dù package đã cài xong.
+Nếu quên bước này, Console sẽ báo ngay `namespace UnityEngine.InputSystem could not be found` dù anh em đã cài package xong xuôi rồi. Mới dùng `asmdef` lần đầu hay bị dính chỗ này lắm.
 
 ## Đọc input ở Update, di chuyển ở FixedUpdate
 
-Tạo `Scripts/Player/PlayerMovement.cs`:
+Tạo file `Scripts/Player/PlayerMovement.cs`:
 
 **Assets/_ShootEmUp/Scripts/Player/PlayerMovement.cs**
 
@@ -117,22 +119,22 @@ namespace ShootEmUp.Player
 }
 ```
 
-`Update` chạy theo từng frame còn `FixedUpdate` chạy theo nhịp physics cố định. Ta đọc input trong `Update` và lưu vào `moveInput`, sau đó mới gọi `body.MovePosition` trong `FixedUpdate`:
+`Update` chạy theo từng frame, `FixedUpdate` chạy theo nhịp physics cố định. Tụi mình đọc input trong `Update` lưu vào `moveInput`, rồi mới gọi `body.MovePosition` ở `FixedUpdate`:
 
-- Đọc input thẳng trong `FixedUpdate` dễ bỏ lọt cú bấm nhanh nằm giữa hai bước physics.
-- Gọi `MovePosition` trong `Update` làm lệch đồng bộ physics, dẫn tới sai va chạm ở bài 5.
+- Đọc input trong `FixedUpdate` dễ sót cú bấm nhanh lọt giữa hai bước physics.
+- Gọi `MovePosition` trong `Update` làm lệch đồng bộ physics, kéo lỗi va chạm ở bài 5.
 
 ## Tính biên di chuyển cho tâm tàu
 
-Camera có nửa chiều rộng `4.5` và nửa chiều cao `8`. Nếu kẹp tâm tàu theo đúng biên camera, nửa thân tàu sẽ lòi ra ngoài màn hình. Do đó biên hợp lệ phải trừ đi `edgePadding` (nửa kích thước tàu).
+Camera có nửa rộng `4.5`, nửa cao `8`. Kẹp tâm tàu sát biên camera sẽ làm nửa thân tàu lòi ra ngoài, nên biên hợp lệ phải trừ đi `edgePadding` (nửa kích thước tàu).
 
-Với tàu rộng `2.4` và cao `2` units, `edgePadding = (1.2, 1)` giới hạn tâm tàu trong X ∈ `[−3.3, 3.3]` và Y ∈ `[−7, 7]`. Nếu dùng sprite hoặc scale khác, đo lại nửa kích thước thật rồi điền vào.
+Tàu rộng `2.4`, cao `2` units nên `edgePadding = (1.2, 1)` kẹp tâm trong X ∈ `[−3.3, 3.3]`, Y ∈ `[−7, 7]`. Sprite khác thì đo lại nửa kích thước thật rồi điền vào nha.
 
-`CacheCameraBounds` gọi mỗi bước physics để tỉ lệ khung hình thay đổi giữa chừng vẫn tính đúng biên (giả định camera orthographic không xoay; hiệu ứng rung ở bài 10 sẽ gắn trên object con để không làm lệch biên).
+Gọi `CacheCameraBounds` mỗi bước physics để tỉ lệ khung đổi giữa chừng vẫn chuẩn (camera không xoay; hiệu ứng rung bài 10 sẽ gắn trên object con nên không lệch biên).
 
 ## Gắn component và nối reference
 
-Chọn `Player` và Add Component `PlayerMovement`. `[RequireComponent]` tự thêm **Rigidbody 2D**; đặt **Body Type = Kinematic** (code tự điều khiển vị trí, không chịu trọng lực) và **Interpolate = Interpolate** (làm mượt hình giữa hai bước physics ở fps cao).
+Chọn `Player`, Add Component `PlayerMovement`. `[RequireComponent]` tự gắn **Rigidbody 2D**; đặt **Body Type = Kinematic** (code tự lái, không chịu trọng lực) và **Interpolate = Interpolate** (mượt hơn ở fps cao).
 
 ![PlayerMovement với ô Controls chưa nối](/images/posts/unity-shmup/02/move_03_player-inspector-before-wire.webp)
 
@@ -142,7 +144,7 @@ Kéo asset `ShmupControls` từ **Project window** vào ô `Controls`, đặt `S
 
 ## Kiểm tra theo từng đầu vào
 
-Bấm Play, click vào Game view để lấy focus rồi kiểm tra bảng sau:
+Bấm Play, nhớ click chuột một cái vào Game view để lấy focus rồi test qua bảng này nha:
 
 | Thao tác | Vector2 mong đợi | Hành vi của tàu |
 |---|---|---|
@@ -157,21 +159,21 @@ Bấm Play, click vào Game view để lấy focus rồi kiểm tra bảng sau:
 
 ## Khắc phục lỗi không di chuyển
 
-Kiểm tra theo thứ tự bốn nguyên nhân phổ biến:
+Nếu bấm phím mà tàu vẫn đứng im, anh em rà nhanh theo đúng 4 nguyên nhân quen thuộc này:
 
-1. **Game view chưa có focus**: click chuột vào Game view sau khi bấm Play.
-2. **Chưa Save Asset**: Input Actions editor không tự lưu binding mới tạo.
-3. **Ô `Controls` đang None**: chưa kéo asset `ShmupControls` vào Inspector.
-4. **Sai tên Action**: `FindAction("Gameplay/Move")` phân biệt hoa thường cả tên Map lẫn Action.
+1. **Game view chưa có focus**: bấm Play xong nhớ click chuột vào cửa sổ Game view.
+2. **Quên Save Asset**: cửa sổ Input Actions không tự lưu binding mới tạo đâu.
+3. **Ô `Controls` đang để None**: chưa kéo asset `ShmupControls` vào Inspector.
+4. **Gõ sai tên Action**: `FindAction("Gameplay/Move")` phân biệt chữ hoa chữ thường cả tên Map lẫn Action nhé.
 
-Nếu Console báo lỗi input backend, kiểm tra **Project Settings → Player → Active Input Handling**:
+Nếu Console báo lỗi input backend, vào check lại **Project Settings → Player → Active Input Handling**:
 
 ![Active Input Handling trong Player Settings](/images/posts/unity-shmup/02/move_06_input-system-settings.webp)
 
-Nếu tàu chạy được nhưng bị cắt hình ở mép, tăng `Edge Padding` cho khớp nửa kích thước sprite. Lưu ý mọi chỉnh sửa `Speed` trong Play Mode sẽ bị hoàn tác khi Stop.
+Nếu tàu chạy được mà bị cắt ở mép, tăng `Edge Padding` lên. À, nhớ bẫy kinh điển của Unity: mọi thông số `Speed` chỉnh lúc đang Play Mode sẽ bị hoàn tác sạch khi bấm Stop nha.
 
 ## Mã nguồn chặng này
 
-[Tải script bài 2](/downloads/shmup/lesson-02.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp từ bài trước thì chép đè file cùng đường dẫn.
+[Tải script bài 2](/downloads/shmup/lesson-02.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp thì chép đè file cùng đường dẫn.
 
-Tiếp theo: [Shmup #3](/lab/unity-shmup-03-shooting).
+Tàu đã bay mượt trong khung rồi, sang bài 3 gắn súng bắn đạn nhé: [Shmup #3](/lab/unity-shmup-03-shooting).

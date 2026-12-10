@@ -14,26 +14,28 @@ published: true
 featured: true
 ---
 
+Hello anh em, lại là Bill đây. Project đã xong ở bài 0, hôm nay tụi mình dựng khung camera 9:16, Sorting Layer và nền sao cuộn mượt nhé.
+
 ## Bốn lớp hiển thị
 
-Màn hình game gồm bốn lớp sprite xếp chồng từ dưới lên trên:
+Màn hình game xếp chồng bốn lớp sprite từ dưới lên:
 
 - **Background**: `BG` → `Stars-Far` → `Stars-Near`
 - **Projectiles / Enemies**: đạn và kẻ địch
 - **Player**: tàu và lửa động cơ
 - **FX / UI**: hiệu ứng nổ và giao diện
 
-Thứ tự vẽ đè do **Sorting Layer** quyết định, không phụ thuộc tọa độ Z. Đây là kết quả cuối bài:
+Thứ tự vẽ đè do **Sorting Layer** quyết định chứ không phụ thuộc Z. Kết quả cuối bài sẽ như thế này:
 
 ![Tàu đứng giữa khung dọc, hai lớp sao trôi phía sau](/images/posts/unity-shmup/01/scene_08_scrolling-stars.webp)
 
-Dựng xong toàn bộ bố cục tĩnh rồi mới gắn script di chuyển, tránh chồng chéo giữa lỗi bố cục và lỗi code. Từ project bài 0, tạo scene mới bằng template **Basic (URP)** và lưu thành `_ShootEmUp/Scenes/SEU_01_Scene.unity`.
+Mình dựng xong bố cục tĩnh trước rồi mới gắn script di chuyển, đỡ lẫn lỗi bố cục với lỗi code. Từ bài 0, tạo scene mới bằng template **Basic (URP)** và lưu thành `_ShootEmUp/Scenes/SEU_01_Scene.unity` nha.
 
 ## Camera orthographic 9 × 16 units
 
-Trong Game view, thêm Fixed Resolution **1080 × 1920**. Xóa Directional Light vì sprite dùng material **Sprite-Unlit-Default** không cần ánh sáng.
+Trong Game view, thêm Fixed Resolution **1080 × 1920**. Xóa Directional Light vì sprite dùng **Sprite-Unlit-Default**, không cần ánh sáng.
 
-Cấu hình Main Camera:
+Chỉnh Main Camera theo bảng này:
 
 | Main Camera | Giá trị |
 |---|---|
@@ -44,13 +46,13 @@ Cấu hình Main Camera:
 
 ![Bốn field cần đổi trên camera orthographic](/images/posts/unity-shmup/01/scene_02_camera-inspector.webp)
 
-`Size` là **nửa** chiều cao camera. Với Size 8, khung nhìn cao 16 units; ở tỉ lệ 9:16, chiều rộng là `16 × 9/16 = 9` units. Camera đặt tại gốc nên vùng hiển thị là X ∈ `[−4.5, 4.5]` và Y ∈ `[−8, 8]`. Bốn giới hạn này dùng lại ở bài 2 (chặn biên tàu) và bài 7 (vị trí spawn địch).
+Nhớ nha, `Size` là **nửa** chiều cao camera. Size 8 cho khung cao 16 units; ở tỉ lệ 9:16, chiều rộng là `16 × 9/16 = 9` units. Camera tại gốc nên vùng hiển thị là X ∈ `[−4.5, 4.5]` và Y ∈ `[−8, 8]`, bài 2 (chặn mép tàu) và bài 7 (spawn địch) sẽ dùng lại đúng bốn biên này.
 
 ## Đặt tàu tại Y = −5.5
 
 Kéo sprite tàu vào scene, đặt tên `Player`, Position `(0, −5.5, 0)`.
 
-Mép dưới camera nằm ở Y = −8. Tàu cao khoảng 2 units nên đặt tâm tại −5.5 sẽ đưa đáy tàu tới −6.5, chừa 1.5 units cho lửa động cơ và khoảng trống thao tác. Nếu sprite của bạn cao khác, tính lại theo cùng công thức.
+Mép dưới camera ở Y = −8. Tàu cao khoảng 2 units nên tâm ở −5.5 đưa đáy tàu tới −6.5, chừa 1.5 units cho lửa động cơ và khoảng thao tác. Sprite của bạn cao khác thì tính lại theo cùng công thức nhé.
 
 ![Transform và Sprite Renderer của Player](/images/posts/unity-shmup/01/scene_07_player-inspector.webp)
 
@@ -60,15 +62,15 @@ Vào **Project Settings → Tags and Layers → Sorting Layers**, thêm lần l�
 
 ![Danh sách Sorting Layer theo đúng thứ tự vẽ](/images/posts/unity-shmup/01/scene_03_sorting-layers.webp)
 
-Lớp nằm dưới trong danh sách được vẽ sau (đè lên lớp trên). Trong cùng lớp, `Order in Layer` lớn hơn vẽ sau.
+Lớp nằm dưới danh sách vẽ sau (đè lên lớp trên); cùng lớp thì `Order in Layer` lớn hơn vẽ sau.
 
-Đừng nhầm **Sorting Layer** với **Layer** ở góc trên bên phải Inspector: Sorting Layer chỉ kiểm soát thứ tự vẽ 2D, còn Layer phục vụ va chạm physics (bài 5) và camera culling.
+Người mới hay nhầm **Sorting Layer** với **Layer** góc trên phải Inspector: Sorting Layer lo thứ tự vẽ 2D, còn Layer lo va chạm physics (bài 5) và camera culling nha.
 
 Đặt `Player` vào Sorting Layer **Player**, Order `0`.
 
 ## Lửa động cơ làm object con
 
-Tạo Empty con của `Player` tên `EngineFire`, gắn Sprite Renderer với sprite lửa, Local Position khoảng `(0, −1.02, 0)`, Sorting Layer **Player**, Order in Layer **−1** để lửa nằm dưới thân tàu. Vì là object con, `EngineFire` sẽ tự bám theo khi tàu di chuyển ở bài 2.
+Tạo Empty con của `Player` tên `EngineFire`, gắn Sprite Renderer với sprite lửa, Local Position `(0, −1.02, 0)`, Sorting Layer **Player**, Order **−1** để nằm dưới thân tàu. Là object con nên bài 2 tàu bay đâu lửa tự bám theo, khỏi viết thêm code.
 
 ![Cây Hierarchy với EngineFire là con của Player](/images/posts/unity-shmup/01/scene_01_hierarchy.webp)
 
@@ -90,19 +92,19 @@ Với mỗi lớp, tạo Empty rồi rải khoảng 12 sprite Circle nhỏ trong
 
 ## Đối chiếu Scene view và Game view
 
-Scene view hiển thị toàn bộ phần nền tràn ra ngoài khung camera (phần sẽ trôi vào khi chạy), còn Game view chỉ cắt đúng vùng nhìn thấy.
+Lúc này anh em nhìn qua hai cửa sổ sẽ thấy rõ sự khác biệt: Scene view hiện trọn cả phần nền dư ra ngoài khung camera (phần sắp trôi vào), còn Game view chỉ cắt đúng khung hình người chơi thấy.
 
 ![Scene view nhìn thấy cả phần nền tràn ra ngoài khung](/images/posts/unity-shmup/01/scene_04_scene-view.webp)
 
 ![Game view chỉ hiện đúng vùng camera cắt ra](/images/posts/unity-shmup/01/scene_05_game-view.webp)
 
-Kiểm tra bố cục tĩnh trước khi viết code: nền kín mép Game view, lửa nằm sau đuôi tàu, sao xa mờ hơn sao gần.
+Ngó kỹ bố cục tĩnh trước khi đụng vào code nha: nền phải kín hết mép Game view, lửa nằm sau đuôi tàu, lớp sao xa mờ hơn sao gần.
 
 ## Script cuộn nền liên tục
 
-Trong `_ShootEmUp/Scripts`, tạo Assembly Definition tên **ShootEmUp**, Root Namespace `ShootEmUp` (nếu chép `.asmdef` từ gói source thì bỏ qua bước tạo mới).
+Trong `_ShootEmUp/Scripts`, tạo một Assembly Definition tên **ShootEmUp**, Root Namespace `ShootEmUp` (nếu anh em tải và chép `.asmdef` từ gói source thì khỏi tạo mới).
 
-Tạo `Scripts/Background/ScrollingLayer.cs`:
+Tạo file `Scripts/Background/ScrollingLayer.cs`:
 
 **Assets/_ShootEmUp/Scripts/Background/ScrollingLayer.cs**
 
@@ -126,22 +128,22 @@ namespace ShootEmUp.Background
 }
 ```
 
-`Mathf.Repeat` giữ lại phần dư thay vì đặt `distance = 0`, nhờ vậy vị trí nhảy lại đúng một chu kỳ mà không khựng. Nếu dùng `if (distance > wrapDistance) distance = 0`, mỗi vòng lặp sẽ hụt một đoạn nhỏ gây giật hình.
+`Mathf.Repeat` giữ lại phần dư thay vì reset `distance = 0`, nên quay vòng mượt không khựng. Viết `if (distance > wrapDistance) distance = 0` sẽ bị hụt một đoạn nhỏ mỗi vòng, gây giật hình khó chịu lắm.
 
-Gắn `ScrollingLayer` lên hai lớp sao với `Wrap Distance = 10`: **Stars-Far** Speed `0.6`, **Stars-Near** Speed `1.8`. Tốc độ chênh nhau gấp 3 tạo chiều sâu parallax. Lưu ý `Wrap Distance` phải bằng đúng chu kỳ hoa văn (1000 px / 100 PPU = 10 units).
+Gắn `ScrollingLayer` lên hai lớp sao với `Wrap Distance = 10`: **Stars-Far** Speed `0.6`, **Stars-Near** Speed `1.8`. Chênh tốc độ gấp 3 là ra chiều sâu parallax ngay. Nhớ đặt `Wrap Distance` bằng đúng chu kỳ hoa văn (1000 px / 100 PPU = 10 units) nha.
 
 ## Kiểm tra điểm lặp
 
-Bấm Play và quan sát ít nhất 30 giây. Lớp xa mất `10 / 0.6 = 16.67` giây cho một chu kỳ (lớp gần là `5.6` giây), nên chỉ chạy vài giây sẽ không thấy lỗi đường nối.
+Bấm Play và nhìn ít nhất 30 giây nhé. Lớp xa mất `10 / 0.6 = 16.67` giây cho một vòng (lớp gần `5.6` giây), chạy vài giây rồi tắt sẽ chưa kịp thấy lỗi đường nối.
 
-Lỗi thường gặp:
+Mấy lỗi hay gặp:
 
-- **Giật tại đường nối**: `Wrap Distance` không khớp chu kỳ texture, hoặc mép ảnh không liền.
-- **Hở dải trống khi trôi**: chiều cao `Tiled Size` chưa đủ, tăng Y lên.
-- **Nền đứng yên**: kiểm tra đã gắn script, bật component và đang ở Play Mode chưa.
+- **Giật tại đường nối**: `Wrap Distance` lệch chu kỳ texture, hoặc mép ảnh không liền.
+- **Hở dải trống khi trôi**: `Tiled Size` chưa đủ cao, tăng Y lên.
+- **Nền đứng yên**: kiểm tra đã gắn script, bật component và vào Play Mode chưa.
 
 ## Mã nguồn chặng này
 
-[Tải script bài 1](/downloads/shmup/lesson-01.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp từ bài trước thì chép đè file cùng đường dẫn.
+[Tải script bài 1](/downloads/shmup/lesson-01.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp thì chép đè file cùng đường dẫn.
 
-Tiếp theo: [Shmup #2](/lab/unity-shmup-02-player-movement).
+Nền sao trôi đẹp rồi, sang bài 2 tụi mình cho tàu bay lượn thôi nha: [Shmup #2](/lab/unity-shmup-02-player-movement).
