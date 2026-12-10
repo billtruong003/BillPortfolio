@@ -6,7 +6,7 @@ order: 6
 tags: ["hlsl", "lerp", "step", "smoothstep", "hàm"]
 ---
 
-Các hàm nội tại (intrinsic functions) của HLSL ánh xạ thẳng xuống tập lệnh phần cứng GPU, chạy rất nhanh và hoạt động đồng thời trên cả scalar lẫn vector (`float2`, `float3`, `float4`). Viết shader thực chất là kết hợp nhóm hàm này để thay cho logic rẽ nhánh kiểu CPU.
+Viết shader một hồi anh em sẽ thấy tụi mình ít dùng `if / else` như bên C#. Thay vào đó, HLSL cho sẵn một bộ hàm nội tại (intrinsic functions) ánh xạ thẳng xuống tập lệnh phần cứng GPU, chạy rất nhanh và xử lý đồng thời trên cả scalar lẫn vector (`float2`, `float3`, `float4`). Có thể nói viết shader thực chất là phối nhóm hàm này để thay cho logic rẽ nhánh kiểu CPU.
 
 ## Bảng tra cứu nhanh
 
@@ -26,7 +26,7 @@ Các hàm nội tại (intrinsic functions) của HLSL ánh xạ thẳng xuống
 
 ## Pha trộn và giới hạn dải giá trị
 
-`lerp` dùng cho hầu hết các phép trộn màu, blend giữa trạng thái cũ và mới, hoặc trộn hai layer texture. Khi cần kẹp giá trị về `0..1`, luôn ưu tiên `saturate(x)` thay vì `clamp(x, 0, 1)` vì hầu hết GPU hỗ trợ modifier saturate ngay trên lệnh ALU trước đó mà không tốn thêm chu kỳ.
+`lerp` là hàm anh em sẽ gõ nhiều nhất: trộn màu, blend giữa trạng thái cũ và mới, hay trộn hai lớp texture. Khi cần kẹp giá trị về `0..1`, nhớ ưu tiên `saturate(x)` thay cho `clamp(x, 0, 1)` vì hầu hết GPU hỗ trợ modifier saturate ngay trên lệnh ALU trước đó mà không tốn thêm chu kỳ.
 
 ```hlsl
 half3 lowHp  = half3(0.9, 0.1, 0.1);
@@ -39,7 +39,7 @@ float zoom   = clamp(_Zoom, 0.5, 3.0);
 
 ## Tạo mask không cần `if`: `step` và `smoothstep`
 
-Thay vì rẽ nhánh `if (uv.x < _HpRatio)`, shader tạo một hệ số `0` hoặc `1` rồi đưa vào `lerp`:
+Thay vì rẽ nhánh `if (uv.x < _HpRatio)`, trong shader mình tạo một hệ số `0` hoặc `1` rồi đẩy thẳng vào `lerp`:
 
 ```hlsl
 // Thanh máu cắt sắc nét trên một quad
@@ -49,14 +49,14 @@ half  mask     = step(input.uv.x, _HpRatio); // 1 khi uv.x <= _HpRatio, ngược
 half3 col      = lerp(emptyCol, fillCol, mask);
 ```
 
-Khi cần viền chuyển mềm (ví dụ vòng tròn năng lượng, mask mờ viền) thay vì cạnh sắc, dùng `smoothstep`:
+Còn khi cần viền chuyển mềm (ví dụ vòng tròn năng lượng, mask mờ viền) thay vì cạnh cắt gắt, chuyển sang `smoothstep` là đẹp ngay:
 
 ```hlsl
 float dist   = length(input.uv - 0.5);
 half  circle = 1.0 - smoothstep(0.45, 0.5, dist); // 1 bên trong, mờ dần từ 0.45 tới 0.5
 ```
 
-> **Lỗi hay gặp:** đảo ngược thứ tự tham số của `step(edge, x)` thành `step(x, edge)`. Trình biên dịch không báo lỗi vì cả hai đều là số thực, nhưng vùng mask bị đảo trắng thành đen. Quy tắc nhớ: **ngưỡng (`edge`) đứng trước, biến kiểm tra (`x`) đứng sau** (`x >= edge` thì trả `1`).
+> **Lỗi hay gặp:** đảo ngược thứ tự tham số của `step(edge, x)` thành `step(x, edge)`. Hồi mới viết mình cũng dính hoài, vì compiler không báo lỗi gì cả do cả hai đều là số thực, chỉ thấy vùng mask bị đảo trắng thành đen. Mẹo nhớ nhanh: **ngưỡng (`edge`) đứng trước, biến kiểm tra (`x`) đứng sau** (`x >= edge` thì trả `1`).
 
 ## Lặp mẫu và dao động: `frac`, `abs`, `sin`
 
@@ -81,4 +81,6 @@ float3 normalWS = SafeNormalize(input.normalWS);
 half   facing   = saturate(dot(normalWS, toTarget));
 ```
 
-Lưu ý khi chuẩn hóa vector: gọi `normalize(float3(0, 0, 0))` sẽ chia cho `0` và sinh ra `NaN`. Trên màn hình, pixel dính `NaN` thường thành chấm đen vĩnh viễn hoặc làm nổ cả vùng Bloom xung quanh. Trong Unity URP, `Core.hlsl` cung cấp sẵn `SafeNormalize(v)` giúp chặn chia cho `0` khi hai điểm trùng nhau (hoặc khi biến vị trí từ C# chưa được gán).
+Một lưu ý cực kỳ quan trọng khi chuẩn hóa vector: gọi `normalize(float3(0, 0, 0))` sẽ chia cho `0` và đẻ ra `NaN`. Lên màn hình, pixel dính `NaN` thường hóa thành chấm đen vĩnh viễn hoặc làm nổ cả vùng Bloom xung quanh. Trong Unity URP, `Core.hlsl` có sẵn `SafeNormalize(v)` giúp chặn chia cho `0` mỗi khi hai điểm lỡ trùng nhau (hoặc khi biến vị trí từ C# chưa được gán).
+
+Gom đủ bộ đồ nghề hàm có sẵn rồi, sang bài sau tụi mình mang vào thực chiến để làm lá cờ bay trong [Vertex shader](/docs/hlsl/vertex-shader) nhé!

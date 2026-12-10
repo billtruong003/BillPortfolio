@@ -6,7 +6,7 @@ order: 17
 tags: ["break", "continue", "vòng lặp"]
 ---
 
-`break` và `continue` cho phép can thiệp vào vòng lặp (`for`, `while`, `do while`, `foreach`) trước khi nó chạy hết các lượt:
+Đôi khi vòng lặp không cần phải chạy hết từ đầu tới cuối: tìm thấy món đồ rồi thì dừng luôn cho đỡ phí, hoặc gặp quái đã gục thì bỏ qua cho nhanh. Lúc đó anh em dùng `break` và `continue` để can thiệp ngay giữa vòng (`for`, `while`, `do while`, `foreach`):
 
 | Lệnh | Tác dụng | Dùng được ở đâu |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ tags: ["break", "continue", "vòng lặp"]
 
 ## `break`: dừng ngay khi đạt mục tiêu
 
-Dùng `break` khi chỉ cần tìm kết quả đầu tiên thoả điều kiện (tìm mục tiêu gần nhất, kiểm tra xem túi có chìa khoá không) để tránh duyệt thừa phần còn lại:
+Anh em dùng `break` mỗi khi chỉ cần tìm kết quả đầu tiên thoả điều kiện (tìm mục tiêu gần nhất, kiểm tra trong túi có chìa khoá chưa...) để khỏi duyệt thừa phần còn lại:
 
 ```csharp
 int keyChest = 4;
@@ -38,11 +38,11 @@ Console.WriteLine("Rời hầm ngục");
 // Rời hầm ngục
 ```
 
-Các rương từ 5 đến 10 không bị kiểm tra. `break` cũng là cách thoát chuẩn của vòng `while (true)` (xem thêm ở [vòng lặp while](/docs/csharp/vong-lap-while)).
+Các rương từ 5 đến 10 không bị động tới nữa. `break` cũng chính là cách thoát chuẩn của vòng `while (true)` (xem thêm ở [vòng lặp while](/docs/csharp/vong-lap-while)).
 
 ## `continue`: giữ thân vòng lặp phẳng
 
-`continue` đóng vai trò như guard clause bên trong vòng lặp. Thay vì bọc cả đoạn xử lý dài trong `if (enemyHp[i] > 0) { ... }`, bạn loại ngay trường hợp không hợp lệ ở đầu vòng:
+`continue` đóng vai trò y như guard clause nhưng nằm bên trong vòng lặp. Thay vì bọc cả đoạn xử lý dài ngoằng vào `if (enemyHp[i] > 0) { ... }`, anh em gạt ngay các trường hợp không hợp lệ ở đầu vòng:
 
 ```csharp
 int[] enemyHp = { 30, 0, 12, 0, 45 };
@@ -63,7 +63,7 @@ for (int i = 0; i < enemyHp.Length; i++)
 
 ## Bẫy `continue` trong vòng `while`
 
-Trong `for`, phần bước nhảy (`i++`) luôn chạy kể cả khi gặp `continue`. Nhưng trong `while`, bạn tự viết lệnh tăng biến đếm; nếu đặt nó **sau** `continue`, biến đếm sẽ kẹt mãi và gây vòng lặp vô hạn:
+Trong `for`, phần bước nhảy (`i++`) luôn chạy kể cả khi gặp `continue`. Nhưng với `while`, anh em phải tự viết lệnh tăng biến đếm; nếu đặt dòng tăng biến **sau** `continue`, biến đếm sẽ kẹt cứng ở một giá trị và tạo ra vòng lặp vô hạn ngay:
 
 ```csharp
 // Sai: khi wave == 2, continue nhảy qua wave++ -> kẹt vô hạn
@@ -93,7 +93,7 @@ while (wave < 5)
 
 ## Thoát vòng lặp lồng nhau
 
-`break` chỉ thoát **một tầng** vòng lặp gần nhất chứa nó. Vòng ngoài vẫn tiếp tục chạy bình thường:
+Nhớ là `break` chỉ thoát đúng **một tầng** vòng lặp gần nhất chứa nó thôi nhé. Vòng ngoài vẫn chạy tiếp bình thường:
 
 ```csharp
 for (int floor = 1; floor <= 2; floor++)
@@ -111,11 +111,11 @@ for (int floor = 1; floor <= 2; floor++)
 // Tầng 2, phòng 1
 ```
 
-Khi cần thoát hẳn cả 2-3 tầng vòng lặp (ví dụ tìm một ô thoả điều kiện trên bản đồ lưới 2D), cách sạch nhất là tách đoạn duyệt thành một [hàm](/docs/csharp/ham) và dùng `return` ngay khi tìm thấy. Cách này rõ hơn nhiều so với đặt cờ `bool found = true` để `break` từng tầng.
+Khi cần thoát hẳn cả 2-3 tầng vòng lặp (ví dụ tìm một ô thoả điều kiện trên bản đồ lưới 2D), cách gọn nhất là tách đoạn duyệt ra thành một [hàm](/docs/csharp/ham) rồi `return` ngay khi tìm thấy. Cách này dễ đọc hơn nhiều so với việc dựng cờ `bool found = true` để `break` từng tầng một.
 
 ## Bài tập
 
-Cho mảng điểm các lượt chơi `{ 120, -1, 300, 80, -1, 950, 40 }`. Giá trị `-1` là lượt lỗi cần bỏ qua. Cộng dồn các lượt hợp lệ, dừng ngay khi tổng đạt từ `1000` trở lên, rồi in tổng cuối cùng.
+Cho mảng điểm các lượt chơi `{ 120, -1, 300, 80, -1, 950, 40 }`. Giá trị `-1` là lượt lỗi cần bỏ qua. Anh em thử cộng dồn các lượt hợp lệ, dừng ngay khi tổng đạt từ `1000` trở lên rồi in ra tổng cuối cùng nha.
 
 <details>
 <summary>Xem đáp án</summary>

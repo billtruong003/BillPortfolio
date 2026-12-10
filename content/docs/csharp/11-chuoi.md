@@ -6,7 +6,7 @@ order: 11
 tags: ["chuỗi", "string", "interpolation", "StringBuilder"]
 ---
 
-Kiểu `string` biểu diễn một chuỗi ký tự UTF-16 bất biến (`immutable`). Đây là kiểu tham chiếu (reference type) dùng cho tên nhân vật, hội thoại, đường dẫn asset và text hiển thị trên UI.
+Tên nhân vật, lời thoại NPC, đường dẫn file save hay text hiển thị lên UI đều đi qua `string`. Trong C#, `string` là kiểu tham chiếu biểu diễn chuỗi ký tự UTF-16 và có một đặc tính cực kỳ quan trọng mà anh em cần nắm kỹ: nó là **bất biến (`immutable`)**.
 
 ## Literal, ký tự thoát và chuỗi nguyên văn
 
@@ -19,7 +19,7 @@ string filePath = @"D:\Builds\Game\save.json"; // Verbatim string: không cần 
 
 ## Nối chuỗi `+` và chuỗi nội suy `$"..."`
 
-Ưu tiên dùng chuỗi nội suy (`$""`) thay vì nối nhiều mảnh bằng `+`: dễ đọc, tránh sót khoảng trắng và hỗ trợ format số trực tiếp trong cặp `{ }`:
+Anh em cứ ưu tiên dùng chuỗi nội suy (`$""`) thay vì cộng từng mảnh bằng dấu `+`: vừa dễ đọc, không bị sót khoảng trắng, lại format số ngay trong cặp `{ }` được luôn:
 
 ```csharp
 string heroName = "Aki";
@@ -32,7 +32,7 @@ Console.WriteLine($"DPS: {dps:F1}");    // DPS: 123.5 (1 chữ số thập phân
 Console.WriteLine($"Gold: {12500:N0}"); // Gold: 12,500 (tách hàng nghìn theo locale)
 ```
 
-Khi dùng dấu `+` giữa chuỗi và số, C# đánh giá từ trái sang phải: `"Tổng: " + 10 + 5` sẽ biến `10` thành chuỗi trước rồi nối `5`, ra `"Tổng: 105"`. Muốn cộng số trước thì bọc ngoặc `"Tổng: " + (10 + 5)`, hoặc dùng `$"{10 + 5}"`.
+Nhớ một mẹo nhỏ khi dùng `+` giữa chuỗi và số nhé: C# tính từ trái sang phải, nên `"Tổng: " + 10 + 5` sẽ biến `10` thành chuỗi trước rồi ghép thêm `5`, ra `"Tổng: 105"`. Muốn cộng số trước thì bọc ngoặc `"Tổng: " + (10 + 5)`, hoặc viết gọn bằng `$"{10 + 5}"`.
 
 ## Thuộc tính và phương thức thường dùng
 
@@ -46,10 +46,10 @@ Khi dùng dấu `+` giữa chuỗi và số, C# đánh giá từ trái sang ph�
 | `.Substring(start, len)` | Cắt chuỗi từ vị trí `start` (đếm từ 0) | `"LV05-BOSS".Substring(0, 4)` | `"LV05"` |
 | `.Split(sep)` | Tách chuỗi thành mảng | `"a,b,c".Split(',')` | `["a", "b", "c"]` |
 
-Một số chi tiết thực chiến cần nhớ:
+Vài chi tiết thực chiến các bạn nên nhớ thêm:
 
-- **So sánh không phân biệt hoa thường:** thay vì tạo chuỗi mới bằng `answer.ToLower() == "yes"`, hãy dùng `string.Equals(answer, "yes", StringComparison.OrdinalIgnoreCase)` hoặc `item.Contains("lửa", StringComparison.OrdinalIgnoreCase)` để vừa chính xác theo chuẩn Unicode vừa không tạo rác bộ nhớ.
-- **Cắt chuỗi hiện đại (C# 8+):** ngoài `Substring` (ném `ArgumentOutOfRangeException` nếu vượt `Length`), bạn có thể dùng range operator ngắn gọn hơn:
+- **So sánh không phân biệt hoa thường:** thay vì tạo chuỗi mới bằng `answer.ToLower() == "yes"`, anh em dùng `string.Equals(answer, "yes", StringComparison.OrdinalIgnoreCase)` hoặc `item.Contains("lửa", StringComparison.OrdinalIgnoreCase)` để vừa chuẩn Unicode vừa đỡ sinh rác bộ nhớ.
+- **Cắt chuỗi gọn hơn (C# 8+):** ngoài `Substring` (ném `ArgumentOutOfRangeException` nếu vượt `Length`), anh em có thể dùng range operator khá tiện:
 
 ```csharp
 string code = "LV05-BOSS";
@@ -59,7 +59,7 @@ Console.WriteLine(code[5..]); // BOSS
 
 ## Tính bất biến (Immutable)
 
-Một đối tượng `string` sau khi tạo ra **không thể thay đổi nội dung tại chỗ**. Mọi phương thức biến đổi (`Trim`, `ToUpper`, `Replace`, `Substring`) đều trả về một chuỗi mới, giữ nguyên chuỗi gốc:
+Một đối tượng `string` đã tạo ra rồi thì **không sửa trực tiếp nội dung tại chỗ được**. Mọi phương thức biến đổi (`Trim`, `ToUpper`, `Replace`, `Substring`) đều trả về một chuỗi mới và giữ nguyên chuỗi gốc:
 
 ```csharp
 string heroName = "aki";
@@ -70,15 +70,15 @@ heroName = heroName.ToUpper(); // Gán lại để giữ chuỗi mới
 Console.WriteLine(heroName);   // AKI
 ```
 
-Bạn đọc được từng ký tự qua chỉ số (`heroName[0]` trả về `'A'`), nhưng không ghi trực tiếp được (`heroName[0] = 'B';` gây lỗi biên dịch `CS0200`).
+Anh em đọc từng ký tự theo chỉ số (`heroName[0]` ra `'A'`) thì thoải mái, nhưng không gán đè được đâu (`heroName[0] = 'B';` sẽ báo lỗi biên dịch `CS0200`).
 
 ## Lưu ý trong Unity: cấp phát bộ nhớ (GC Allocation)
 
-Vì `string` là bất biến, mỗi lần nối chuỗi bằng `+` hoặc nội suy `$"HP: {hp}"` đều cấp phát một đối tượng `string` mới trên heap. Trong ứng dụng console chạy một lần thì không đáng kể, nhưng trong Unity nếu đặt lệnh đó trong `Update()` (chạy 60-120 lần mỗi giây), bộ nhớ rác sẽ tích tụ nhanh và gây giật khung hình khi Garbage Collector (GC) kích hoạt.
+Chính vì `string` bất biến, mỗi lần anh em nối chuỗi bằng `+` hay nội suy `$"HP: {hp}"` là hệ thống lại cấp phát thêm một đối tượng `string` mới trên heap. Chạy console một lần thì chẳng thấm vào đâu, nhưng trong Unity mà đặt dòng đó trong `Update()` (chạy 60-120 lần mỗi giây), rác bộ nhớ sẽ dồn rất nhanh và làm game khựng khung hình mỗi lần Garbage Collector (GC) quét dọn.
 
-Hai cách tránh GC allocation khi cập nhật UI trong Unity:
+Hai thói quen tốt để tránh GC allocation khi cập nhật UI trong Unity:
 
-1. **Chỉ cập nhật text khi giá trị thực sự thay đổi** (event-driven hoặc cache giá trị cũ `_lastHp != hp`), không format chuỗi mỗi frame trong `Update()`.
+1. **Chỉ cập nhật text khi giá trị thực sự đổi** (dùng event hoặc cache giá trị cũ `_lastHp != hp`), tuyệt đối đừng format chuỗi mỗi frame trong `Update()`.
 2. **Dùng `StringBuilder`** (hoặc `TMP_Text.SetText("HP: {0}", hp)` của TextMeshPro) khi cần ghép chuỗi nhiều lần trong vòng lặp:
 
 ```csharp

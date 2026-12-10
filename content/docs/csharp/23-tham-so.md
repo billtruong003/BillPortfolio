@@ -6,7 +6,7 @@ order: 23
 tags: ["tham số", "parameter", "ref", "out", "named arguments"]
 ---
 
-Tham số (parameter) là đầu vào của [hàm](/docs/csharp/ham). Thay vì viết riêng `AttackSlime()` và `AttackBoss()`, bạn định nghĩa một hàm `Attack` nhận mục tiêu và mức sát thương từ chỗ gọi.
+Hàm mà không có đầu vào thì chỉ làm được đúng một việc cố định. Tham số (parameter) giúp anh em truyền dữ liệu vào [hàm](/docs/csharp/ham) linh hoạt hơn: thay vì viết riêng `AttackSlime()` rồi lại `AttackBoss()`, chỉ cần một hàm `Attack` nhận mục tiêu và lượng sát thương từ nơi gọi.
 
 ## Các cách truyền tham số trong C#
 
@@ -20,7 +20,7 @@ Tham số (parameter) là đầu vào của [hàm](/docs/csharp/ham). Thay vì v
 
 ## Khai báo, giá trị mặc định và named arguments
 
-Mỗi tham số khai báo gồm kiểu và tên, ngăn cách bởi dấu phẩy. Tham số có giá trị mặc định luôn phải đặt sau các tham số bắt buộc, nếu không trình biên dịch sẽ báo lỗi CS1737.
+Mỗi tham số khai báo gồm kiểu và tên, ngăn cách bởi dấu phẩy. Nhớ một quy tắc nhỏ: tham số có giá trị mặc định luôn phải đặt sau các tham số bắt buộc, đặt ngược lại trình biên dịch sẽ báo lỗi CS1737.
 
 ```csharp
 Attack("Slime");             // Chém Slime, gây 10 sát thương
@@ -40,11 +40,11 @@ void SpawnEnemy(string name, int level = 1, int count = 1)
 }
 ```
 
-Gọi theo tên tham số (named arguments) đặc biệt hữu ích khi hàm nhận nhiều `int` hoặc `bool` liên tiếp. Nhìn `SpawnEnemy("Bat", count: 3, level: 5)` rõ nghĩa ngay mà không cần mở định nghĩa hàm.
+Gọi theo tên tham số (named arguments) đặc biệt sướng khi hàm nhận nhiều `int` hay `bool` nối đuôi nhau. Đọc `SpawnEnemy("Bat", count: 3, level: 5)` hiểu ngay từng số là gì, khỏi phải bấm mở định nghĩa hàm xem lại.
 
 ## Truyền giá trị và `ref`
 
-Với các kiểu giá trị như `int`, `float`, `bool`, C# sao chép dữ liệu khi đưa vào hàm. Sửa tham số bên trong không ảnh hưởng tới biến ban đầu.
+Với các kiểu giá trị như `int`, `float`, `bool`, C# sao chép giá trị sang một bản copy khi đưa vào hàm. Bạn sửa tham số bên trong thoải mái, biến gốc bên ngoài vẫn đứng yên.
 
 ```csharp
 int hp = 100;
@@ -73,11 +73,11 @@ void TakeDamageRef(ref int currentHp, int damage)
 }
 ```
 
-Khi dùng `ref`, biến phải được gán giá trị trước và cả chỗ khai báo lẫn chỗ gọi đều phải có từ khóa `ref` (thiếu `ref` lúc gọi sẽ báo CS1620). Trong thực tế, hãy ưu tiên trả kết quả bằng `return` để luồng dữ liệu dễ theo dõi; chỉ dùng `ref` khi thật sự cần sửa trực tiếp biến ngoài hoặc tránh sao chép struct lớn.
+Khi dùng `ref`, biến phải có giá trị trước và cả chỗ khai báo lẫn chỗ gọi đều phải ghi từ khóa `ref` (quên `ref` lúc gọi sẽ báo CS1620). Kinh nghiệm thực tế là anh em vẫn nên ưu tiên trả kết quả qua `return` cho luồng dữ liệu dễ theo dõi; chỉ dùng `ref` khi thật sự cần sửa trực tiếp biến ngoài hoặc tránh sao chép `struct` kích thước lớn.
 
 ## Trả nhiều kết quả với `out`
 
-`out` dùng khi hàm muốn trả về một cờ `bool` báo thành công và kèm theo dữ liệu kết quả. Khác với `ref`, biến truyền vào `out` không cần khởi tạo trước, nhưng thân hàm bắt buộc phải gán giá trị cho nó trước khi thoát. Bạn đã gặp kiểu này ở `int.TryParse` trong trang [nhập dữ liệu](/docs/csharp/nhap-du-lieu).
+`out` rất tiện khi hàm muốn vừa trả về cờ `bool` báo thành công/thất bại, vừa kèm theo dữ liệu kết quả. Khác với `ref`, biến truyền vào `out` không cần gán trước, nhưng thân hàm bắt buộc phải gán giá trị cho nó trước khi thoát. Các bạn đã gặp kiểu này ở `int.TryParse` bên trang [nhập dữ liệu](/docs/csharp/nhap-du-lieu) rồi đó.
 
 ```csharp
 if (TryBuy(250, 180, out int goldLeft))
@@ -100,7 +100,7 @@ bool TryBuy(int gold, int price, out int remaining)
 
 ### Trong Unity
 
-Mẫu `TryXxx` với `out` xuất hiện dày đặc trong Unity API để tránh cấp phát thừa và gọn hơn kiểm tra `null` thủ công:
+Mẫu `TryXxx` kết hợp `out` xuất hiện khắp nơi trong Unity API vì vừa tránh cấp phát thừa, vừa gọn hơn việc gọi `GetComponent` rồi kiểm tra `null` thủ công:
 
 ```csharp
 // Script Unity minh họa
@@ -117,7 +117,7 @@ if (Physics.Raycast(origin, direction, out RaycastHit hit, 50f))
 
 ## Bài tập
 
-Viết hàm `Heal` nhận máu hiện tại, máu tối đa và lượng hồi (mặc định `25`), trả về máu sau khi hồi nhưng không vượt quá máu tối đa. Gọi thử với máu `60/100` dùng mặc định, và `90/100` hồi `50` bằng named argument.
+Anh em thử viết hàm `Heal` nhận máu hiện tại, máu tối đa và lượng hồi (mặc định `25`), trả về máu sau khi hồi nhưng không vượt quá máu tối đa. Gọi thử với máu `60/100` dùng mặc định, và `90/100` hồi `50` bằng named argument nha.
 
 <details>
 <summary>Xem đáp án</summary>

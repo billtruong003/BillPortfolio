@@ -6,11 +6,13 @@ order: 25
 tags: ["class", "object", "field", "method", "OOP"]
 ---
 
-Class gom dữ liệu (field) và hành vi (method) của một thực thể vào một kiểu duy nhất. Object là từng thực thể cụ thể được tạo ra từ class đó trong bộ nhớ.
+Chào mừng anh em sang phần Hướng đối tượng (OOP). Nói thật với các bạn là hồi mới học lập trình, mình cũng hơi ngán nghe chữ OOP vì cảm giác lý thuyết nhiều. Nhưng cứ gắn nó vào làm game Unity là thấy mọi thứ rất tự nhiên: mỗi con quái, nhân vật hay món đồ đều có dữ liệu riêng (tên, máu) và hành động riêng (nhận sát thương, tấn công).
+
+Trong C#, **class** là bản thiết kế gom dữ liệu (field) và hành vi (method) lại thành một kiểu duy nhất, còn **object** là từng thực thể cụ thể được tạo ra từ class đó trong bộ nhớ.
 
 ## Khai báo class và tạo object với `new`
 
-Mỗi object tạo bằng `new` giữ một bản sao dữ liệu riêng biệt. Khi `slime` nhận sát thương, máu của `goblin` không bị ảnh hưởng.
+Mỗi object tạo bằng `new` giữ một bản dữ liệu riêng biệt. Khi `slime` mất máu, `goblin` bên cạnh không bị ảnh hưởng gì cả:
 
 ```csharp
 Enemy slime = new Enemy { Name = "Slime", Hp = 30 };
@@ -35,16 +37,16 @@ class Enemy
 }
 ```
 
-Một vài điểm cần chú ý trong đoạn code trên:
+Có mấy chi tiết nhỏ trong đoạn code trên anh em lưu ý nha:
 
-- Cú pháp `new() { ... }` là target-typed `new` kèm object initializer, giúp gán field gọn hơn thay vì viết từng dòng sau khi khởi tạo.
-- Field `Name` gán sẵn `""` để .NET 8 không phát cảnh báo nullable cho kiểu tham chiếu.
-- Trong file dùng top-level statements, toàn bộ dòng code chạy phải đặt phía trên khai báo `class`, `enum`, `interface`; đặt ngược lại sẽ gặp lỗi CS8803.
-- Từ khóa `public` mở quyền truy cập từ bên ngoài (chi tiết ở trang [access modifier](/docs/csharp/access-modifier)).
+- Cú pháp `new() { ... }` là target-typed `new` kèm object initializer, giúp gán field gọn trong một cụm thay vì viết từng dòng sau khi khởi tạo.
+- Field `Name` gán sẵn `""` để .NET 8 không hiện cảnh báo nullable cho kiểu tham chiếu.
+- Trong file dùng top-level statements, toàn bộ dòng code chạy phải đặt phía trên khai báo `class`, `enum`, `interface`; đặt ngược lại sẽ báo lỗi CS8803.
+- Từ khóa `public` mở quyền truy cập từ bên ngoài (tụi mình sẽ nói kỹ ở trang [access modifier](/docs/csharp/access-modifier)).
 
 ## Class là reference type
 
-Với `int` hay `float`, gán `a = b` sẽ sao chép giá trị sang ô nhớ mới. Với class, biến chỉ lưu địa chỉ trỏ tới object trên heap. Gán `target = boss` không tạo con quái thứ hai, mà cho hai biến trỏ cùng vào một object.
+Với `int` hay `float`, gán `a = b` sẽ sao chép giá trị sang ô nhớ mới. Còn với class, biến chỉ giữ địa chỉ trỏ tới object trên heap. Gán `target = boss` không hề sinh thêm con rồng thứ hai, mà cho cả hai biến cùng trỏ vào một object duy nhất:
 
 ```csharp
 Enemy boss = new() { Name = "Rồng Lửa", Hp = 500 };
@@ -60,13 +62,13 @@ class Enemy
 }
 ```
 
-Cơ chế này giải thích vì sao truyền một object vào [hàm](/docs/csharp/ham) rồi sửa field bên trong thì thay đổi vẫn giữ nguyên sau khi hàm kết thúc. Trong game, đây là điều bạn muốn khi truyền `PlayerHealth` hay `Inventory` cho hệ thống khác xử lý, nhưng cũng là nguồn bug nếu bạn vô tình tưởng mình đang sửa một bản copy.
+Hiểu chỗ này rồi thì anh em sẽ thấy ngay vì sao truyền một object vào [hàm](/docs/csharp/ham) rồi sửa field bên trong thì ra ngoài hàm dữ liệu vẫn đổi theo. Trong game, đây đúng là thứ mình cần khi truyền `PlayerHealth` hay `Inventory` cho hệ thống khác xử lý, nhưng cũng rất dễ thành bug nếu bạn vô tình tưởng mình đang sửa một bản copy riêng.
 
 ## Trong Unity: `MonoBehaviour` và class dữ liệu thuần
 
-Trong dự án Unity thực tế, bạn sẽ làm việc với hai nhóm class rõ rệt:
+Khi làm dự án Unity thực tế, bạn sẽ thường xuyên chia code thành hai nhóm class khá rõ:
 
-- **Class kế thừa `MonoBehaviour`**: gắn trực tiếp lên `GameObject`. Không bao giờ khởi tạo bằng `new` vì Unity cần tự tạo phần native C++ phía sau. Muốn thêm lúc chạy game, dùng `gameObject.AddComponent<Enemy>()` hoặc sinh từ Prefab qua `Instantiate(enemyPrefab)`.
-- **Class C# thuần (POCO)**: không kế thừa `MonoBehaviour`, dùng cho dữ liệu và logic thuần như `DamageInfo`, `InventorySlot`, `PathNode`. Những class này tạo bình thường bằng `new`, dễ viết unit test và nhẹ hơn rất nhiều so với việc gắn thêm component lên `GameObject`.
+- **Class kế thừa `MonoBehaviour`**: gắn trực tiếp lên `GameObject`. Không bao giờ khởi tạo bằng `new` vì Unity cần tự dựng phần native C++ phía sau. Muốn thêm lúc game đang chạy, dùng `gameObject.AddComponent<Enemy>()` hoặc sinh từ Prefab qua `Instantiate(enemyPrefab)`.
+- **Class C# thuần (POCO)**: không kế thừa `MonoBehaviour`, dùng cho dữ liệu và logic thuần như `DamageInfo`, `InventorySlot`, `PathNode`. Mấy class này tạo bằng `new` bình thường, rất dễ viết unit test và nhẹ hơn nhiều so với việc gắn thêm component lên `GameObject`.
 
-Gán dữ liệu thủ công sau khi `new` vẫn dễ quên field bắt buộc. Trang [constructor](/docs/csharp/constructor) trình bày cách ép object luôn có dữ liệu hợp lệ ngay từ lúc sinh ra.
+Gán từng field thủ công sau khi `new` vẫn rất dễ quên dữ liệu bắt buộc. Qua trang [constructor](/docs/csharp/constructor), mình sẽ cùng anh em xem cách ép object luôn có dữ liệu hợp lệ ngay từ lúc mới tạo nhé.

@@ -6,13 +6,15 @@ order: 3
 tags: ["cú pháp", "hello world", "top-level statements"]
 ---
 
-C# có cú pháp thuộc họ C (gần với C++ và Java) và trình biên dịch rất nghiêm ngặt: thiếu một dấu chấm phẩy hay gõ sai một chữ hoa đều dừng ở bước build trước khi chương trình chạy.
+Cài xong môi trường rồi thì giờ anh em mình cùng ngó qua cú pháp C# nhé. C# thuộc họ C (khá gần với C++ và Java) và trình biên dịch của nó rất nghiêm ngặt: thiếu một dấu chấm phẩy hay gõ sai một chữ hoa thôi là build dừng ngay trước khi chương trình kịp chạy.
 
 ## Cấu trúc một lệnh cơ bản
 
 ```csharp
 Console.WriteLine("Hello, World!"); // Hello, World!
 ```
+
+Bóc tách nhanh từng phần trong dòng trên:
 
 - `Console`: lớp chuẩn quản lý luồng nhập/xuất của cửa sổ dòng lệnh.
 - `.WriteLine(...)`: phương thức in nội dung kèm ký tự xuống dòng.
@@ -21,7 +23,7 @@ Console.WriteLine("Hello, World!"); // Hello, World!
 
 ## Top-level statements và phương thức Main
 
-Trong tài liệu cũ (trước C# 9) hoặc một số codebase enterprise, điểm vào chương trình được viết tường minh:
+Khi đọc tài liệu cũ (trước C# 9) hoặc vào một số codebase enterprise, các bạn sẽ thấy điểm vào chương trình được viết tường minh như thế này:
 
 ```csharp
 class Program
@@ -33,13 +35,13 @@ class Program
 }
 ```
 
-Với **top-level statements** (C# 9+), trình biên dịch tự sinh lớp `Program` và hàm `Main` ngầm phía sau. Một project chỉ được phép có duy nhất **một** file dùng top-level statements (thường là `Program.cs`).
+Với **top-level statements** (C# 9+), trình biên dịch tự sinh lớp `Program` và hàm `Main` ngầm phía sau giúp mình luôn. Lưu ý là một project chỉ được phép có duy nhất **một** file dùng top-level statements (thường là `Program.cs`).
 
-Trong Unity, bạn sẽ không dùng top-level statements: mọi script gắn lên GameObject đều là một `class` kế thừa `MonoBehaviour` và chạy thông qua các callback như `Awake`, `Start`, `Update`.
+Còn khi sang Unity, anh em sẽ không dùng top-level statements đâu nhé: mọi script gắn lên GameObject đều là một `class` kế thừa `MonoBehaviour` và chạy thông qua các callback như `Awake`, `Start`, `Update`.
 
 ## Dấu chấm phẩy và khối lệnh
 
-Trình biên dịch C# không dựa vào xuống dòng để tách lệnh mà chỉ căn cứ vào dấu `;`. Bạn có thể viết nhiều lệnh trên một dòng, nhưng nên giữ mỗi dòng một lệnh để dễ đọc và dễ diff trên Git:
+Trình biên dịch C# không dựa vào xuống dòng để tách lệnh mà chỉ nhìn vào dấu `;`. Anh em vẫn có thể viết nhiều lệnh trên một dòng, nhưng cứ giữ mỗi dòng một lệnh để dễ đọc và dễ xem diff trên Git nha:
 
 ```csharp
 int hp = 100;
@@ -48,7 +50,7 @@ Console.WriteLine(hp);   // 100
 Console.WriteLine(mana); // 50
 ```
 
-Các lệnh cần chạy chung trong một nhánh điều kiện, vòng lặp hoặc hàm được gom trong cặp ngoặc nhọn `{ }` (block):
+Những lệnh cần chạy chung trong một nhánh điều kiện, vòng lặp hoặc hàm thì gom trong cặp ngoặc nhọn `{ }` (block):
 
 ```csharp
 int hp = 0;
@@ -60,11 +62,11 @@ if (hp <= 0)
 }
 ```
 
-Thụt lề không ảnh hưởng tới hành vi chạy, nhưng giúp kiểm soát phạm vi đóng/mở khối. Trong VS Code, dùng `Shift+Alt+F` (hoặc `Shift+Option+F` trên macOS) để format nhanh toàn file.
+Thụt lề không ảnh hưởng tới kết quả chạy, nhưng giúp anh em nhìn rõ khối nào đóng mở ở đâu. Trong VS Code, cứ bấm `Shift+Alt+F` (hoặc `Shift+Option+F` trên macOS) để format nhanh toàn file cho sạch mắt.
 
 ## Phân biệt chữ hoa, chữ thường
 
-C# phân biệt hoàn toàn chữ hoa và chữ thường (`case-sensitive`): `score` và `Score` là hai định danh khác nhau.
+C# phân biệt hoàn toàn chữ hoa và chữ thường (`case-sensitive`): `score` và `Score` là hai định danh hoàn toàn khác nhau.
 
 ```csharp
 int score = 10;
@@ -75,7 +77,7 @@ Console.WriteLine(score); // 10
 
 ## Các mã lỗi cú pháp hay gặp nhất
 
-Khi build lỗi, hãy đọc mã `CSxxxx` và số dòng ngay trong output của compiler:
+Lúc build gặp lỗi, anh em cứ tập thói quen đọc mã `CSxxxx` và số dòng ngay trong output của compiler trước tiên nhé:
 
 | Mã lỗi | Ý nghĩa | Nguyên nhân thường gặp |
 | --- | --- | --- |
@@ -83,11 +85,11 @@ Khi build lỗi, hãy đọc mã `CSxxxx` và số dòng ngay trong output của
 | `CS1513` | `} expected` | Thiếu ngoặc đóng `}` cho một khối lệnh hoặc hàm |
 | `CS0103` | The name '...' does not exist | Gõ sai chính tả hoặc sai chữ hoa/thường tên biến, tên lớp |
 
-Ghi chú trong mã nguồn (comment) dùng `//` hoặc `/* ... */`, xem chi tiết ở trang [Output và comment](/docs/csharp/output-va-comment).
+Ghi chú trong mã nguồn (comment) dùng `//` hoặc `/* ... */`, mình sẽ nói kỹ hơn ở trang [Output và comment](/docs/csharp/output-va-comment) nhé.
 
 ## Bài tập
 
-Đoạn code dưới đây có 3 lỗi biên dịch. Sửa lại để chương trình build thành công và in ra `Level 5`:
+Đoạn code dưới đây đang có 3 lỗi biên dịch. Anh em thử tự sửa lại để chương trình build thành công và in ra `Level 5` nha:
 
 ```csharp
 int level = 5

@@ -6,9 +6,9 @@ order: 20
 tags: ["List", "collection", "Add", "Remove", "capacity"]
 ---
 
-`List<T>` là mảng động (bên dưới vẫn là một mảng nội bộ tự nhân đôi kích thước khi đầy). Dùng `List<T>` thay cho [mảng](/docs/csharp/mang) khi số lượng phần tử thay đổi lúc chạy: kho đồ, danh sách quái đang sống, hàng đợi buff/debuff.
+Trong game thực tế, hiếm khi nào số lượng dữ liệu đứng yên một chỗ. Quái spawn thêm, đạn bay rồi biến mất, người chơi nhặt đồ rồi lại bán đi. Lúc đó [mảng](/docs/csharp/mang) cố định sẽ hơi gò bó, và `List<T>` là thứ anh em sẽ đụng tới gần như mỗi ngày.
 
-`List<T>` thuộc namespace `System.Collections.Generic` (project .NET 8 đã `global using` sẵn; trong script Unity nhớ giữ `using System.Collections.Generic;` ở đầu file).
+Bên dưới `List<T>` thực chất vẫn là một mảng nội bộ tự nhân đôi sức chứa mỗi khi đầy. Nó nằm trong namespace `System.Collections.Generic` (project .NET 8 đã `global using` sẵn, còn trong script Unity thì các bạn nhớ giữ dòng `using System.Collections.Generic;` ở đầu file nha).
 
 ## Khởi tạo và thao tác cốt lõi
 
@@ -21,7 +21,7 @@ Console.WriteLine(inventory.Count); // 3
 Console.WriteLine(inventory[0]);    // Kiếm sắt
 ```
 
-Đếm phần tử của `List<T>` dùng thuộc tính `Count`, không phải `Length` như mảng (gõ `inventory.Length` sẽ báo lỗi biên dịch CS1061).
+Nhớ một điểm nhỏ hay gõ nhầm: đếm số phần tử của `List<T>` dùng thuộc tính `Count`, không phải `Length` như mảng (gõ `inventory.Length` là trình biên dịch báo CS1061 ngay).
 
 ### Bảng tra nhanh các phương thức hay dùng
 
@@ -35,7 +35,7 @@ Console.WriteLine(inventory[0]);    // Kiếm sắt
 | `IndexOf(item)` | Trả về index đầu tiên khớp | O(n) | Không thấy trả `-1` |
 | `Clear()` | Đặt `Count = 0` | O(n) | Giữ nguyên `Capacity` đã cấp phát, không tạo mảng mới |
 
-Ví dụ kết hợp tìm, chèn và xoá:
+Xem thử một đoạn kết hợp tìm, chèn và xoá nhé:
 
 ```csharp
 List<string> inventory = new List<string> { "Bình máu", "Kiếm gỗ", "Bình máu" };
@@ -54,14 +54,14 @@ if (inventory.Contains("Kiếm gỗ"))
 Console.WriteLine(string.Join(", ", inventory)); // Bản đồ, Bình máu
 ```
 
-Muốn xoá nhiều phần tử thoả điều kiện khi đang duyệt, dùng `for` chạy ngược (xem trang [foreach](/docs/csharp/foreach)) hoặc `inventory.RemoveAll(x => x == "Bình máu")`.
+Muốn xoá nhiều phần tử thoả điều kiện trong lúc duyệt, anh em dùng `for` chạy ngược (xem lại ở trang [foreach](/docs/csharp/foreach)) hoặc gọi gọn `inventory.RemoveAll(x => x == "Bình máu")`.
 
 ## Hiệu năng `List<T>` trong Unity
 
-Hai thói quen nhỏ nhưng giảm đáng kể GC allocation trong game:
+Có hai thói quen nhỏ mà mình luôn giữ khi viết gameplay trong Unity, giúp giảm kha khá GC allocation:
 
-1. **Cấp sẵn `capacity` khi ước lượng được kích thước:** `new List<int>()` bắt đầu rỗng, rồi mỗi lần đầy sẽ cấp mảng mới kích thước 4, 8, 16, 32, 64... và chép dữ liệu cũ sang. Nếu biết trước một wave tối đa khoảng 64 con quái, truyền sẵn `new List<int>(64)` để tránh cấp phát rác trung gian.
-2. **Tái sử dụng danh sách bằng `Clear()` thay vì `new` mỗi frame:** Đừng viết `var nearby = new List<int>();` bên trong `Update()`. Khai báo một field `List` dùng chung cho class, đầu mỗi frame gọi `nearby.Clear()` rồi nạp lại dữ liệu. `Clear()` giữ nguyên mảng nội bộ nên không tạo rác cho Garbage Collector.
+1. **Cấp sẵn `capacity` khi ước lượng được kích thước:** `new List<int>()` lúc đầu rỗng, rồi cứ đầy lại cấp mảng mới cỡ 4, 8, 16, 32, 64... và chép dữ liệu cũ sang. Nếu biết trước một wave tối đa tầm 64 con quái, cứ truyền sẵn `new List<int>(64)` để đỡ cấp phát rác giữa chừng.
+2. **Tái sử dụng danh sách bằng `Clear()` thay vì `new` mỗi frame:** đừng viết `var nearby = new List<int>();` trong `Update()` nhé. Khai báo một field `List` dùng chung cho class, đầu mỗi frame gọi `nearby.Clear()` rồi nạp lại dữ liệu. `Clear()` vẫn giữ nguyên mảng nội bộ nên không tạo rác cho Garbage Collector.
 
 ```csharp
 // Cấp sẵn sức chứa 32 phần tử
@@ -78,11 +78,11 @@ Console.WriteLine($"Count: {activeBullets.Count}, Capacity: {activeBullets.Capac
 // Count: 0, Capacity: 32
 ```
 
-Nếu danh sách lớn và bạn cần kiểm tra tồn tại liên tục (`Contains` trên hàng trăm phần tử mỗi frame), chuyển sang `HashSet<T>` hoặc [Dictionary](/docs/csharp/dictionary) để tra cứu O(1) thay vì quét tuyến tính O(n).
+Còn nếu danh sách lớn và bạn cần kiểm tra tồn tại liên tục (`Contains` trên hàng trăm phần tử mỗi frame), chuyển sang `HashSet<T>` hoặc [Dictionary](/docs/csharp/dictionary) để tra cứu O(1) thay vì quét tuyến tính O(n) nha.
 
 ## Bài tập
 
-Kho đồ có tối đa 3 ô, đang chứa `"Kiếm gỗ"` và `"Bình máu"`. Lần lượt nhặt các món trong mảng `{ "Khiên", "Nhẫn bạc" }`. Nếu kho đã đầy thì in `"Kho đầy, bỏ lại {tên}"`, ngược lại thêm vào kho và in `"Nhặt được {tên}"`. Cuối cùng in `Count`.
+Kho đồ có tối đa 3 ô, đang chứa `"Kiếm gỗ"` và `"Bình máu"`. Anh em thử duyệt mảng `{ "Khiên", "Nhẫn bạc" }` để nhặt lần lượt từng món: nếu kho đã đầy thì in `"Kho đầy, bỏ lại {tên}"`, ngược lại thêm vào kho và in `"Nhặt được {tên}"`. Cuối cùng in ra `Count`.
 
 <details>
 <summary>Xem đáp án</summary>

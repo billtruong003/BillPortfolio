@@ -6,11 +6,11 @@ order: 15
 tags: ["shader", "debug", "frame debugger", "lỗi compile"]
 ---
 
-Shader chạy song song trên hàng triệu pixel và không có `Debug.Log` hay breakpoint thông thường như C#. Quy trình khoanh vùng lỗi thực tế của Technical Artist gồm ba lớp: biến dữ liệu nội bộ thành màu để nhìn trực tiếp (**Visual Debugging**), đọc log biên dịch của compiler, và soi trạng thái pipeline từng draw call qua **Frame Debugger**.
+Chào anh em, lại gặp Bill ở bài chốt của bộ tài liệu nhập môn HLSL rồi. Viết shader mà chưa quen cách bắt lỗi thì rất dễ nản, bởi shader chạy song song trên hàng triệu pixel và chẳng có `Debug.Log` hay breakpoint kiểu C# để đặt đâu. Dưới đây là quy trình ba lớp mình vẫn dùng mỗi ngày khi làm Technical Artist: biến dữ liệu nội bộ thành màu để nhìn tận mắt (**Visual Debugging**), đọc log biên dịch của compiler, và soi trạng thái pipeline từng draw call bằng **Frame Debugger**.
 
 ## 1. Visual Debugging: xuất biến trung gian ra màu
 
-Thay vì sửa đoán nhiều chỗ cùng lúc, tạm chèn một dòng `return` ở cuối `frag` để kiểm tra từng biến trung gian theo thứ tự từ đầu vào (UV, normal, position) đến phép tính cuối:
+Thay vì sửa đoán nhiều chỗ cùng lúc, anh em cứ tạm chèn một dòng `return` ở cuối `frag` để kiểm tra từng biến trung gian theo đúng thứ tự từ đầu vào (UV, normal, position) cho tới phép tính cuối:
 
 ```hlsl
 // Kiểm tra UV có nằm trong 0..1 hay bị đảo/kéo giãn
@@ -46,13 +46,13 @@ Nếu trên bề mặt xuất hiện đốm đen kịt, nhấp nháy ngẫu nhi�
 - Chia cho `0` (ví dụ chia cho một biến property đang bị kéo về `0`).
 - `pow(x, y)` với `x < 0` hoặc `x == 0` khi `y <= 0`.
 
-Bạn có thể kiểm tra trực tiếp bằng `isnan(value)` / `isinf(value)` trong HLSL và tô đỏ chói những pixel bị lỗi để truy ngược đúng dòng toán học gây ra nó.
+Anh em có thể bắt trực tiếp bằng `isnan(value)` / `isinf(value)` trong HLSL rồi tô đỏ chói những pixel dính lỗi để truy ngược đúng dòng toán học gây ra nó.
 
-Trong các shader có toán học không gian phức tạp hơn (như tính trường khoảng cách SDF), việc tạo riêng một chế độ debug hiển thị ranh giới âm/dương theo vạch màu giúp kiểm chứng toán học trước khi ghép màu và VFX. Bạn có thể xem ví dụ thực tế về kỹ thuật debug SDF này trong bài [Shader Dissolve Transition trong URP](/lab/shader-dissolve-transition-urp).
+Với mấy shader có toán học không gian phức tạp hơn (như trường khoảng cách SDF), tự tạo thêm một chế độ debug vẽ ranh giới âm/dương theo vạch màu giúp kiểm chứng phần toán rất nhanh trước khi ghép màu và VFX. Anh em có thể xem ví dụ thực tế về mẹo debug SDF này trong bài [Shader Dissolve Transition trong URP](/lab/shader-dissolve-transition-urp).
 
 ## 2. Đọc lỗi compile và trạng thái SRP Batcher
 
-Khi shader compile thất bại, Unity hiển thị material bằng màu hồng tím đặc trưng (`Hidden/InternalErrorShader`). Kiểm tra lỗi ở hai vị trí:
+Khi shader compile thất bại, Unity đổi material sang màu hồng tím đặc trưng (`Hidden/InternalErrorShader`). Gặp màu này anh em cứ kiểm tra ở hai chỗ quen thuộc:
 
 1. **Console**: thông báo có dạng `Shader error in 'Docs/SimpleLambert': undeclared identifier '_BaseColr' at line 42 (on d3d11)`. Số dòng tính từ đầu file `.shader`; nhấp đúp để nhảy thẳng đến vị trí lỗi.
 2. **Inspector của file `.shader`**: hiển thị danh sách error/warning theo từng backend đồ họa, nút **Compile and show code** (xem mã đã sinh sau khi mở rộng macro), và dòng xác nhận **SRP Batcher** tương thích hay không.
@@ -67,11 +67,11 @@ Tra cứu nhanh các thông báo lỗi gặp thường xuyên nhất:
 | `cannot open include file` | Sai đường dẫn `#include` hoặc thiếu package URP tương ứng |
 | `cannot map expression to cs_...` / mismatch semantic | `Attributes` và `Varyings` khai báo sai semantic hoặc thiếu `SV_POSITION` / `SV_Target` |
 
-Khi Console hiện hàng loạt lỗi nối tiếp nhau, luôn xử lý **lỗi đầu tiên từ trên xuống** rồi lưu file cho Unity compile lại; phần lớn lỗi bên dưới chỉ là dây chuyền từ lỗi đầu.
+Khi Console đổ ra cả một danh sách lỗi nối tiếp nhau, cứ xử lý **lỗi đầu tiên từ trên xuống** rồi lưu file cho Unity compile lại; phần lớn mấy lỗi bên dưới chỉ là phản ứng dây chuyền từ lỗi đầu thôi.
 
 ## 3. Soi từng draw call với Frame Debugger
 
-Khi shader không báo lỗi compile nhưng vật thể biến mất, sai màu, sai thứ tự xếp lớp, hoặc không cập nhật tham số từ C#, hãy mở **Frame Debugger**:
+Nếu shader compile sạch không một vết xước nhưng vật thể biến mất, sai màu, sai thứ tự xếp lớp, hoặc không nhận giá trị từ C# gửi xuống, lúc đó mở ngay **Frame Debugger**:
 
 1. Mở **Window > Analysis > Frame Debugger**.
 2. Nhấn **Enable** (trong Play Mode hoặc trực tiếp trên Game/Scene View).
@@ -86,7 +86,7 @@ Checklist câu hỏi Frame Debugger giải đáp trong vài giây:
 
 ## Bài tập
 
-Shader toon ở trang [Ánh sáng Lambert](/docs/hlsl/anh-sang-lambert) đang hiển thị vùng tối nằm sai phía so với Directional Light trong scene. Viết hai dòng `return` debug theo thứ tự bạn sẽ chạy để khoanh vùng xem lỗi nằm ở normal, ở hướng đèn, hay ở phép tính `dot`.
+Thử tình huống hay gặp thật luôn nhé: shader toon ở trang [Ánh sáng Lambert](/docs/hlsl/anh-sang-lambert) đang hiển thị vùng tối bị ngược phía so với Directional Light trong scene. Anh em sẽ viết hai dòng `return` debug nào theo thứ tự để khoanh vùng xem lỗi nằm ở normal, ở hướng đèn, hay ở phép tính `dot`?
 
 <details>
 <summary>Xem đáp án</summary>
@@ -106,3 +106,5 @@ Cách đọc kết quả để khoanh vùng:
 - Nếu cả bước 1 và bước 2 đều đúng, lỗi nằm ở phép toán chiếu sáng (thường gặp nhất là đảo dấu hướng đèn thành `dot(normalWS, -mainLight.direction)`).
 
 </details>
+
+Vậy là tụi mình đã đi trọn 15 bài nhập môn HLSL trong Unity 6 URP rồi. Từ bộ khung này, anh em hoàn toàn đủ nền để tự viết hiệu ứng riêng cho game của mình và đọc sâu hơn các bài phân tích thực chiến trong mục Lab. Hẹn gặp lại anh em ở mấy bài shader nâng cao hơn nhé!

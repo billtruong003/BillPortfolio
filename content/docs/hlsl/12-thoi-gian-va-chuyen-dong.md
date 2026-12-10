@@ -6,11 +6,11 @@ order: 12
 tags: ["shader", "_Time", "hit flash", "nước", "hiệu ứng"]
 ---
 
-GPU chạy shader như một hàm thuần trên từng frame, không giữ trạng thái từ frame trước. Mọi chuyển động theo thời gian trong shader đều dựa trên uniform `_Time` mà Unity tự cập nhật mỗi khung hình.
+Một điểm rất khác khi làm chuyển động trong shader so với C#: GPU chạy shader như một hàm thuần trên từng frame, không giữ trạng thái từ frame trước. Vì vậy mọi hiệu ứng nhấp nháy, chảy hay dao động đều bám vào uniform `_Time` mà Unity tự cập nhật mỗi khung hình.
 
 ## Các biến thời gian có sẵn trong Core.hlsl
 
-Khi include `Core.hlsl`, bạn có sẵn các vector thời gian mà không cần khai báo trong `Properties` hay `CBUFFER`:
+Chỉ cần include `Core.hlsl`, anh em có sẵn bộ vector thời gian này mà khỏi cần khai báo trong `Properties` hay `CBUFFER`:
 
 | Biến | Thành phần `.x` | Thành phần `.y` | Thành phần `.z` | Thành phần `.w` |
 |---|---|---|---|---|
@@ -18,17 +18,17 @@ Khi include `Core.hlsl`, bạn có sẵn các vector thời gian mà không cầ
 | `_SinTime` | `sin(t / 8)` | `sin(t / 4)` | `sin(t / 2)` | `sin(t)` |
 | `_CosTime` | `cos(t / 8)` | `cos(t / 4)` | `cos(t / 2)` | `cos(t)` |
 
-Trong thực tế, hầu hết shader chỉ dùng `_Time.y` rồi nhân với property tốc độ riêng (`_Time.y * _Speed`) để dễ kiểm soát trên Inspector. Ví dụ dao động mềm trong miền `[0, 1]`:
+Làm dự án thật thì hầu hết mình chỉ lấy `_Time.y` rồi nhân với property tốc độ riêng (`_Time.y * _Speed`) để chỉnh cho trực quan trên Inspector. Ví dụ tạo nhịp sáng mềm trong dải `[0, 1]`:
 
 ```hlsl
 half pulse = sin(_Time.y * 8.0) * 0.5 + 0.5;
 ```
 
-Một chi tiết hay làm người mới tưởng shader bị hỏng: ở chế độ Edit Mode, Scene View chỉ render lại khi camera di chuyển hoặc có dữ liệu thay đổi, nên các hiệu ứng dùng `_Time` sẽ đứng im. Bật **Always Refresh** trong menu biểu tượng toggle effects trên thanh công cụ Scene View (hoặc nhấn Play) để xem chuyển động thời gian thực.
+Một chi tiết nhỏ hay làm anh em mới tưởng shader bị hỏng: ở Edit Mode, Scene View chỉ render lại khi camera di chuyển hoặc có dữ liệu đổi, nên mấy hiệu ứng dùng `_Time` nhìn cứ đứng im. Bật **Always Refresh** trong menu biểu tượng toggle effects trên thanh công cụ Scene View (hoặc nhấn Play) là thấy nó chạy mượt ngay.
 
 ## Pattern 1: Hit Flash tách rõ trách nhiệm C# và Shader
 
-Đừng cố đưa timer hay logic gameplay vào shader. Cách phân chia chuẩn trong production: **C# quản lý thời điểm trúng đòn** và đẩy một biến cường độ `_Hit` (0 hoặc 1) xuống material; **shader chỉ lo nhịp chớp** theo `_Time.y`.
+Kinh nghiệm làm game là đừng cố nhét timer hay logic gameplay vào shader. Cách chia việc chuẩn gọn trên production: **C# quản lý thời điểm trúng đòn** rồi đẩy một biến cường độ `_Hit` (0 hoặc 1) xuống material; **shader chỉ lo nhịp chớp** theo `_Time.y`.
 
 ```hlsl
 Shader "Docs/HitBlink"
@@ -99,9 +99,9 @@ Shader "Docs/HitBlink"
 }
 ```
 
-Đoạn `blink * _Hit` giúp loại bỏ hoàn toàn câu lệnh rẽ nhánh `if`: khi `_Hit = 0`, `lerp` trả về nguyên màu gốc.
+Đoạn `blink * _Hit` gọn ở chỗ bỏ sạch câu lệnh rẽ nhánh `if`: khi `_Hit = 0`, `lerp` trả thẳng về màu gốc.
 
-Script C# đi kèm để kích hoạt hiệu ứng khi nhân vật nhận sát thương:
+Script C# đi kèm để kích hoạt hiệu ứng mỗi khi nhân vật dính đòn:
 
 ```csharp
 using System.Collections;
@@ -140,7 +140,7 @@ public class HitBlink : MonoBehaviour
 
 ## Pattern 2: Dual-layer UV Flow cho bề mặt nước
 
-Cuộn một texture gợn sóng theo một hướng duy nhất sẽ lộ rõ vết lặp giống băng chuyền. Cách xử lý tiêu chuẩn là lấy mẫu **cùng một** texture hai lần với hai vector vận tốc khác nhau và hai tỉ lệ tiling không chia hết cho nhau (ví dụ `1.0` và `1.7`), sau đó lấy trung bình:
+Cuộn một texture gợn sóng theo đúng một hướng sẽ rất dễ lộ vết lặp giống băng chuyền. Cách xử lý mình hay dùng nhất là lấy mẫu **cùng một** texture hai lần với hai vector vận tốc khác hướng và hai tỉ lệ tiling không chia hết cho nhau (ví dụ `1.0` và `1.7`), rồi lấy trung bình:
 
 ```hlsl
 // Khai báo thêm trong Properties
@@ -168,8 +168,8 @@ half4 frag(Varyings input) : SV_Target
 }
 ```
 
-Lưu ý giữ biến `uvA`, `uvB` ở độ chính xác `float2` (không hạ xuống `half2`). Khi game chạy nhiều giờ, `_Time.y` tăng lớn sẽ làm `half` mất độ chính xác thập phân, khiến texture nước bị giật cục theo từng nấc. Nhớ đặt **Wrap Mode** của texture gợn sóng thành `Repeat` như hướng dẫn ở trang [Texture và UV](/docs/hlsl/texture-va-uv).
+Anh em nhớ giữ biến `uvA`, `uvB` ở độ chính xác `float2` chứ đừng hạ xuống `half2` nhé. Khi game mở lâu vài tiếng, `_Time.y` tăng cao sẽ khiến `half` hụt độ chính xác thập phân, làm mặt nước giật cục theo từng nấc. Và nhớ chỉnh **Wrap Mode** của texture gợn sóng sang `Repeat` như đã nói ở bài [Texture và UV](/docs/hlsl/texture-va-uv).
 
 ## Xem áp dụng trong production
 
-Kỹ thuật cuộn UV hai lớp ở trên chính là nền tảng cho mặt nước stylized. Bạn có thể xem bản triển khai đầy đủ kết hợp thêm depth fade, bọt mép bờ (shoreline foam) và khúc xạ trong bài phân tích [Shader Stylized Water trong URP](/lab/shader-stylized-water-urp).
+Kỹ thuật cuộn UV hai lớp này chính là nền tảng cho mặt nước stylized. Anh em có thể xem bản hoàn chỉnh mình ghép thêm depth fade, bọt mép bờ (shoreline foam) và khúc xạ trong bài phân tích [Shader Stylized Water trong URP](/lab/shader-stylized-water-urp). Giờ thì chuẩn bị đưa đèn thật của URP vào shader ở bài [Ánh sáng Lambert](/docs/hlsl/anh-sang-lambert) nào!

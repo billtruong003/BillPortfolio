@@ -6,7 +6,9 @@ order: 21
 tags: ["Dictionary", "collection", "TryGetValue", "key"]
 ---
 
-`Dictionary<TKey, TValue>` là bảng băm lưu dữ liệu theo cặp **khoá** (`TKey`) và **giá trị** (`TValue`), cho phép tra cứu, thêm, xoá theo khoá với độ phức tạp trung bình O(1). Thay vì quét toàn bộ [List](/docs/csharp/list) để tìm giá một vật phẩm hay cấu hình của một ID quái, bạn tra thẳng bằng khoá.
+Dùng [List](/docs/csharp/list) để giữ một danh sách thứ tự thì ổn rồi, nhưng thử tưởng tượng shop trong game có vài trăm món đồ và bạn chỉ muốn hỏi giá của `"Kiếm sắt"`. Nếu cứ quét `List` từ đầu tới cuối thì vừa dài vừa chậm.
+
+`Dictionary<TKey, TValue>` giải quyết gọn chuyện đó. Nó là bảng băm lưu dữ liệu theo cặp **khoá** (`TKey`) và **giá trị** (`TValue`), cho phép tra cứu, thêm, xoá theo khoá với độ phức tạp trung bình O(1). Đưa đúng khoá vào là lấy ra kết quả ngay.
 
 ## Khởi tạo, `Add` và indexer `[]`
 
@@ -25,7 +27,7 @@ Console.WriteLine(prices.Count);        // 4
 Console.WriteLine(prices["Bình máu"]);  // 45
 ```
 
-`Add` và indexer `dict[key]` cư xử khác nhau hoàn toàn khi gặp khoá đã tồn tại hoặc chưa tồn tại:
+`Add` và indexer `dict[key]` cư xử khá khác nhau tuỳ khoá đã có hay chưa, anh em xem bảng này cho dễ nhớ:
 
 | Thao tác | Khi khoá đã tồn tại | Khi khoá chưa tồn tại |
 | --- | --- | --- |
@@ -36,9 +38,9 @@ Console.WriteLine(prices["Bình máu"]);  // 45
 
 ## Dùng `TryGetValue` thay vì đọc thẳng hoặc tra cứu hai lần
 
-> **Lỗi hay gặp:** đọc `prices[itemName]` trực tiếp với dữ liệu đến từ input người chơi, file save hoặc config JSON. Nếu khoá không tồn tại, chương trình lập tức văng `KeyNotFoundException`.
+> **Lỗi hay gặp:** đọc thẳng `prices[itemName]` khi `itemName` đến từ input người chơi, file save hoặc config JSON. Chỉ cần khoá không có trong bảng là chương trình văng `KeyNotFoundException` ngay lập tức.
 
-Một lỗi hiệu năng khác cũng rất phổ biến là kiểm tra bằng `ContainsKey` rồi mới đọc bằng `[]`:
+Một kiểu viết nữa cũng khá hay gặp là kiểm tra `ContainsKey` rồi mới lấy bằng `[]`: làm vậy thực chất là băm và tra bảng hai lần liên tiếp. Anh em dùng `TryGetValue` cho vừa gọn vừa chuẩn:
 
 ```csharp
 Dictionary<string, int> prices = new Dictionary<string, int>
@@ -66,11 +68,11 @@ else
 }
 ```
 
-`TryGetValue` trả về `true` nếu tìm thấy và đổ giá trị ra biến `out` (xem thêm về `out` ở trang [tham số](/docs/csharp/tham-so)). Chỉ dùng `ContainsKey` khi bạn thực sự không cần lấy giá trị đi kèm.
+`TryGetValue` trả về `true` nếu tìm thấy và đổ luôn giá trị ra biến `out` (chi tiết về `out` mình sẽ nói kỹ hơn ở trang [tham số](/docs/csharp/tham-so)). Chỉ dùng `ContainsKey` khi bạn thật sự chỉ muốn hỏi "có hay không" mà không cần lấy giá trị đi kèm nhé.
 
 ## Duyệt và xoá
 
-Duyệt `Dictionary` bằng [foreach](/docs/csharp/foreach). Từ C# 7 trở đi, bạn có thể tách trực tiếp `Key` và `Value` ngay trong câu `foreach`:
+Duyệt `Dictionary` thì cứ dùng [foreach](/docs/csharp/foreach). Từ C# 7 trở đi, bạn tách thẳng `Key` và `Value` ngay trong câu `foreach` nhìn rất sạch:
 
 ```csharp
 Dictionary<string, int> prices = new Dictionary<string, int>
@@ -90,8 +92,8 @@ foreach (var (itemName, itemPrice) in prices)
 // Kiếm sắt: 300 vàng
 ```
 
-Một vài điểm cần chú ý khi dùng `Dictionary` trong dự án Unity:
+Vài lưu ý thực tế khi mang `Dictionary` vào dự án Unity:
 
-- **Không đảm bảo thứ tự:** Đừng viết logic dựa vào thứ tự phần tử khi duyệt `Dictionary`, đặc biệt sau khi đã thêm rồi xoá xen kẽ.
-- **Không tự serialize trong Unity Inspector:** Unity mặc định không hiển thị `Dictionary<K, V>` trên Inspector. Mẫu thực tế là lưu một `List` hoặc mảng `struct` trên Inspector (ScriptableObject), sau đó đổ vào `Dictionary` một lần duy nhất trong `Awake()`/`OnEnable()` để tra cứu nhanh suốt gameplay.
-- **Cấp sẵn capacity nếu biết số lượng:** giống `List<T>`, truyền `new Dictionary<int, string>(128)` giúp tránh phải rehash bảng nhiều lần lúc khởi tạo.
+- **Không đảm bảo thứ tự:** đừng viết logic phụ thuộc vào thứ tự duyệt `Dictionary`, nhất là sau khi đã thêm rồi xoá xen kẽ nhiều lần.
+- **Không tự serialize trên Unity Inspector:** mặc định Unity không hiện `Dictionary<K, V>` ngoài Inspector. Cách tụi mình hay làm trong dự án là lưu một `List` hoặc mảng `struct` trên Inspector (thường nằm trong ScriptableObject), rồi đổ sang `Dictionary` đúng một lần trong `Awake()`/`OnEnable()` để tra cứu nhanh suốt gameplay.
+- **Cấp sẵn capacity nếu biết số lượng:** giống `List<T>`, truyền `new Dictionary<int, string>(128)` giúp tránh rehash bảng nhiều lần lúc khởi tạo.

@@ -6,11 +6,13 @@ order: 33
 tags: ["null", "NullReferenceException", "nullable", "?.", "??", "Unity"]
 ---
 
-`null` biểu thị một biến tham chiếu chưa trỏ tới object nào trong bộ nhớ. Gọi method hoặc đọc property trên một biến đang `null` sẽ ném `NullReferenceException` ngay lúc chạy, loại lỗi phổ biến nhất trong cả C# lẫn Unity.
+Bài cuối của bộ tài liệu C# rồi đây anh em, và cũng là bài nói về thứ từng làm không biết bao nhiêu dev Unity ngồi gỡ bug tới khuya: `NullReferenceException`.
+
+Nói gọn thì `null` có nghĩa là một biến tham chiếu hiện chưa trỏ tới object nào trong bộ nhớ cả. Bạn gọi method hoặc đọc property trên một biến đang `null` là chương trình văng `NullReferenceException` ngay lúc chạy, dù code biên dịch vẫn xanh lét.
 
 ## Nullable reference types và bộ toán tử xử lý null
 
-Từ .NET 6/8 trở đi, trình biên dịch bật sẵn kiểm tra nullable. Khai báo `Weapon? weapon = null;` cho biết biến có thể mang giá trị `null`; nếu bạn gọi thẳng `weapon.Name` mà không kiểm tra, trình biên dịch sẽ cảnh báo CS8602 ngay lúc build. Đừng tắt hay bỏ qua cảnh báo này vì nó đang chỉ đúng chỗ có nguy cơ crash lúc chơi.
+Từ .NET 6/8 trở đi, trình biên dịch bật sẵn chế độ kiểm tra nullable. Khai báo `Weapon? weapon = null;` là cách báo rõ biến này có thể mang giá trị `null`; nếu bạn gọi thẳng `weapon.Name` mà chưa kiểm tra, trình biên dịch sẽ hiện cảnh báo CS8602 ngay lúc build. Anh em đừng tắt hay bỏ qua cảnh báo này nhé, nó đang chỉ đúng chỗ dễ crash lúc chơi game đó.
 
 | Cú pháp | Ý nghĩa | Ví dụ |
 |---|---|---|
@@ -46,7 +48,7 @@ class Weapon
 
 ## Nullable value types: `int?`, `float?`, `bool?`
 
-Các kiểu giá trị như `int`, `float`, `bool` mặc định không nhận được `null` (`int bestTime = null;` báo CS0037). Thay vì dùng giá trị giả như `-1` hoặc `0` để biểu thị "chưa có dữ liệu" (rất dễ gây lỗi so sánh về sau), hãy thêm `?` sau tên kiểu để biến nó thành nullable value type (`Nullable<int>`).
+Các kiểu giá trị như `int`, `float`, `bool` mặc định không nhận được `null` (`int bestTime = null;` sẽ báo lỗi CS0037). Thay vì dùng mấy giá trị quy ước kiểu `-1` hoặc `0` để đại diện cho "chưa có dữ liệu" (rất dễ gây lỗi so sánh về sau), bạn chỉ cần thêm dấu `?` sau tên kiểu để biến nó thành nullable value type (`Nullable<int>`):
 
 ```csharp
 int? bestTime = null;
@@ -68,20 +70,20 @@ if (bestTime is null || newTime < bestTime)
 Console.WriteLine(bestTime); // 88
 ```
 
-Đọc `bestTime.Value` khi `HasValue` đang là `false` sẽ ném `InvalidOperationException`, vì vậy luôn kiểm tra `HasValue`, dùng pattern matching `if (bestTime is int seconds)` hoặc cung cấp giá trị mặc định bằng `??`.
+Chú ý là đọc thẳng `bestTime.Value` khi `HasValue` đang là `false` sẽ ném `InvalidOperationException`. Vì vậy luôn kiểm tra `HasValue`, dùng pattern matching `if (bestTime is int seconds)`, hoặc cấp giá trị mặc định bằng `??` nha.
 
 ## Bẫy `== null` giả (fake null) trong Unity
 
-Với các class C# thuần, `?.` và `??` là bạn thân. Nhưng với mọi lớp kế thừa `UnityEngine.Object` (`GameObject`, `Transform`, `MonoBehaviour`, `Collider`, `AudioClip`...), Unity **nạp chồng (overload) toán tử `==` và `!=`** theo cách rất đặc biệt.
+Với mấy class C# thuần, `?.` và `??` đúng là trợ thủ đắc lực. Nhưng riêng với mọi lớp kế thừa `UnityEngine.Object` (`GameObject`, `Transform`, `MonoBehaviour`, `Collider`, `AudioClip`...), Unity **nạp chồng (overload) toán tử `==` và `!=`** theo cách rất đặc biệt. Chỗ này mình nhấn mạnh kỹ vì dev từ C# sang Unity dính bẫy hoài luôn.
 
-Mỗi `MonoBehaviour` có hai nửa: một đối tượng C++ thực sự nằm trong engine Unity, và một wrapper C# nhỏ nằm trên managed heap. Khi bạn gọi `Destroy(enemy)`:
+Mỗi `MonoBehaviour` có hai nửa: một đối tượng C++ thực sự nằm trong engine Unity, và một lớp vỏ (wrapper) C# nhỏ nằm trên managed heap. Khi bạn gọi `Destroy(enemy)`:
 
 1. Phần C++ bị hủy ở cuối frame.
 2. Wrapper C# vẫn còn sống trong bộ nhớ cho tới khi Garbage Collector dọn, nên dưới góc nhìn của CLR thuần, biến `enemy` **không phải `null` thật**.
 3. Toán tử `==` do Unity nạp chồng kiểm tra phần C++ bên dưới và trả về `true` cho `enemy == null` (để báo đối tượng đã chết).
-4. Ngược lại, các toán tử `?.`, `??`, `??=` và pattern matching `is null` / `is not null` của C# **bỏ qua hoàn toàn operator `==` nạp chồng của Unity**, chỉ kiểm tra wrapper C#.
+4. Ngược lại, các toán tử `?.`, `??`, `??=` và pattern matching `is null` / `is not null` của C# **bỏ qua hoàn toàn operator `==` nạp chồng của Unity**, chỉ kiểm tra lớp wrapper C#.
 
-Hậu quả thực tế:
+Hậu quả lúc chạy game:
 
 ```csharp
 // Script Unity minh họa
@@ -100,4 +102,10 @@ if (target != null)
 }
 ```
 
-> **Lỗi hay gặp:** Dùng `target?.DoSomething()`, `target ?? fallback` hay `if (target is not null)` trên `GameObject` / `MonoBehaviour` trong Unity. Sau khi đối tượng bị `Destroy` hoặc đổi scene, các biểu thức này vẫn coi đối tượng là còn sống và dẫn tới `MissingReferenceException`. Với bất kỳ kiểu nào kế thừa `UnityEngine.Object`, luôn kiểm tra bằng `if (target != null)` (hoặc `if (target)`). Chỉ dùng `?.` và `??` cho class C# thuần, chuỗi, collection hoặc delegate (`OnDeath?.Invoke()`).
+> **Lỗi hay gặp:** dùng `target?.DoSomething()`, `target ?? fallback` hay `if (target is not null)` trên `GameObject` / `MonoBehaviour` trong Unity. Sau khi đối tượng bị `Destroy` hoặc đổi scene, các biểu thức này vẫn tưởng đối tượng còn sống và dẫn tới `MissingReferenceException`. Với bất kỳ kiểu nào kế thừa `UnityEngine.Object`, anh em luôn kiểm tra bằng `if (target != null)` (hoặc `if (target)`). Chỉ dùng `?.` và `??` cho class C# thuần, chuỗi, collection hoặc delegate (`OnDeath?.Invoke()`).
+
+## Tạm kết chặng C#
+
+Đi tới tận đây là các bạn đã đi trọn cả 33 bài nền tảng C# rồi đó, từ biến, vòng lặp, collection cho tới OOP, interface và mấy cái bẫy thực chiến trong Unity. Cảm ơn anh em đã đồng hành cùng Bill xuyên suốt loạt tài liệu này.
+
+Khi đã thấy tự tin đọc viết script C# rồi, nếu muốn lấn sân sang phần đồ họa và hiệu ứng trên GPU cho Unity 6 URP, anh em ghé tiếp bộ [Tài liệu HLSL cho Unity](/docs/hlsl) nhé. Hoặc nếu muốn xem và vọc thử mấy demo thực tế mình làm, mời các bạn dạo một vòng bên [Lab](/lab) nha!

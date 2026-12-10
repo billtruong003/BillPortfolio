@@ -6,11 +6,13 @@ order: 30
 tags: ["interface", "IDamageable", "IInteractable", "OOP", "is"]
 ---
 
-Interface định nghĩa một hợp đồng hành vi: liệt kê những method hoặc property mà một class cam kết phải có, nhưng không áp đặt cách cài đặt bên trong. Khác với [kế thừa](/docs/csharp/ke-thua) (mô tả quan hệ "là một"), interface mô tả khả năng ("làm được gì"). Quái vật, thùng gỗ và cửa sắt chẳng có họ hàng gì với nhau, nhưng đều có thể cài `IDamageable` để kiếm hoặc đạn gây sát thương chung một kiểu.
+Nếu hỏi trong mấy công cụ OOP của C#, thứ nào mình dùng nhiều nhất khi viết gameplay Unity thì chắc chắn là **interface** đó anh em.
+
+Interface định nghĩa một hợp đồng hành vi: nó liệt kê những method hay property mà một class cam kết phải có, còn cài đặt bên trong thế nào thì tùy từng class tự lo. Khác với [kế thừa](/docs/csharp/ke-thua) (mô tả quan hệ "là một"), interface mô tả khả năng ("làm được gì"). Con slime, cái thùng gỗ với cánh cửa sắt chẳng có họ hàng gì với nhau, nhưng cả ba đều cài `IDamageable` được để kiếm hay đạn cứ thế gây sát thương chung một kiểu.
 
 ## Khai báo và cài đặt nhiều interface
 
-Theo quy ước .NET, tên interface bắt đầu bằng chữ `I`. Một class chỉ kế thừa được một class cha, nhưng có thể cài đặt không giới hạn số lượng interface, ngăn cách bằng dấu phẩy. Nếu có cả class cha, class cha luôn đứng đầu tiên (ví dụ `class Boss : Enemy, IDamageable, IInteractable`).
+Theo quy ước của .NET, tên interface bắt đầu bằng chữ `I`. Một class chỉ kế thừa được một class cha, nhưng cài đặt bao nhiêu interface cũng được, ngăn cách bằng dấu phẩy. Nếu có cả class cha, class cha luôn đứng đầu tiên (ví dụ `class Boss : Enemy, IDamageable, IInteractable`).
 
 ```csharp
 IDamageable[] targets = [new Slime(), new Chest()];
@@ -62,15 +64,15 @@ class Chest : IDamageable, IInteractable
 }
 ```
 
-Một vài quy tắc cần nhớ:
+Mấy quy tắc cơ bản các bạn nhớ nhanh nhé:
 
-- Không thể khởi tạo interface bằng `new IDamageable()` (lỗi CS0144).
-- Class đã khai báo cài đặt interface thì phải viết đủ mọi thành viên của nó với modifier `public`; thiếu hàm báo CS0535, thiếu `public` báo CS0737.
-- Toán tử `is` (`if (obj is IInteractable interactable)`) vừa kiểm tra đối tượng có hỗ trợ interface hay không, vừa ép kiểu an toàn trong một dòng.
+- Không khởi tạo trực tiếp interface bằng `new IDamageable()` được (báo lỗi CS0144).
+- Class đã nhận cài đặt interface thì phải viết đủ mọi thành viên của nó kèm modifier `public`; thiếu hàm báo CS0535, thiếu `public` báo CS0737.
+- Toán tử `is` (`if (obj is IInteractable interactable)`) vừa kiểm tra đối tượng có hỗ trợ interface hay không, vừa ép kiểu an toàn gọn trong đúng một dòng.
 
 ## Mẫu `IDamageable` và `IInteractable` trong Unity
 
-Đây là một trong những kỹ thuật tách phụ thuộc hiệu quả nhất trong Unity. Đạn hay vùng chém kiếm không cần `GetComponent<Slime>()`, `GetComponent<Boss>()`, `GetComponent<WoodenCrate>()` nối dài bằng `if`/`else`. Nó chỉ cần hỏi collider vừa chạm vào có cài `IDamageable` hay không:
+Đây là một trong những kỹ thuật tách phụ thuộc cực kỳ sướng tay trong Unity. Viên đạn hay hitbox kiếm không cần viết một chuỗi `GetComponent<Slime>()`, `GetComponent<Boss>()`, `GetComponent<WoodenCrate>()` nối dài bằng `if`/`else`. Nó chỉ cần hỏi collider vừa chạm trúng có cài `IDamageable` hay không là xong:
 
 ```csharp
 using UnityEngine;
@@ -101,11 +103,11 @@ public class Projectile : MonoBehaviour
 }
 ```
 
-Tương tự, một script `PlayerInteractor` bắn raycast trước mặt nhân vật và gọi `hit.collider.TryGetComponent(out IInteractable interactable)` sẽ tự động tương tác được với NPC, rương đồ, cửa mở khóa hay công tắc mà không cần sửa lại code người chơi mỗi khi game thêm vật thể tương tác mới.
+Y hệt vậy, một script `PlayerInteractor` bắn raycast trước mặt nhân vật rồi gọi `hit.collider.TryGetComponent(out IInteractable interactable)` sẽ tự động nói chuyện được với NPC, mở rương đồ, mở cửa hay gạt công tắc mà không bao giờ phải quay lại sửa code của người chơi mỗi khi game thêm vật thể tương tác mới.
 
 ## Bài tập
 
-Viết interface `IHealable` có method `Heal(int amount)`. Cho class `Hero` (máu bắt đầu `40`, tối đa `100`) và class `Plant` (in `"Cây mọc thêm {amount} lá"`) cài đặt interface này. Tạo mảng `IHealable[]` chứa cả hai và gọi `Heal(30)` trong vòng lặp.
+Anh em viết thử interface `IHealable` có method `Heal(int amount)`. Cho class `Hero` (máu bắt đầu `40`, tối đa `100`) và class `Plant` (in `"Cây mọc thêm {amount} lá"`) cài đặt interface này. Tạo mảng `IHealable[]` chứa cả hai rồi gọi `Heal(30)` trong vòng lặp nhé.
 
 <details>
 <summary>Xem đáp án</summary>

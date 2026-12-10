@@ -6,7 +6,7 @@ order: 5
 tags: ["hlsl", "swizzle", "vector"]
 ---
 
-Swizzle là cơ chế trích xuất, đảo thứ tự, nhân bản hoặc ghi đè từng thành phần của vector ngay trên cùng một biểu thức. Trên GPU, swizzle được giải quyết trực tiếp ở mức thanh ghi nên gần như không phát sinh thêm chi phí lệnh.
+Có một cú pháp trong HLSL mà lúc mới viết mình thấy cực kỳ đã tay, đó là **swizzle**. Nói gọn thì đây là cách lấy ra, đảo thứ tự, nhân bản hoặc ghi đè từng thành phần của vector ngay trên cùng một biểu thức. Điểm ăn tiền là trên GPU, swizzle được xử lý thẳng ở mức thanh ghi nên gần như không phát sinh thêm chi phí lệnh nào.
 
 ## Quy ước `.xyzw` và `.rgba`
 
@@ -23,7 +23,7 @@ half  alpha = col.a;    // 1.0 (tương đương col.w)
 half3 rgb   = col.rgb;  // (0.2, 0.9, 0.3)
 ```
 
-Trình biên dịch không cho phép trộn hai bộ ký hiệu trong cùng một lần swizzle. Biểu thức như `col.xg` hay `col.ry` sẽ báo lỗi `invalid subscript`; hãy giữ thống nhất một bộ trên mỗi biểu thức (`col.xy` hoặc `col.rg`).
+Trình biên dịch không cho trộn hai bộ ký hiệu trong cùng một lần swizzle đâu nhé. Viết kiểu `col.xg` hay `col.ry` sẽ ăn lỗi `invalid subscript` ngay, nên anh em cứ giữ thống nhất một bộ trên mỗi biểu thức (`col.xy` hoặc `col.rg`).
 
 ## Các pattern swizzle hay dùng trong sản xuất
 
@@ -55,11 +55,11 @@ col.rgb *= 0.6;          // làm tối màu, giữ nguyên alpha = 0.5
 col.gb   = half2(0, 0);  // triệt tiêu kênh xanh lá và xanh dương
 ```
 
-Lưu ý khi viết ở vế trái: mỗi thành phần chỉ được xuất hiện **tối đa một lần**. Viết `col.rr = half2(1, 0);` sẽ lỗi biên dịch vì một kênh không thể nhận hai giá trị đồng thời. Việc lặp kênh (`col.rrr`) chỉ hợp lệ ở vế phải.
+Một điểm cần để ý khi viết ở vế trái: mỗi thành phần chỉ được xuất hiện **tối đa một lần**. Viết `col.rr = half2(1, 0);` sẽ lỗi biên dịch vì một kênh không thể nhận hai giá trị cùng lúc. Việc lặp kênh (`col.rrr`) chỉ hợp lệ ở vế phải thôi nhé.
 
 ## Ghép vector và tối ưu interpolator trong `Varyings`
 
-Constructor của vector chấp nhận mọi tổ hợp scalar và vector nhỏ miễn tổng số thành phần khớp:
+Constructor của vector trong HLSL rất linh hoạt, nhận đủ mọi tổ hợp scalar và vector nhỏ miễn tổng số thành phần khớp nhau:
 
 ```hlsl
 half3 tint   = half3(1.0, 0.4, 0.4);
@@ -67,7 +67,7 @@ half  fade   = 0.7;
 half4 output = half4(tint, fade);             // half3 + half -> half4
 ```
 
-Trong shader URP thực tế, kỹ thuật này rất hay dùng để **đóng gói (pack) dữ liệu vào một `float4`** trong struct `Varyings` nhằm tiết kiệm số lượng `TEXCOORD` interpolator (đặc biệt hữu ích trên mobile):
+Trong shader URP thực tế, mình rất hay dùng mẹo này để **đóng gói (pack) dữ liệu vào một `float4`** trong struct `Varyings` nhằm tiết kiệm số lượng `TEXCOORD` interpolator (nhất là khi làm game mobile):
 
 ```hlsl
 struct Varyings
@@ -84,4 +84,4 @@ float2 mainUV   = input.uvMainDetail.xy;
 float2 detailUV = input.uvMainDetail.zw;
 ```
 
-Thay vì tốn hai thanh ghi `TEXCOORD0` và `TEXCOORD1` riêng lẻ, cả hai bộ UV nằm gọn trong một `float4` và được tách lại dễ dàng bằng `.xy` và `.zw`.
+Thay vì tốn hai thanh ghi `TEXCOORD0` và `TEXCOORD1` riêng lẻ, cả hai bộ UV nằm gọn trong một `float4` rồi tách lại nhẹ nhàng bằng `.xy` và `.zw`. Quen tay với swizzle rồi thì sang bài tiếp theo để điểm danh bộ [Hàm có sẵn trong HLSL](/docs/hlsl/ham-co-san) nhé!

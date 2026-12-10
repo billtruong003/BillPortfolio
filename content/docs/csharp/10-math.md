@@ -6,11 +6,11 @@ order: 10
 tags: ["Math", "Mathf", "Random", "Clamp"]
 ---
 
-Lớp `System.Math` cung cấp các hàm toán học chuẩn của .NET, còn `Random.Shared` (từ .NET 6) là bộ sinh số ngẫu nhiên an toàn cho đa luồng dùng ngay mà không cần `new Random()`.
+Làm game thì gần như không tránh khỏi toán học, từ kẹp thanh máu, đo khoảng cách cho tới roll tỉ lệ chí mạng. Trong .NET, lớp `System.Math` cung cấp các hàm toán chuẩn, còn `Random.Shared` (từ .NET 6) là bộ sinh số ngẫu nhiên an toàn cho đa luồng mà anh em gọi dùng thẳng được luôn, không cần tự `new Random()`.
 
 ## Giới hạn giá trị: `Max`, `Min` và `Clamp`
 
-Trong logic game, chỉ số như HP, năng lượng hay âm lượng luôn cần bị chặn trong một khoảng hợp lệ thay vì để âm hoặc vượt trần:
+Trong logic game, mấy chỉ số như HP, năng lượng hay âm lượng luôn cần bị kẹp trong một khoảng hợp lệ để không bị âm hoặc tràn trần:
 
 ```csharp
 int hp = 20;
@@ -22,7 +22,7 @@ hp = Math.Min(90 + 25, maxHp);    // 100 (chặn trên)
 int volume = Math.Clamp(-5, 0, 10); // 0 (chặn cả hai đầu)
 ```
 
-Thứ tự tham số của `Math.Clamp` luôn là `(value, min, max)`. Nếu truyền `min > max` (ví dụ `Math.Clamp(hp, 100, 0)`), chương trình sẽ ném `ArgumentException`.
+Nhớ thứ tự tham số của `Math.Clamp` luôn là `(value, min, max)` nha. Nếu lỡ truyền `min > max` (ví dụ `Math.Clamp(hp, 100, 0)`), chương trình sẽ ném `ArgumentException` ngay lúc chạy.
 
 ## Trị tuyệt đối, căn bậc hai, lũy thừa và làm tròn
 
@@ -45,14 +45,14 @@ Console.WriteLine(Math.Floor(dps));    // 123
 Console.WriteLine(Math.Ceiling(dps));  // 124
 ```
 
-`Math.Sqrt`, `Math.Pow`, `Math.Round`, `Math.Floor` và `Math.Ceiling` đều trả về `double`. Khi cần `int`, ép kiểu tường minh như `(int)Math.Round(dps)` (xem thêm trang [Ép kiểu](/docs/csharp/ep-kieu)).
+Các hàm `Math.Sqrt`, `Math.Pow`, `Math.Round`, `Math.Floor` và `Math.Ceiling` đều trả về `double`. Lúc cần `int`, anh em ép kiểu tường minh kiểu `(int)Math.Round(dps)` nhé (xem lại trang [Ép kiểu](/docs/csharp/ep-kieu)).
 
 ## Số ngẫu nhiên với `Random.Shared`
 
-Hai phương thức dùng nhiều nhất:
+Hai hàm anh em sẽ đụng nhiều nhất là:
 
-- `Random.Shared.Next(min, max)`: trả về số nguyên trong nửa khoảng `[min, max)` (**bao gồm `min`, không bao gồm `max`**). Để tung xúc xắc 1 đến 6, phải truyền `Next(1, 7)`.
-- `Random.Shared.NextDouble()`: trả về `double` trong `[0.0, 1.0)`, dùng để kiểm tra xác suất phần trăm.
+- `Random.Shared.Next(min, max)`: trả về số nguyên trong nửa khoảng `[min, max)` (**lấy `min`, nhưng không lấy `max`**). Muốn tung xúc xắc từ 1 đến 6 thì phải viết `Next(1, 7)` nha.
+- `Random.Shared.NextDouble()`: trả về `double` trong `[0.0, 1.0)`, rất tiện để kiểm tra xác suất phần trăm.
 
 ```csharp
 int enemyHp = 50;
@@ -70,11 +70,11 @@ enemyHp = Math.Max(enemyHp - damage, 0);
 Console.WriteLine($"{(isCrit ? "CHÍ MẠNG! " : "")}Gây {damage} sát thương, quái còn {enemyHp} HP");
 ```
 
-Toán tử điều kiện `? :` được giải thích ở trang [if else](/docs/csharp/if-else).
+Toán tử điều kiện `? :` trong dòng in cuối sẽ được nói kỹ hơn ở trang [if else](/docs/csharp/if-else).
 
 ## `System.Math` và `UnityEngine.Mathf`
 
-Trong Unity, hầu hết thông số là `float`, nên bạn sẽ dùng **`UnityEngine.Mathf`** thay cho `System.Math` để tránh ép kiểu liên tục giữa `float` và `double`, đồng thời có thêm các hàm chuyên cho game như `Lerp`, `MoveTowards`, `Approximately`:
+Sang Unity, hầu hết thông số đều là `float`, nên anh em sẽ dùng **`UnityEngine.Mathf`** thay cho `System.Math` để khỏi phải ép qua lại giữa `float` và `double` liên tục, lại có thêm bộ hàm chuyên cho game như `Lerp`, `MoveTowards`, `Approximately`:
 
 | Tác vụ | .NET Console (`System`) | Unity (`UnityEngine`) |
 | --- | --- | --- |
@@ -84,11 +84,11 @@ Trong Unity, hầu hết thông số là `float`, nên bạn sẽ dùng **`Unity
 | Số nguyên ngẫu nhiên | `Random.Shared.Next(min, max)` (loại `max`) | `UnityEngine.Random.Range(int min, int max)` (loại `max`) |
 | Số thực ngẫu nhiên | `Random.Shared.NextDouble()` | `UnityEngine.Random.Range(float min, float max)` (**bao gồm cả `max`**) |
 
-Chú ý xung đột tên: nếu file Unity có cả `using System;` và `using UnityEngine;`, gọi `Random.Range` sẽ báo lỗi mơ hồ `CS0104` vì trùng tên `System.Random` và `UnityEngine.Random`. Khi đó ghi rõ `UnityEngine.Random.Range(...)` hoặc khai báo alias `using Random = UnityEngine.Random;`.
+Một lỗi cực hay gặp trong Unity: nếu đầu file script có cả `using System;` lẫn `using UnityEngine;`, lúc gọi `Random.Range` compiler sẽ báo lỗi mơ hồ `CS0104` vì trùng tên giữa `System.Random` và `UnityEngine.Random`. Gặp ca này các bạn cứ viết rõ `UnityEngine.Random.Range(...)` hoặc khai báo alias `using Random = UnityEngine.Random;` là xong.
 
 ## Bài tập
 
-Một bình máu hồi ngẫu nhiên từ 15 đến 30 máu (bao gồm cả 30). Nhân vật đang có `80/100` HP. Tính lượng máu sau khi hồi (không vượt quá `100`) và in ra lượng hồi cùng HP mới.
+Một bình máu hồi ngẫu nhiên từ 15 đến 30 máu (bao gồm cả 30). Nhân vật đang có `80/100` HP. Anh em thử tính lượng máu sau khi hồi (nhớ kẹp không vượt quá `100`) rồi in ra lượng hồi cùng HP mới nha.
 
 <details>
 <summary>Xem đáp án</summary>

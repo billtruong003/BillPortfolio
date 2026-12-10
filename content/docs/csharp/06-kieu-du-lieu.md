@@ -6,7 +6,7 @@ order: 6
 tags: ["kiểu dữ liệu", "int", "float", "decimal", "string"]
 ---
 
-Mỗi biến trong C# gắn chặt với một kiểu dữ liệu, quyết định kích thước bộ nhớ, miền giá trị và các phép toán hợp lệ. Nếu chưa quen cú pháp khai báo, xem lại trang [Biến](/docs/csharp/bien).
+Mỗi biến trong C# đều gắn chặt với một kiểu dữ liệu cụ thể, quyết định kích thước bộ nhớ, miền giá trị và những phép toán anh em được phép thực hiện trên nó. Bạn nào chưa quen cú pháp khai báo thì ghé lại trang [Biến](/docs/csharp/bien) xem qua trước nhé.
 
 ## Bảng tra cứu nhanh
 
@@ -23,7 +23,7 @@ Mỗi biến trong C# gắn chặt với một kiểu dữ liệu, quyết đị
 
 ## Số nguyên: `int` và `long`
 
-`int` là lựa chọn mặc định cho hầu hết số nguyên. Khi giá trị có nguy cơ vượt ngưỡng 2,1 tỷ (ví dụ tổng sát thương hoặc tiền tệ trong game idle), chuyển sang `long` và dùng dấu gạch dưới `_` để phân tách nhóm chữ số cho dễ đọc:
+Phần lớn số nguyên anh em cứ mặc định dùng `int`. Chỉ khi nào con số có nguy cơ vượt mốc 2,1 tỷ (như tổng sát thương hoặc tiền tệ trong game idle/clicker), lúc đó hãy đổi sang `long` và chèn thêm dấu gạch dưới `_` để phân tách nhóm số cho dễ nhìn:
 
 ```csharp
 int hp = 100;
@@ -33,11 +33,11 @@ Console.WriteLine(hp);          // 100
 Console.WriteLine(totalDamage); // 5000000000
 ```
 
-Gán số vượt giới hạn `int` (như `int x = 5_000_000_000;`) sẽ bị trình biên dịch chặn bằng lỗi `CS0266` vì literal lớn tự động mang kiểu `long`.
+Nếu gán số vượt ngưỡng `int` (kiểu `int x = 5_000_000_000;`), trình biên dịch sẽ chặn ngay bằng lỗi `CS0266` vì literal lớn như vậy tự động mang kiểu `long`.
 
 ## Số thực: `float`, `double` và `decimal`
 
-Trong C#, mọi số thập phân viết không hậu tố (như `5.5`) đều có kiểu `double`. Vì vậy, gán `float speed = 5.5;` hoặc `decimal price = 19.99;` sẽ gây lỗi `CS0664`. Bạn cần thêm hậu tố `f` cho `float` và `m` cho `decimal`:
+Trong C#, mọi số thập phân viết không có hậu tố (như `5.5`) đều mặc định là `double`. Thế nên viết `float speed = 5.5;` hay `decimal price = 19.99;` sẽ gặp lỗi `CS0664` ngay. Anh em nhớ gắn thêm hậu tố `f` cho `float` và `m` cho `decimal` nhé:
 
 ```csharp
 float moveSpeed = 5.5f;
@@ -49,7 +49,7 @@ Console.WriteLine(gravity);   // 9.81
 Console.WriteLine(price);     // 19.99
 ```
 
-`float` và `double` biểu diễn theo chuẩn nhị phân IEEE 754 nên luôn tồn tại sai số nhỏ ở một số phân số thập phân. Với tiền thật hoặc giá gói nạp, bắt buộc dùng `decimal`:
+`float` và `double` lưu theo chuẩn nhị phân IEEE 754 nên luôn có sai số cực nhỏ ở một vài phân số thập phân. Riêng khi tính tiền thật hoặc giá gói nạp trong shop, các bạn bắt buộc phải dùng `decimal`:
 
 ```csharp
 double a = 0.1 + 0.2;
@@ -59,13 +59,13 @@ Console.WriteLine(a == 0.3);  // False (a thực chất là 0.30000000000000004)
 Console.WriteLine(b == 0.3m); // True
 ```
 
-Lưu ý hiển thị: trên hệ điều hành đặt locale Việt Nam (`vi-VN`), `Console.WriteLine` sẽ in dấu phẩy thập phân (`5,5` thay vì `5.5`). Các ví dụ trong tài liệu ghi theo định dạng chuẩn quốc tế (`en-US`).
+Một điểm hay làm mọi người bất ngờ: trên máy đặt locale Việt Nam (`vi-VN`), `Console.WriteLine` sẽ in dấu phẩy thập phân (`5,5` thay vì `5.5`). Các ví dụ trong tài liệu này đều ghi theo chuẩn quốc tế (`en-US`) cho thống nhất nha.
 
 ## `bool`, `char` và `string`
 
-- `bool` nhận hai giá trị `true` hoặc `false` (khi in ra console sẽ hiện `True`/`False`, nhưng trong code luôn viết thường). Xem thêm tại [Kiểu bool](/docs/csharp/bool).
-- `char` chứa đúng một ký tự trong nháy đơn `'S'`.
-- `string` chứa chuỗi ký tự trong nháy kép `"Kiếm gỗ"`.
+- `bool` chỉ nhận `true` hoặc `false` (lúc in ra console sẽ hiện `True`/`False`, còn trong code luôn viết thường). Xem thêm tại [Kiểu bool](/docs/csharp/bool).
+- `char` chứa đúng một ký tự nằm trong nháy đơn `'S'`.
+- `string` chứa chuỗi ký tự nằm trong nháy kép `"Kiếm gỗ"`.
 
 ```csharp
 bool hasKey = false;
@@ -75,10 +75,10 @@ string weapon = "Kiếm gỗ";
 Console.WriteLine($"{rank} | {weapon} | Key: {hasKey}"); // S | Kiếm gỗ | Key: False
 ```
 
-`'A'` (`char`) và `"A"` (`string`) là hai kiểu khác hẳn nhau; gán `char c = "A";` sẽ báo lỗi `CS0029`. Chi tiết về xử lý văn bản nằm ở trang [Chuỗi](/docs/csharp/chuoi).
+`'A'` (`char`) và `"A"` (`string`) là hai kiểu hoàn toàn khác nhau; gán `char c = "A";` sẽ báo lỗi `CS0029`. Phần xử lý văn bản sâu hơn mình có tách riêng ở trang [Chuỗi](/docs/csharp/chuoi).
 
 ## Lưu ý trong Unity
 
-Toàn bộ API toán học và vật lý của Unity (`Vector2`, `Vector3`, `Quaternion`, `Time.deltaTime`, `Mathf`, `Rigidbody`) đều dùng **`float`**, không dùng `double`. Hình thành thói quen thêm hậu tố `f` (`5.5f`, `0.25f`) khi làm việc với thông số gameplay giúp tránh hàng loạt lỗi ép kiểu sau này.
+Toàn bộ API toán học và vật lý của Unity (`Vector2`, `Vector3`, `Quaternion`, `Time.deltaTime`, `Mathf`, `Rigidbody`) đều dùng **`float`**, không dùng `double`. Tập thói quen thêm đuôi `f` (`5.5f`, `0.25f`) khi làm việc với thông số gameplay ngay từ bây giờ sẽ giúp anh em né được hàng tá lỗi ép kiểu về sau.
 
-Cách chuyển đổi qua lại giữa các kiểu dữ liệu được trình bày ở trang [Ép kiểu](/docs/csharp/ep-kieu).
+Tiếp theo, mình cùng xem cách chuyển đổi qua lại giữa các kiểu dữ liệu ở trang [Ép kiểu](/docs/csharp/ep-kieu) nhé.

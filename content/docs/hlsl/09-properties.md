@@ -6,7 +6,7 @@ order: 9
 tags: ["shader", "properties", "cbuffer", "srp batcher", "material"]
 ---
 
-Một file shader có thể dùng chung cho hàng chục material khác nhau nhờ khối `Properties`. Khối này định nghĩa các tham số hiển thị trên Inspector và mở cổng để code C# thay đổi ngoại hình vật thể lúc chạy game.
+Viết xong một file shader mà mỗi lần muốn đổi màu hay chỉnh thông số lại phải mở code ra sửa thì khá bất tiện. Nhờ khối `Properties`, một file shader duy nhất có thể dùng chung cho hàng chục material khác nhau, chỉnh trực tiếp trên Inspector và mở cổng để code C# cập nhật ngoại hình vật thể ngay lúc chạy game.
 
 ## Khối Properties và các kiểu dữ liệu
 
@@ -37,9 +37,9 @@ Hai attribute `[MainColor]` và `[MainTexture]` cho Unity biết đâu là màu 
 
 ## Ánh xạ vào HLSL qua CBUFFER UnityPerMaterial
 
-Khối `Properties` chỉ tạo giao diện cho Material Inspector. Để code HLSL đọc được giá trị đó, bạn bắt buộc khai báo lại biến **trùng tên chính xác** bên trong `HLSLPROGRAM`. Nếu thiếu, compiler sẽ báo `undeclared identifier`.
+Khối `Properties` mới chỉ tạo giao diện cho Material Inspector thôi. Muốn code HLSL đọc được giá trị đó, anh em bắt buộc khai báo lại biến **trùng tên chính xác** bên trong `HLSLPROGRAM`, thiếu một ký tự là compiler báo `undeclared identifier` ngay.
 
-Trong URP, toàn bộ biến số của material phải gom vào một Constant Buffer duy nhất mang tên `UnityPerMaterial`:
+Trong URP, toàn bộ biến số của material cần gom vào một Constant Buffer duy nhất mang tên `UnityPerMaterial`:
 
 ```hlsl
 TEXTURE2D(_MainTex);
@@ -55,20 +55,20 @@ CBUFFER_START(UnityPerMaterial)
 CBUFFER_END
 ```
 
-`TEXTURE2D` và `SAMPLER` là tài nguyên GPU chứ không phải dữ liệu hằng số, nên luôn đặt bên ngoài CBUFFER. Chỉ có biến `_MainTex_ST` (chứa Tiling ở `.xy` và Offset ở `.zw`, xem chi tiết ở trang [Texture và UV](/docs/hlsl/texture-va-uv)) nằm trong CBUFFER.
+`TEXTURE2D` và `SAMPLER` là tài nguyên GPU chứ không phải dữ liệu hằng số, nên luôn đặt bên ngoài CBUFFER. Chỉ có biến `_MainTex_ST` (chứa Tiling ở `.xy` và Offset ở `.zw`, mình sẽ nói kỹ ở trang [Texture và UV](/docs/hlsl/texture-va-uv)) nằm trong CBUFFER.
 
 ## Quy tắc giữ tương thích SRP Batcher
 
-SRP Batcher là cơ chế tối ưu CPU mặc định của URP. Thay vì đẩy lại toàn bộ dữ liệu material từ CPU lên GPU ở mỗi draw call, URP giữ sẵn khối `UnityPerMaterial` của từng material trong bộ nhớ GPU và chỉ cập nhật phần nào thực sự thay đổi.
+SRP Batcher là cơ chế tối ưu CPU mặc định của URP. Thay vì đẩy lại toàn bộ dữ liệu material từ CPU lên GPU ở mỗi draw call, URP giữ sẵn khối `UnityPerMaterial` của từng material trong bộ nhớ GPU và chỉ cập nhật phần nào thực sự đổi.
 
-Để shader tương thích SRP Batcher:
+Để shader giữ được SRP Batcher, anh em nhớ hai quy tắc này:
 
 1. Mọi property dạng số (scalar, vector, color, `*_ST`) đều phải nằm trong `CBUFFER_START(UnityPerMaterial)`.
-2. Nếu shader có nhiều Pass (ví dụ `UniversalForward`, `ShadowCaster`, `DepthOnly`), nội dung bên trong `UnityPerMaterial` ở tất cả các Pass phải **giống hệt nhau** về tên, kiểu và thứ tự. Cách gọn nhất là gom khối `CBUFFER` vào `HLSLINCLUDE` ở đầu `SubShader`.
+2. Nếu shader có nhiều Pass (ví dụ `UniversalForward`, `ShadowCaster`, `DepthOnly`), nội dung bên trong `UnityPerMaterial` ở tất cả các Pass phải **giống hệt nhau** về tên, kiểu và thứ tự. Cách gọn nhất mình hay làm là gom khối `CBUFFER` vào `HLSLINCLUDE` ở đầu `SubShader`.
 
-Chọn file `.shader` trong cửa sổ Project và nhìn mục **SRP Batcher** trên Inspector. Nếu hiện `not compatible`, Unity sẽ chỉ rõ dòng biến nào gây gãy batching.
+Cứ chọn file `.shader` trong cửa sổ Project rồi liếc mục **SRP Batcher** trên Inspector. Nếu hiện `not compatible`, Unity sẽ chỉ rõ dòng biến nào đang làm gãy batching để sửa ngay.
 
-> **Lỗi hay gặp:** khai báo một biến như `half _Rage;` bên ngoài `CBUFFER_START(UnityPerMaterial)`. Shader vẫn compile và hiển thị đúng màu nên rất dễ lọt qua khâu test. Tuy nhiên shader sẽ mất SRP Batcher, làm tăng chi phí SetPass/CPU trên scene đông vật thể. Ngoài ra trong URP, dùng `MaterialPropertyBlock` trên renderer cũng làm object đó bị loại khỏi SRP Batcher; chỉ dùng khi thực sự cần instancing theo GPU Instancing thay vì SRP Batcher.
+> **Lỗi hay gặp:** khai báo một biến như `half _Rage;` bên ngoài `CBUFFER_START(UnityPerMaterial)`. Cái bẫy ở đây là shader vẫn compile sạch và lên màu đúng bình thường nên rất dễ lọt qua khâu test. Nhưng thực tế shader đã mất SRP Batcher, làm tăng chi phí SetPass/CPU trên scene đông vật thể. Ngoài ra trong URP, gắn `MaterialPropertyBlock` lên renderer cũng khiến object đó bị loại khỏi SRP Batcher, nên chỉ dùng khi anh em thực sự cần GPU Instancing thay cho SRP Batcher nhé.
 
 ## Shader hoàn chỉnh: Slime đổi trạng thái
 
@@ -128,7 +128,7 @@ Shader "Docs/RageSlime"
 
 ## Cập nhật Property từ C#
 
-Khi đổi tham số trong runtime, luôn cache ID bằng `Shader.PropertyToID` ở mức `static readonly` thay vì truyền chuỗi string mỗi frame:
+Khi đổi tham số lúc runtime, anh em nhớ cache ID bằng `Shader.PropertyToID` ở mức `static readonly` thay vì truyền chuỗi string mỗi frame nhé:
 
 ```csharp
 using UnityEngine;
@@ -163,8 +163,10 @@ public class SlimeRage : MonoBehaviour
 }
 ```
 
-Ba lưu ý thực tế khi thao tác từ C#:
+Ba lưu ý thực tế khi đụng tới material từ C#:
 
-- `renderer.material` tự động clone một bản sao material riêng cho object hiện tại, tránh làm đổi màu toàn bộ các object dùng chung asset gốc. Bù lại, bạn phải chủ động `Destroy` bản sao đó trong `OnDestroy`.
-- `renderer.sharedMaterial` sửa trực tiếp asset gốc, ảnh hưởng tất cả object đang dùng material đó (và lưu thay đổi lên asset nếu chạy trong Editor).
-- Nếu gọi `SetFloat("Rage", 1f)` thiếu dấu `_` hoặc sai chính tả, Unity sẽ bỏ qua âm thầm mà không ném exception. Khi thấy material không phản hồi, kiểm tra lại tên biến trong `Properties` và đối chiếu giá trị đang nhận bằng Frame Debugger.
+- `renderer.material` sẽ tự clone một bản sao material riêng cho object hiện tại, tránh làm đổi màu cả bầy object đang dùng chung asset gốc. Bù lại, anh em nhớ chủ động `Destroy` bản sao đó trong `OnDestroy` để khỏi leak RAM.
+- `renderer.sharedMaterial` sửa thẳng vào asset gốc, ảnh hưởng tất cả object đang dùng material đó (và lưu luôn thay đổi lên asset nếu chạy trong Editor).
+- Nếu gọi `SetFloat("Rage", 1f)` thiếu dấu `_` hoặc gõ lệch chính tả, Unity sẽ lờ đi âm thầm chứ không ném exception đâu. Thấy material đứng im không phản hồi thì cứ kiểm tra lại tên biến trong `Properties` và đối chiếu giá trị thực tế bằng Frame Debugger nhé.
+
+Ok, quản lý được tham số material ngon lành rồi, sang bài sau tụi mình đưa ảnh lên bề mặt mesh với [Texture và UV](/docs/hlsl/texture-va-uv) nào!

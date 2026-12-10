@@ -6,7 +6,7 @@ order: 8
 tags: ["hlsl", "fragment shader", "sv_target", "world space"]
 ---
 
-Fragment shader chạy cho từng pixel mà hình chiếu tam giác phủ lên màn hình. Nó nhận các trường đã được phần cứng nội suy từ struct `Varyings` và xuất ra màu cuối cùng qua semantic `SV_Target`.
+Đẩy đỉnh ở vertex shader xong xuôi rồi thì tụi mình sang chặng cuối của pipeline: **fragment shader**. Hàm này chạy cho từng pixel mà hình chiếu tam giác phủ lên màn hình, nhận các trường đã được phần cứng nội suy từ struct `Varyings` và xuất ra màu cuối cùng qua semantic `SV_Target`.
 
 ## Đầu ra `SV_Target`
 
@@ -17,11 +17,11 @@ half4 frag(Varyings input) : SV_Target
 }
 ```
 
-Semantic `: SV_Target` báo với GPU ghi giá trị `half4` (RGBA) vào color render target chính (màn hình hoặc RenderTexture đang active). Nếu thiếu `: SV_Target` ở khai báo hàm, shader sẽ lỗi biên dịch ngay và vật thể hiện màu magenta.
+Semantic `: SV_Target` báo với GPU ghi giá trị `half4` (RGBA) vào color render target chính (màn hình hoặc RenderTexture đang active). Quên `: SV_Target` ở khai báo hàm là shader báo lỗi biên dịch ngay và vật thể hóa màu magenta liền.
 
 ## Truyền tọa độ World Space sang fragment
 
-Fragment shader không tự có sẵn vị trí trong thế giới của pixel đang xử lý. Vertex shader phải tính `positionWS` cho từng đỉnh rồi nhét vào `Varyings`; rasterizer sẽ tự nội suy mượt giá trị đó cho mọi pixel nằm trong tam giác:
+Fragment shader không tự biết vị trí trong thế giới của pixel đang vẽ. Do đó vertex shader phải tính `positionWS` cho từng đỉnh rồi nhét vào `Varyings`, sau đó rasterizer tự nội suy mượt giá trị đó cho mọi pixel nằm trong tam giác:
 
 ```hlsl
 struct Varyings
@@ -118,7 +118,7 @@ Shader "Docs/LavaHazardFloor"
 }
 ```
 
-Gán Material này cho một Plane đặt tại `y = 0` và vài khối Cube cao thấp quanh đó. Khi kéo một Cube lên cao trong Scene View, màu chân khối tự động chuyển dần từ dung nham sang đá mà không cần đổi Material hay tạo instance mới. Phép `max(_FadeHeight, 0.0001)` đảm bảo shader không bao giờ chia cho `0` nếu artist vô tình kéo `_FadeHeight` về `0` trong Inspector.
+Gán Material này cho một Plane đặt ở `y = 0` cùng vài khối Cube cao thấp quanh đó rồi thử kéo một Cube lên xuống trong Scene View xem: màu chân khối tự chuyển dần từ dung nham sang đá mà không cần đổi Material hay tạo instance mới. Mẹo nhỏ `max(_FadeHeight, 0.0001)` cũng giúp shader không bao giờ dính lỗi chia cho `0` lỡ artist kéo `_FadeHeight` về `0` trên Inspector.
 
 ## Chọn không gian tọa độ nào trong `frag`?
 
@@ -130,7 +130,7 @@ Gán Material này cho một Plane đặt tại `y = 0` và vài khối Cube cao
 
 ## Lưu ý về hiệu năng và răng cưa trong Fragment Shader
 
-- **Chi phí tỉ lệ với số pixel (overdraw)**: một phép tính đặt trong `vert` chỉ chạy vài trăm đến vài nghìn lần, nhưng đặt trong `frag` có thể chạy hàng triệu lần. Những gì tính được ở đỉnh và chấp nhận nội suy tuyến tính thì nên đẩy ngược lên `vert`.
-- **Răng cưa từ `step`**: hàm `step(0.5, frac(...))` cắt cứng 0/1 nên khi nhìn ở góc nghiêng hoặc từ xa sẽ xuất hiện aliasing (nhấp nháy đường sọc). Trong shader production, ta thường thay `step` bằng `smoothstep` có độ rộng viền dựa trên đạo hàm màn hình `fwidth(diag)` để giữ cạnh sắc mà vẫn mịn ở xa.
+- **Chi phí tỉ lệ với số pixel (overdraw)**: một phép tính đặt ở `vert` chỉ chạy vài trăm đến vài nghìn lần, nhưng ném vào `frag` là có thể chạy hàng triệu lần mỗi frame. Cái nào tính được ở đỉnh và chấp nhận nội suy tuyến tính thì anh em cứ đẩy ngược lên `vert` cho nhẹ máy.
+- **Răng cưa từ `step`**: hàm `step(0.5, frac(...))` cắt cứng 0/1 nên nhìn góc nghiêng hoặc ở xa sẽ lộ aliasing (đường sọc bị nhấp nháy). Trong shader production, tụi mình thường thay `step` bằng `smoothstep` có độ rộng viền dựa trên đạo hàm màn hình `fwidth(diag)` để giữ cạnh sắc mà nhìn xa vẫn mịn.
 
-Nếu muốn xem cách tổ chức một fragment shader hoàn chỉnh cho shading cách điệu (nhiều bậc bóng, specular, rim light) trong URP, xem thêm bài breakdown [Shader Toon trong URP](/lab/shader-toon-urp). Trang tiếp theo trong series: [Properties và CBUFFER](/docs/hlsl/properties) hoặc tìm hiểu tọa độ 2D ở [Texture và UV](/docs/hlsl/texture-va-uv).
+Nếu anh em muốn xem cách tổ chức một fragment shader hoàn chỉnh cho shading cách điệu (nhiều bậc bóng, specular, rim light) trong URP, có thể ghé đọc thêm bài breakdown [Shader Toon trong URP](/lab/shader-toon-urp). Còn trong chuỗi bài này, tụi mình đi tiếp sang [Properties và CBUFFER](/docs/hlsl/properties) hoặc qua xem tọa độ 2D ở [Texture và UV](/docs/hlsl/texture-va-uv) nhé!

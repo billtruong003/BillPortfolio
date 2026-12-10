@@ -6,7 +6,7 @@ order: 8
 tags: ["nhập dữ liệu", "Console.ReadLine", "int.TryParse"]
 ---
 
-Trong ứng dụng console, `Console.ReadLine()` đọc một dòng văn bản từ bàn phím cho tới khi người dùng nhấn Enter. Vấn đề chính khi xử lý input không phải là đọc chuỗi, mà là chuyển chuỗi sang số an toàn mà không làm sập chương trình.
+Trên ứng dụng console, `Console.ReadLine()` sẽ đọc một dòng văn bản từ bàn phím cho tới lúc người dùng bấm Enter. Cái hay gây rắc rối ở phần này không phải là chuyện đọc chuỗi, mà là làm sao đổi chuỗi đó sang số an toàn để chương trình không bị sập giữa chừng.
 
 ## Đọc chuỗi với `Console.ReadLine()`
 
@@ -18,15 +18,15 @@ Console.WriteLine($"Chào mừng, {heroName}!");
 // Chào mừng, Aki!
 ```
 
-Dùng `Console.Write` cho prompt để con trỏ nhập nằm ngay trên cùng dòng.
+Ở dòng nhắc nhập, anh em dùng `Console.Write` thay vì `WriteLine` để con trỏ đứng ngay trên cùng một dòng cho tự nhiên nhé.
 
-Kiểu trả về của `Console.ReadLine()` là `string?` (nullable string) vì luồng nhập có thể kết thúc và trả về `null` (ví dụ khi redirect file hoặc nhấn `Ctrl+Z` / `Ctrl+D`). Nếu bỏ dấu `?`, trình biên dịch .NET 8 sẽ phát cảnh báo `CS8600`.
+Kiểu trả về của `Console.ReadLine()` là `string?` (nullable string) vì luồng nhập vẫn có khả năng kết thúc và trả về `null` (như khi redirect file hoặc bấm `Ctrl+Z` / `Ctrl+D`). Nếu bỏ dấu `?`, trình biên dịch .NET 8 sẽ nhắc cảnh báo `CS8600`.
 
 ## Parse an toàn với `TryParse`
 
-Mọi dữ liệu đọc từ `ReadLine()` đều là `string`. Bạn không thể nhân chia trực tiếp chuỗi `"3"` với số `15` (lỗi `CS0019`).
+Mọi thứ đọc từ `ReadLine()` đều ra `string`. Anh em không thể lấy chuỗi `"3"` đem nhân với số `15` được (compiler báo lỗi `CS0019` ngay).
 
-Dùng `int.Parse(Console.ReadLine()!)` sẽ ném `FormatException` và dừng chương trình ngay nếu người dùng gõ chữ (`"ba"`), gõ kèm đơn vị (`"3 bình"`) hoặc bấm Enter trống. Trong thực tế, hãy mặc định dùng `int.TryParse`:
+Còn nếu gọi `int.Parse(Console.ReadLine()!)`, chỉ cần người chơi lỡ gõ chữ (`"ba"`), gõ thêm đơn vị (`"3 bình"`) hay bấm Enter trống là chương trình văng `FormatException` lập tức. Trong thực tế, các bạn cứ tập thói quen mặc định dùng `int.TryParse` nha:
 
 ```csharp
 Console.Write("Mua bao nhiêu bình máu? ");
@@ -42,11 +42,11 @@ else
 }
 ```
 
-`int.TryParse` trả về `true` nếu chuyển đổi thành công (đồng thời gán kết quả vào biến `out int amount`) và trả về `false` nếu thất bại. Nó xử lý được cả đầu vào `null` nên không cần toán tử `!`.
+`int.TryParse` trả về `true` nếu chuyển đổi ngon lành (đồng thời nhét kết quả vào biến `out int amount`) và trả về `false` nếu thất bại. Nó xử lý luôn cả trường hợp `null` nên anh em cũng không cần toán tử `!`.
 
 ## Lặp lại cho tới khi input hợp lệ
 
-Kết hợp `TryParse` với vòng lặp `while` (xem chi tiết tại [Vòng lặp while](/docs/csharp/vong-lap-while)) để buộc người dùng nhập đúng miền giá trị:
+Anh em có thể kết hợp `TryParse` với vòng lặp `while` (xem kỹ hơn ở trang [Vòng lặp while](/docs/csharp/vong-lap-while)) để hỏi lại cho tới khi người chơi nhập đúng khoảng giá trị mong muốn:
 
 ```csharp
 int level;
@@ -61,9 +61,9 @@ Console.WriteLine($"Vào level {level}");
 
 ## Parse số thực và vấn đề dấu thập phân
 
-Với số thực (`float.TryParse`, `double.TryParse`), định dạng dấu `.` hay `,` phụ thuộc vào ngôn ngữ hệ điều hành. Trên Windows đặt vùng Việt Nam (`vi-VN`), chuỗi `"1.5"` có thể bị parse sai hoặc thất bại.
+Với số thực (`float.TryParse`, `double.TryParse`), chuyện máy hiểu dấu `.` hay `,` lại phụ thuộc vào ngôn ngữ hệ điều hành. Trên Windows đặt vùng Việt Nam (`vi-VN`), chuỗi `"1.5"` rất hay bị parse sai hoặc báo lỗi.
 
-Để parse nhất quán dấu chấm thập phân trên mọi máy (đặc biệt khi đọc file save, JSON, CSV hoặc input số kỹ thuật), truyền thêm `CultureInfo.InvariantCulture`:
+Để parse nhất quán dấu chấm thập phân trên mọi máy (đặc biệt là lúc đọc file save, JSON, CSV hay các thông số kỹ thuật), anh em truyền thêm `CultureInfo.InvariantCulture` vào nhé:
 
 ```csharp
 using System.Globalization;
@@ -75,11 +75,11 @@ if (float.TryParse(rawSpeed, NumberStyles.Float, CultureInfo.InvariantCulture, o
 }
 ```
 
-Trong Unity, khi đọc text từ `TMP_InputField.text` (ô nhập giá trị trên UI như số lượng giao dịch, sensitivity chuột), bạn cũng áp dụng đúng mẫu `int.TryParse` / `float.TryParse` này thay vì `Parse`.
+Sau này làm Unity, mỗi lần đọc text từ `TMP_InputField.text` (ô nhập liệu trên UI như số lượng giao dịch, sensitivity chuột...), anh em cũng áp dụng đúng mẫu `int.TryParse` / `float.TryParse` này thay vì `Parse` nha.
 
 ## Bài tập
 
-Hỏi người chơi nhập số vàng hiện có. Nếu là số nguyên hợp lệ và không âm, in ra số bình máu mua được (mỗi bình 15 vàng). Ngược lại, in `"Số vàng không hợp lệ"`.
+Thử viết đoạn code hỏi người chơi nhập số vàng đang có: nếu là số nguyên hợp lệ và không âm, in ra số bình máu mua được (mỗi bình 15 vàng). Ngược lại, in `"Số vàng không hợp lệ"`.
 
 <details>
 <summary>Xem đáp án</summary>

@@ -6,7 +6,9 @@ order: 27
 tags: ["access modifier", "public", "private", "protected", "SerializeField"]
 ---
 
-Access modifier quyết định phần code nào được phép đọc, ghi hoặc gọi một field, method hay class. Chọn đúng phạm vi truy cập giúp khoanh vùng lỗi nhanh: nếu số vàng của người chơi bị âm, bạn chỉ cần kiểm tra vài method được phép chạm vào biến vàng thay vì lục cả dự án.
+Lúc dự án mới có vài file, để biến `public` hết thấy cũng tiện. Nhưng tới lúc game lớn dần, đột nhiên thấy số vàng của người chơi bị âm mà không biết script nào vừa sửa nó, lúc đó mới thấy giá trị của access modifier.
+
+Access modifier quyết định phần code nào được phép đọc, ghi hoặc gọi một field, method hay class. Khoanh vùng truy cập chặt ngay từ đầu giúp anh em lần ra bug rất nhanh, vì chỉ cần kiểm tra đúng vài method được phép chạm vào biến đó thay vì lục tung cả project.
 
 ## Bảng phạm vi truy cập
 
@@ -17,11 +19,11 @@ Access modifier quyết định phần code nào được phép đọc, ghi ho�
 | `internal` | Có | Nếu cùng assembly | Có | Không |
 | `public` | Có | Có | Có | Có |
 
-Nếu không ghi modifier cho field hoặc method trong class, C# mặc định là `private`. Tuy vậy, ghi rõ `private` giúp code dễ đọc ngay khi lướt qua.
+Nếu không ghi modifier cho field hoặc method trong class, C# mặc định là `private`. Tuy nhiên mình vẫn khuyên các bạn ghi rõ `private` ra cho dễ đọc ngay khi lướt qua file.
 
 ## Đóng gói bằng `private` và mở cổng qua `public`
 
-Nếu để `public int Gold`, bất kỳ script nào trong game cũng có thể viết `player.Gold = -500`. Cách làm an toàn là giữ field `private` và chỉ mở các method `public` có kiểm tra ràng buộc.
+Nếu để `public int Gold`, bất kỳ script nào trong game cũng có thể gõ `player.Gold = -500`. Cách làm an toàn là giữ field `private` bên trong, chỉ mở các method `public` có kiểm tra điều kiện đàng hoàng:
 
 ```csharp
 PlayerWallet wallet = new PlayerWallet();
@@ -60,11 +62,11 @@ class PlayerWallet
 }
 ```
 
-Khi code ngoài cố truy cập `wallet.gold`, trình biên dịch chặn ngay với lỗi CS0122. Đây là hàng rào bảo vệ để mọi thay đổi trạng thái phải đi qua đúng luật của class.
+Khi code ngoài cố đụng trực tiếp vào `wallet.gold`, trình biên dịch chặn ngay bằng lỗi CS0122. Có hàng rào này rồi thì mọi thay đổi trạng thái bắt buộc phải đi qua đúng luật mà class quy định.
 
 ## `protected`: chia sẻ riêng cho class con
 
-`protected` đóng kín với thế giới bên ngoài như `private`, nhưng cho phép class kế thừa (xem trang [kế thừa](/docs/csharp/ke-thua)) đọc và sửa.
+`protected` đóng kín với bên ngoài y như `private`, nhưng mở cửa riêng cho class kế thừa (xem ở trang [kế thừa](/docs/csharp/ke-thua)) đọc và sửa:
 
 ```csharp
 Boss boss = new Boss();
@@ -85,13 +87,13 @@ class Boss : Enemy
 }
 ```
 
-Code bên ngoài gọi `boss.hp = 0` vẫn bị CS0122 chặn, nhưng `Boss` tự điều chỉnh `hp` của nó bình thường.
+Bên ngoài gọi `boss.hp = 0` vẫn bị CS0122 chặn lại, còn bên trong `Boss` vẫn tự chỉnh `hp` của nó bình thường.
 
 ## Trong Unity: `[SerializeField] private` thay vì `public`
 
-Thói quen phổ biến của người mới làm Unity là khai báo `public float moveSpeed = 5f;` chỉ để biến hiện lên Inspector cho dễ chỉnh. Cái giá phải trả là mọi script khác trong project đều tự do gán lại `moveSpeed`, làm mất kiểm soát khi dự án lớn dần.
+Một thói quen cực kỳ phổ biến của anh em mới làm Unity là khai báo `public float moveSpeed = 5f;` chỉ để biến hiện ra trên Inspector cho dễ chỉnh. Cái giá phải trả là mọi script khác trong project đều tự do gán đè `moveSpeed`, rất dễ loạn khi nhiều người cùng làm.
 
-Chuẩn kỹ thuật trong Unity là giữ field `private` và gắn attribute `[SerializeField]`. Inspector vẫn hiển thị và lưu dữ liệu bình thường, còn code bên ngoài không thể sửa trực tiếp. Nếu script khác cần đọc giá trị, mở thêm một [property](/docs/csharp/property) chỉ đọc.
+Cách viết chuẩn trong Unity là giữ field `private` và gắn thêm attribute `[SerializeField]`. Inspector vẫn hiển thị và lưu dữ liệu bình thường, còn code bên ngoài không sửa bừa được. Nếu script khác cần đọc giá trị, mở thêm một [property](/docs/csharp/property) chỉ đọc là đẹp:
 
 ```csharp
 using UnityEngine;
@@ -113,4 +115,4 @@ public class PlayerMovement : MonoBehaviour
 }
 ```
 
-Quy tắc đơn giản khi viết script mới: mặc định mọi field đều `private` (thêm `[SerializeField]` nếu cần chỉnh ở Inspector), và chỉ để `public` những method hoặc property thực sự là giao tiếp chính thức của component đó.
+Mình hay giữ một nguyên tắc đơn giản khi viết script mới: mặc định mọi field đều `private` (thêm `[SerializeField]` nếu cần chỉnh ngoài Inspector), và chỉ để `public` những method hay property thật sự là đầu mối giao tiếp chính thức của component đó nha.

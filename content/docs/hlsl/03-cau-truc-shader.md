@@ -6,9 +6,9 @@ order: 3
 tags: ["shader", "shaderlab", "pass", "hlslprogram", "struct"]
 ---
 
-Một file `.shader` trong Unity gồm hai lớp ngôn ngữ lồng nhau:
-- **Lớp ngoài (ShaderLab)**: khai báo tên shader, danh sách property hiển thị trên Inspector, trạng thái render (`Cull`, `ZWrite`, `Blend`) và các tag để URP biết thời điểm vẽ.
-- **Lớp trong (HLSL)**: đặt bên trong cặp `HLSLPROGRAM ... ENDHLSL`, chứa toàn bộ mã thực thi trên GPU.
+Ở bài trước anh em đã gõ xong shader đầu tiên rồi, giờ tụi mình mổ xẻ xem bên trong một file `.shader` thực chất gồm những gì nhé. Nhìn có vẻ nhiều khối vậy thôi chứ thực ra nó chỉ là hai lớp ngôn ngữ lồng vào nhau:
+- **Lớp ngoài (ShaderLab)**: khai báo tên shader, danh sách property hiện trên Inspector, trạng thái render (`Cull`, `ZWrite`, `Blend`) và các tag để URP biết vẽ lúc nào.
+- **Lớp trong (HLSL)**: nằm gọn trong cặp `HLSLPROGRAM ... ENDHLSL`, chứa toàn bộ mã thực thi trên GPU.
 
 ## Khung tổng thể
 
@@ -47,11 +47,11 @@ Properties
 }
 ```
 
-Cú pháp chuẩn là `_TenBien ("Nhãn Inspector", Kiểu) = giá trị mặc định`. Attribute `[MainColor]` (và `[MainTexture]` cho texture) giúp Unity ánh xạ đúng khi script C# gọi `material.color` hoặc `material.mainTexture`. Chi tiết về toàn bộ kiểu property và đồng bộ `CBUFFER` nằm ở trang [Properties](/docs/hlsl/properties).
+Cú pháp chuẩn là `_TenBien ("Nhãn Inspector", Kiểu) = giá trị mặc định`. Attribute `[MainColor]` (và `[MainTexture]` cho texture) giúp Unity ánh xạ đúng khi script C# gọi `material.color` hay `material.mainTexture`. Chi tiết về toàn bộ kiểu property và cách đồng bộ `CBUFFER` mình gom kỹ ở trang [Properties](/docs/hlsl/properties).
 
 ### Pass và `LightMode` trong URP
 
-Với shader Unlit đơn giản, một `Pass` không ghi `LightMode` vẫn được URP render bình thường (mặc định coi là `SRPDefaultUnlit`). Khi shader cần tham gia hệ thống ánh sáng forward của URP, hãy thêm `Tags { "LightMode"="UniversalForward" }` vào trong `Pass`. Tương tự, các hiệu ứng trong suốt sẽ cần điều chỉnh `RenderType`, `Queue` và lệnh `Blend`, xem ở trang [Trong suốt](/docs/hlsl/trong-suot).
+Với shader Unlit đơn giản, một `Pass` không ghi `LightMode` vẫn được URP render bình thường (mặc định coi là `SRPDefaultUnlit`). Còn khi anh em muốn shader tham gia hệ thống ánh sáng forward của URP, nhớ thêm `Tags { "LightMode"="UniversalForward" }` vào trong `Pass`. Tương tự, các hiệu ứng trong suốt sẽ cần chỉnh lại `RenderType`, `Queue` và lệnh `Blend`, phần này mình sẽ nói rõ ở trang [Trong suốt](/docs/hlsl/trong-suot).
 
 ## Bên trong `HLSLPROGRAM`
 
@@ -114,10 +114,12 @@ half4 frag(Varyings input) : SV_Target
 }
 ```
 
-Hàm `frag` kết thúc bằng `: SV_Target` để chỉ định giá trị trả về ghi thẳng vào color buffer hiện tại. Đoạn code trên hiển thị trực tiếp kênh UV thành màu đỏ (U) và xanh lá (V), rất tiện khi kiểm tra nhanh bộ UV của mesh.
+Hàm `frag` kết thúc bằng `: SV_Target` để báo GPU ghi thẳng giá trị trả về vào color buffer hiện tại. Đoạn code trên biến trực tiếp kênh UV thành màu đỏ (U) và xanh lá (V), rất tiện mỗi khi anh em muốn kiểm tra nhanh bộ UV của mesh.
 
-## Lưu ý trong URP
+## Vài lưu ý thực chiến trong URP
 
-- **HLSL phân biệt hoa thường tuyệt đối**: nếu `#pragma fragment frag` nhưng định nghĩa hàm là `Frag`, trình biên dịch sẽ báo `could not find entry point 'frag'`.
+- **HLSL phân biệt hoa thường tuyệt đối**: nếu `#pragma fragment frag` nhưng lỡ viết tên hàm là `Frag`, trình biên dịch sẽ báo ngay `could not find entry point 'frag'`.
 - **Giữ tương thích SRP Batcher**: mọi biến material non-texture (như `_BaseColor`, float, vector) phải nằm trong khối `CBUFFER_START(UnityPerMaterial) ... CBUFFER_END`, và nếu shader có nhiều Pass thì khối `CBUFFER` giữa các Pass phải khai báo giống hệt nhau.
-- **Không truyền dữ liệu thừa qua `Varyings`**: mỗi trường trong `Varyings` tiêu tốn thanh ghi interpolator giữa vertex và fragment. Nếu chưa dùng `normalOS` hay `color`, đừng đưa vào struct.
+- **Đừng truyền dữ liệu thừa qua `Varyings`**: mỗi trường trong `Varyings` đều tốn thanh ghi interpolator giữa vertex và fragment. Biến nào chưa dùng như `normalOS` hay `color` thì cứ bỏ ra cho nhẹ.
+
+Nắm được bộ khung file `.shader` rồi thì mọi bài sau anh em đọc code sẽ thấy sáng rõ hơn hẳn. Giờ tụi mình sang phần cú pháp nền tảng với [Kiểu dữ liệu trong HLSL](/docs/hlsl/kieu-du-lieu) nhé!

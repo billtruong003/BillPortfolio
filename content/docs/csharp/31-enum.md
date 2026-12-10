@@ -6,13 +6,13 @@ order: 31
 tags: ["enum", "Flags", "switch", "trạng thái", "state"]
 ---
 
-Enum (enumeration) định nghĩa một tập hữu hạn các hằng số có tên rõ ràng. Dùng `PlayerState.Running` thay cho chuỗi `"running"` hay con số `1` giúp trình biên dịch bắt ngay lỗi gõ nhầm, editor gợi ý tự động và không bao giờ phải đoán số `3` nghĩa là gì sau vài tháng quay lại đọc code.
+Anh em có bao giờ mở lại code cũ của chính mình sau vài tháng rồi ngồi đoán xem `state == 3` hồi đó là đang nhảy hay đang chết chưa? **Enum** (enumeration) sinh ra để dẹp gọn chuyện đó. Nó định nghĩa một tập hữu hạn các hằng số có tên rõ ràng như `PlayerState.Running` thay cho chuỗi `"running"` hay con số `1`, vừa được trình biên dịch bắt ngay lỗi gõ sai, vừa có editor gợi ý tự động.
 
 ## Khai báo enum và dùng với `switch`
 
-Enum không so sánh trực tiếp với chuỗi (`state == "Running"` báo CS0019), mà luôn so với các giá trị thuộc chính kiểu enum đó. Khi đặt trong file top-level statements, khai báo `enum` nằm ở cuối file sau phần code chạy để tránh CS8803.
+Enum không so sánh trực tiếp với chuỗi (`state == "Running"` sẽ báo CS0019), mà luôn so với giá trị thuộc chính kiểu enum đó. Khi viết trong file top-level statements, các bạn nhớ đặt khai báo `enum` ở cuối file sau phần code chạy để tránh lỗi CS8803 nha.
 
-Enum kết hợp rất gọn với [switch](/docs/csharp/switch) expression:
+Enum đi chung với [switch](/docs/csharp/switch) expression nhìn cực kỳ gọn:
 
 ```csharp
 PlayerState state = PlayerState.Running;
@@ -39,7 +39,7 @@ enum PlayerState
 
 ## Giá trị số nguyên bên dưới và bẫy serialization
 
-Mặc định, mỗi thành viên enum tương ứng một số `int` tăng dần từ `0` (`Idle = 0`, `Running = 1`, ...). Bạn có thể [ép kiểu](/docs/csharp/ep-kieu) qua lại giữa enum và `int`, hoặc gán số tường minh ngay khi khai báo.
+Mặc định, mỗi thành viên enum ứng với một số `int` tăng dần từ `0` (`Idle = 0`, `Running = 1`, ...). Bạn có thể [ép kiểu](/docs/csharp/ep-kieu) qua lại giữa enum và `int`, hoặc gán số tường minh ngay lúc khai báo:
 
 ```csharp
 Rarity rarity = Rarity.Epic;
@@ -55,11 +55,11 @@ enum Rarity
 }
 ```
 
-**Lưu ý thực chiến khi lưu game và làm Unity Prefab:** Unity lưu field enum vào file scene/prefab dưới dạng số nguyên bên dưới, không lưu tên chữ. Nếu bạn có `Idle = 0, Running = 1, Dead = 2` rồi sau này chèn `Crouching` vào giữa `Idle` và `Running`, mọi Prefab cũ từng chọn `Dead` (số 2) sẽ đột ngột biến thành `Running` hoặc lệch sang giá trị sai. Quy tắc an toàn là luôn thêm phần tử mới vào cuối enum, hoặc gán số nguyên cố định ngay từ đầu.
+**Lưu ý thực chiến khi lưu game và làm Unity Prefab:** Unity lưu field enum vào file scene/prefab dưới dạng số nguyên bên dưới, không lưu tên chữ. Nếu ban đầu bạn có `Idle = 0, Running = 1, Dead = 2`, rồi vài tuần sau tiện tay chèn `Crouching` vào giữa `Idle` và `Running`, thì mọi Prefab cũ từng chọn `Dead` (số 2) sẽ tự nhiên lệch sang giá trị khác. Cách an toàn là luôn thêm phần tử mới vào cuối enum, hoặc gán số nguyên cố định ngay từ đầu.
 
 ## `[Flags]` enum: kết hợp nhiều trạng thái cùng lúc
 
-Một nhân vật không thể vừa `Idle` vừa `Running`, nhưng hoàn toàn có thể vừa bị trúng độc, vừa bị thiêu đốt, vừa bị làm choáng. Thay vì khai báo 5 biến `bool` rời rạc, hãy dùng enum gắn `[Flags]` với các giá trị là lũy thừa của 2 (`1 << 0`, `1 << 1`, `1 << 2`, ...).
+Một nhân vật không thể vừa `Idle` vừa `Running`, nhưng hoàn toàn có thể vừa dính độc, vừa bị cháy, vừa bị choáng cùng lúc. Thay vì khai báo 5 biến `bool` rời rạc, anh em dùng enum gắn `[Flags]` với các giá trị là lũy thừa của 2 (`1 << 0`, `1 << 1`, `1 << 2`, ...):
 
 ```csharp
 StatusEffect status = StatusEffect.Poisoned | StatusEffect.Burned;
@@ -89,8 +89,8 @@ enum StatusEffect
 
 - Ghép nhiều cờ bằng toán tử OR bit (`|`).
 - Gỡ cờ bằng `&= ~Flag`.
-- Kiểm tra cờ bằng `HasFlag(...)` cho dễ đọc, hoặc dùng phép bit `(status & StatusEffect.Stunned) != 0` trong các vòng lặp nóng như `Update()` của Unity để tránh boxing ở một số bản runtime cũ.
+- Kiểm tra cờ bằng `HasFlag(...)` cho dễ đọc, hoặc dùng phép bit `(status & StatusEffect.Stunned) != 0` trong mấy vòng lặp nóng như `Update()` của Unity để tránh boxing ở một số bản runtime cũ.
 
 ## Trong Unity Inspector
 
-Field kiểu enum bình thường (`[SerializeField] private Rarity itemRarity;`) hiển thị trong Inspector thành dropdown chọn một giá trị. Với `[Flags]` enum, Unity tự động hiển thị thành **multi-select dropdown** (có sẵn nút `Nothing` và `Everything`), rất tiện để designer cấu hình nhóm kháng hiệu ứng hay nhóm mục tiêu cho kỹ năng mà không cần viết custom editor.
+Field kiểu enum bình thường (`[SerializeField] private Rarity itemRarity;`) sẽ hiện trên Inspector thành dropdown chọn một giá trị. Còn với `[Flags]` enum, Unity tự động đổi nó thành **multi-select dropdown** (có sẵn nút `Nothing` và `Everything`), cực kỳ tiện để game designer cấu hình nhóm kháng hiệu ứng hay nhóm mục tiêu cho kỹ năng mà không phải viết thêm custom editor nào cả.

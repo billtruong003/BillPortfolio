@@ -6,14 +6,14 @@ order: 4
 tags: ["output", "Console.WriteLine", "comment", "Debug.Log"]
 ---
 
-Trong chương trình console, toàn bộ log và kết quả chạy được xuất qua lớp `Console`. Song song đó, comment giúp chú thích ý định thiết kế hoặc tạm vô hiệu hóa một đoạn lệnh khi debug.
+Khi làm việc trên console, gần như toàn bộ log và kết quả chạy của anh em đều đi qua lớp `Console`. Song song đó, comment là thứ dùng hằng ngày để chú thích ý đồ thiết kế hoặc tạm tắt một đoạn code lúc đang debug.
 
 ## Console.WriteLine và Console.Write
 
-Sự khác biệt duy nhất giữa hai phương thức là ký tự xuống dòng ở cuối:
+Hai phương thức này chỉ khác nhau đúng một điểm là ký tự xuống dòng ở cuối:
 
-- `Console.WriteLine(...)`: in nội dung rồi xuống dòng mới. Gọi không tham số `Console.WriteLine()` sẽ in một dòng trống.
-- `Console.Write(...)`: in nội dung và giữ con trỏ trên cùng dòng hiện tại.
+- `Console.WriteLine(...)`: in nội dung rồi xuống dòng mới. Nếu gọi không tham số `Console.WriteLine()`, nó sẽ in ra một dòng trống.
+- `Console.Write(...)`: in nội dung và giữ con trỏ nằm ngay trên dòng hiện tại.
 
 ```csharp
 Console.WriteLine("Nhiệm vụ: Diệt 10 Slime");
@@ -24,16 +24,16 @@ Console.WriteLine("/100");
 // HP: 80/100
 ```
 
-Truyền biểu thức số không có dấu nháy kép thì C# tính toán trước rồi mới in kết quả. Nếu đặt trong dấu nháy kép, nó chỉ là chuỗi văn bản thuần:
+Nếu anh em truyền biểu thức số không bọc nháy kép, C# sẽ tính toán trước rồi mới in kết quả. Còn đặt trong nháy kép thì nó chỉ là văn bản thuần thôi:
 
 ```csharp
 Console.WriteLine(10 + 5);   // 15
 Console.WriteLine("10 + 5"); // 10 + 5
 ```
 
-Quên dấu nháy kép quanh văn bản (ví dụ `Console.WriteLine(Game Over);`) sẽ gây lỗi biên dịch `CS0103` và `CS1003` vì trình biên dịch hiểu `Game` là một định danh biến.
+Lưu ý nhỏ là quên dấu nháy kép quanh văn bản (như `Console.WriteLine(Game Over);`) sẽ gây lỗi biên dịch `CS0103` và `CS1003` vì compiler tưởng `Game` là tên một biến.
 
-Để ghép biến vào chuỗi, bạn có thể nối bằng `+` hoặc dùng chuỗi nội suy `$"..."` (gọn và ít lỗi hơn, xem chi tiết tại [Chuỗi](/docs/csharp/chuoi)):
+Muốn ghép biến vào chuỗi, các bạn có thể nối bằng `+` hoặc dùng chuỗi nội suy `$"..."` (gọn và ít lỗi hơn hẳn, xem kỹ hơn tại trang [Chuỗi](/docs/csharp/chuoi)):
 
 ```csharp
 int gold = 250;
@@ -43,11 +43,11 @@ Console.WriteLine($"Bạn có {gold} vàng");
 
 ## Comment trong C#
 
-Trình biên dịch bỏ qua hoàn toàn comment khi sinh mã thực thi. C# hỗ trợ 3 dạng comment:
+Trình biên dịch sẽ bỏ qua hoàn toàn comment khi build. C# hỗ trợ 3 dạng comment chính:
 
 ### 1. Comment một dòng (`//`)
 
-Áp dụng từ dấu `//` tới hết dòng. Dùng để ghi chú ngắn hoặc tắt tạm một dòng lệnh khi thử nghiệm (phím tắt nhanh trong VS Code: `Ctrl+/` hoặc `Cmd+/`).
+Có hiệu lực từ dấu `//` cho tới hết dòng. Rất tiện để ghi chú ngắn hoặc tắt tạm một dòng lệnh khi test (trong VS Code bấm nhanh `Ctrl+/` hoặc `Cmd+/` nha).
 
 ```csharp
 int maxHp = 100;
@@ -57,7 +57,7 @@ int hp = maxHp;
 
 ### 2. Comment nhiều dòng (`/* ... */`)
 
-Dùng cho ghi chú dài hoặc tạm khóa một khối lệnh.
+Hợp với các ghi chú dài hoặc lúc muốn khóa tạm cả một khối lệnh.
 
 ```csharp
 /*
@@ -69,18 +69,18 @@ int damage = 12;
 
 ### 3. XML documentation comment (`///`)
 
-Đặt ngay trên khai báo lớp hoặc phương thức. Visual Studio, Rider và VS Code đọc phần này để hiển thị tooltip hướng dẫn khi bạn rê chuột lên tên hàm ở nơi khác.
+Đặt ngay trên khai báo lớp hoặc phương thức. Visual Studio, Rider và VS Code sẽ đọc phần này để hiện tooltip hướng dẫn mỗi khi anh em rê chuột lên tên hàm ở nơi khác.
 
 ```csharp
 /// <summary>Tính lượng sát thương thực nhận sau khi trừ giáp.</summary>
 int CalcFinalDamage(int rawDamage, int armor) => Math.Max(rawDamage - armor, 0);
 ```
 
-Nguyên tắc viết comment sạch: chỉ giải thích **tại sao** logic tồn tại (ràng buộc game design, workaround bug engine), không mô tả lại những gì code đã tự thể hiện.
+Một thói quen tốt khi viết comment: chỉ cần giải thích **tại sao** logic đó tồn tại (ràng buộc game design, workaround bug của engine), đừng mô tả lại những gì bản thân dòng code đã tự nói rõ rồi.
 
 ## Tương đương trong Unity
 
-Unity không hiển thị output của `Console.WriteLine` lên Console Window một cách hữu ích như API riêng của engine. Khi chuyển sang Unity, bạn sẽ dùng lớp `UnityEngine.Debug`:
+Unity không hiển thị output của `Console.WriteLine` lên Console Window tiện như API riêng của engine. Lúc chuyển sang làm dự án Unity, anh em sẽ dùng lớp `UnityEngine.Debug`:
 
 | Mục đích | .NET Console | Unity Engine |
 | --- | --- | --- |
@@ -88,4 +88,4 @@ Unity không hiển thị output của `Console.WriteLine` lên Console Window m
 | Cảnh báo vàng | `Console.Error.WriteLine(msg)` | `Debug.LogWarning(msg)` |
 | Báo lỗi đỏ (có stack trace) | `Console.Error.WriteLine(msg)` | `Debug.LogError(msg)` |
 
-Lưu ý hiệu năng: `Debug.Log` trong Unity tạo chuỗi và ghi stack trace tốn CPU/GC đáng kể. Tránh gọi `Debug.Log` bên trong `Update()` và nên bọc bằng cờ điều kiện (`#if UNITY_EDITOR` hoặc `[Conditional("UNITY_EDITOR")]`) trước khi build bản release.
+Lưu ý về hiệu năng nhé: `Debug.Log` trong Unity vừa tạo chuỗi vừa ghi stack trace nên tốn CPU và GC không ít đâu. Anh em tránh đặt `Debug.Log` trong `Update()`, và trước khi build bản release nên bọc lại bằng cờ điều kiện (`#if UNITY_EDITOR` hoặc `[Conditional("UNITY_EDITOR")]`) cho sạch.

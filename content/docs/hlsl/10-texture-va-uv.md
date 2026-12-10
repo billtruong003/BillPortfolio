@@ -6,13 +6,13 @@ order: 10
 tags: ["shader", "texture", "uv", "tiling", "hlsl"]
 ---
 
-Texture là mảng pixel lưu trên GPU, còn UV là bộ tọa độ 2D gắn trên từng đỉnh mesh để ánh xạ vị trí trên bề mặt 3D vào đúng điểm ảnh trên texture.
+Tô màu phẳng mãi thì cũng tới lúc tụi mình dán ảnh lên bề mặt mesh rồi. Để làm việc đó trong shader, anh em cần nắm hai thứ luôn đi kèm nhau: **Texture** (mảng pixel lưu trên GPU) và **UV** (bộ tọa độ 2D gắn trên từng đỉnh mesh để chỉ cho GPU biết lấy đúng điểm ảnh nào dán lên bề mặt 3D).
 
 ## Hệ tọa độ UV và cách kiểm tra nhanh
 
-Mỗi đỉnh mesh mang theo cặp số `(u, v)` nằm trong kênh `TEXCOORD0`, thường thuộc miền `[0, 1]`. Trong Unity, gốc `(0, 0)` nằm ở góc dưới trái của texture và `(1, 1)` nằm ở góc trên phải. Giữa các đỉnh của một tam giác, rasterizer tự nội suy UV trước khi truyền vào fragment shader.
+Mỗi đỉnh mesh mang theo cặp số `(u, v)` nằm trong kênh `TEXCOORD0`, thường thuộc miền `[0, 1]`. Trong Unity, gốc `(0, 0)` nằm ở góc dưới trái của texture và `(1, 1)` ở góc trên phải. Giữa các đỉnh của một tam giác, rasterizer tự nội suy UV trước khi đưa vào fragment shader.
 
-Khi cần xác nhận UV của mesh có bị lật, kéo giãn hay đánh số sai không, cách nhanh nhất là xuất thẳng `uv` ra kênh đỏ và xanh lá:
+Mỗi khi nghi ngờ UV của mesh bị lật, kéo giãn hay đánh số sai, mẹo nhanh nhất mình hay làm là xuất thẳng `uv` ra kênh đỏ và xanh lá:
 
 ```hlsl
 half4 frag(Varyings input) : SV_Target
@@ -38,7 +38,7 @@ half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
 
 Quy ước đặt tên `sampler` + tên texture (`sampler_MainTex`) để Unity tự động ánh xạ **Filter Mode** và **Wrap Mode** từ Import Settings của texture đó.
 
-Nếu bạn cần đọc texture trong **vertex shader** (ví dụ lấy heightmap để đẩy đỉnh), GPU chưa có đạo hàm pixel để chọn mipmap nên không dùng được `SAMPLE_TEXTURE2D`. Thay vào đó, gọi `SAMPLE_TEXTURE2D_LOD` và truyền rõ mip level:
+Nếu anh em cần đọc texture ngay trong **vertex shader** (ví dụ lấy heightmap để đẩy đỉnh), GPU lúc này chưa có đạo hàm pixel để chọn mipmap nên không gọi được `SAMPLE_TEXTURE2D`. Thay vào đó, mình dùng `SAMPLE_TEXTURE2D_LOD` và truyền rõ mip level:
 
 ```hlsl
 half height = SAMPLE_TEXTURE2D_LOD(_HeightMap, sampler_HeightMap, input.uv, 0).r;
@@ -64,7 +64,7 @@ output.uv = TRANSFORM_TEX(input.uv, _MainTex); // tương đương input.uv * _M
 
 ## Cuộn UV (UV Scrolling) trong thực tế
 
-Thay vì dịch chuyển Transform của mesh để tạo phông nền chuyển động (mây trôi, nền vũ trụ, băng chuyền), chỉ cần cộng thêm offset theo `_Time.y` vào UV trong vertex shader:
+Thay vì dịch chuyển Transform của mesh để làm phông nền chuyển động (mây trôi, nền vũ trụ, băng chuyền), anh em chỉ cần cộng thêm offset theo `_Time.y` vào UV trong vertex shader là mượt ngay:
 
 ```hlsl
 Shader "Docs/ScrollingSpace"
@@ -128,14 +128,14 @@ Shader "Docs/ScrollingSpace"
 }
 ```
 
-Lưu ý hai chi tiết thực tế khi setup asset:
+Hai chi tiết nhỏ nhưng rất hay vướng lúc setup asset:
 
-- **Chiều cuộn bị ngược dấu:** cộng giá trị dương vào `uv.y` nghĩa là đẩy cửa sổ lấy mẫu lên trên, nên hình ảnh trên màn hình sẽ trôi **xuống dưới**.
-- **Wrap Mode phải là `Repeat`:** nếu để `Clamp`, ngay khi UV vượt ra khỏi khoảng `[0, 1]`, GPU sẽ kẹp vào hàng pixel ngoài cùng và kéo thành các vệt sọc dài. Mở Import Settings của texture, chuyển Wrap Mode sang `Repeat` rồi nhấn Apply.
+- **Chiều cuộn bị ngược dấu:** cộng giá trị dương vào `uv.y` nghĩa là đẩy cửa sổ lấy mẫu lên trên, nên hình ảnh nhìn trên màn hình lại trôi **xuống dưới**.
+- **Wrap Mode phải là `Repeat`:** nếu để `Clamp`, ngay khi UV vượt khỏi `[0, 1]`, GPU sẽ kẹp vào hàng pixel ngoài cùng và kéo thành mấy vệt sọc dài rất xấu. Anh em mở Import Settings của texture, chuyển Wrap Mode sang `Repeat` rồi nhấn Apply là xong.
 
 ## Mở rộng: Parallax hai lớp trong một Pass
 
-Để tạo cảm giác chiều sâu mà không tốn thêm draw call, bạn chỉ cần thêm một texture sao gần (`_StarTex`) kèm bộ UV thứ hai (`TEXCOORD1`) cuộn nhanh hơn lớp nền, rồi cộng thẳng ở `frag`:
+Muốn tạo cảm giác chiều sâu mà không tốn thêm draw call, anh em chỉ cần thêm một texture sao gần (`_StarTex`) kèm bộ UV thứ hai (`TEXCOORD1`) cuộn nhanh hơn lớp nền, rồi cộng thẳng ở `frag`:
 
 ```hlsl
 // Trong Varyings
@@ -150,4 +150,4 @@ half4 nearLayer = SAMPLE_TEXTURE2D(_StarTex, sampler_StarTex, input.uvNear);
 return half4(farLayer.rgb * _BaseColor.rgb + nearLayer.rgb, 1);
 ```
 
-Cách gộp hai lớp vào cùng một shader giúp tránh overdraw so với việc xếp hai Quad trong suốt chồng lên nhau.
+Gộp hai lớp vào cùng một shader kiểu này giúp tránh overdraw ngon lành so với việc xếp hai Quad trong suốt chồng lên nhau. Tiếp theo tụi mình cùng chơi với pha màu và gradient ở bài [Màu và gradient](/docs/hlsl/mau-va-gradient) nhé!

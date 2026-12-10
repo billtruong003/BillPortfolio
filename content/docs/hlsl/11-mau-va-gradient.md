@@ -6,7 +6,7 @@ order: 11
 tags: ["shader", "gradient", "lerp", "tint", "màu"]
 ---
 
-Trong fragment shader, màu sắc là một vector 3 hoặc 4 số thực (`half3` / `half4`). Với dự án Unity URP tiêu chuẩn (Color Space = Linear), các kênh RGB nằm trong miền `[0, 1]` cho màu thường và có thể lớn hơn `1.0` cho vùng HDR phát sáng (Bloom).
+Trong fragment shader, màu sắc thực chất chỉ là một vector ba hoặc bốn số thực (`half3` / `half4`). Với dự án Unity URP tiêu chuẩn (Color Space = Linear), các kênh RGB nằm trong dải `[0, 1]` cho màu bình thường và có thể lớn hơn `1.0` nếu anh em muốn tạo vùng HDR phát sáng cho Bloom.
 
 ## Các phép toán màu cơ bản
 
@@ -17,18 +17,18 @@ Trong fragment shader, màu sắc là một vector 3 hoặc 4 số thực (`half
 | Nội suy (Lerp) | `lerp(a, b, t)` | Chuyển mượt từ màu `a` sang màu `b` theo trọng số `t` | Luôn đảm bảo `t` nằm trong `[0, 1]` (dùng `saturate` nếu cần) |
 | Bẻ cong (Power) | `pow(saturate(t), p)` | Dồn dải chuyển màu về một phía | `p > 1` dồn về đầu `0`, `0 < p < 1` kéo rộng đầu `1` |
 
-Muốn trộn đều hai màu đỏ và xanh lam thành tím mà không bị cháy sáng, dùng `lerp(red, blue, 0.5)` thay vì cộng thẳng `red + blue`.
+Muốn pha đều đỏ với xanh lam thành tím mà không bị cháy sáng, anh em dùng `lerp(red, blue, 0.5)` thay vì cộng thẳng `red + blue` nhé.
 
 ## Gradient theo UV và cách điều khiển đường cong
 
-`lerp(a, b, t)` khi ghép với `input.uv.y` tạo ngay gradient dọc từ đáy lên đỉnh mesh (đổi sang `uv.x` cho gradient ngang):
+Ghép `lerp(a, b, t)` với `input.uv.y` là có ngay gradient dọc từ đáy lên đỉnh mesh (đổi sang `uv.x` là thành gradient ngang):
 
 ```hlsl
 half t = pow(saturate(input.uv.y), _GradientPower);
 half3 col = lerp(_BottomColor.rgb, _TopColor.rgb, t);
 ```
 
-Nếu dùng `pow(t, _GradientPower)`, nhớ bọc `saturate(input.uv.y)` trước khi đưa vào `pow`. Khi UV có giá trị âm (do nội suy gần mép mesh hoặc lỗi UV authoring), `pow` với cơ số âm có thể sinh ra `NaN` và để lại đốm đen trên màn hình.
+Có một mẹo an toàn rất đáng nhớ: trước khi đưa vào `pow(t, _GradientPower)`, nhớ bọc `saturate(input.uv.y)` lại. Nếu UV lỡ mang giá trị âm (do nội suy gần mép mesh hoặc lỗi UV authoring), `pow` với cơ số âm có thể sinh ra `NaN` và để lại mấy đốm đen lì lợm trên màn hình.
 
 ## Shader hoàn chỉnh: Phông nền hoàng hôn có lớp mây tint
 
@@ -104,11 +104,11 @@ Shader "Docs/SunsetSky"
 }
 ```
 
-Điểm quan trọng trong shader trên là tách `output.uv` và `output.uvClouds`. Nếu dùng chung UV đã qua `TRANSFORM_TEX`, mỗi lần tăng Tiling cho texture mây sẽ làm gradient bầu trời bị lặp sọc theo. Ngoài ra, giá trị mặc định `"black"` trên `_MainTex` giúp shader vẫn hiển thị sạch gradient nền ngay cả khi chưa gán texture mây.
+Điểm tinh tế trong shader trên là mình tách riêng `output.uv` và `output.uvClouds`. Nếu dùng chung UV đã qua `TRANSFORM_TEX`, mỗi lần tăng Tiling cho texture mây là gradient bầu trời cũng bị lặp sọc theo luôn. Ngoài ra, đặt giá trị mặc định `"black"` trên `_MainTex` giúp shader vẫn hiển thị sạch gradient nền ngay cả khi anh em chưa kéo texture mây vào.
 
 ## Tint để tái sử dụng asset
 
-Kỹ thuật tint dùng một texture xám trắng (grayscale mask hoặc albedo trung tính) rồi nhân với màu đại diện trong shader. Nhờ đó một bộ texture áo giáp hoặc VFX duy nhất có thể tái sử dụng cho nhiều phe, cấp độ hiếm, hay thuộc tính nguyên tố mà không nhân bản bộ nhớ texture.
+Kỹ thuật tint dùng một texture xám trắng (grayscale mask hoặc albedo trung tính) rồi nhân với màu đại diện ngay trong shader. Nhờ vậy, chỉ cần một bộ texture áo giáp hay VFX duy nhất là anh em tái sử dụng được cho đủ loại phe phái, cấp độ hiếm hay hệ nguyên tố mà không phải nhân bản tốn bộ nhớ texture.
 
 ```hlsl
 half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
@@ -122,7 +122,7 @@ tex.rgb *= _TeamColor.rgb;
 
 ## Bài tập
 
-Viết đoạn code trong `frag` tạo gradient ba màu cho thanh năng lượng theo trục ngang `uv.x`: từ `0` đến `0.5` chuyển từ đỏ sang vàng, từ `0.5` đến `1.0` chuyển từ vàng sang xanh lá. Dùng hai lần `lerp` kết hợp `saturate`, không dùng `if`.
+Thử viết nhanh đoạn code trong `frag` tạo gradient ba màu cho thanh năng lượng theo trục ngang `uv.x`: từ `0` đến `0.5` chuyển từ đỏ sang vàng, từ `0.5` đến `1.0` chuyển từ vàng sang xanh lá. Dùng hai lần `lerp` kết hợp `saturate`, không dùng `if` nhé.
 
 <details>
 <summary>Xem đáp án</summary>
@@ -143,3 +143,5 @@ return half4(col, 1);
 Trên nửa trái (`uv.x <= 0.5`), `tSecond` bị kẹp về `0` nên lượt `lerp` thứ hai giữ nguyên kết quả của lượt đầu. Sang nửa phải (`uv.x > 0.5`), `tFirst` đã bão hòa ở `1` (màu vàng) và lượt thứ hai pha tiếp từ vàng sang xanh lá.
 
 </details>
+
+Làm chủ màu sắc với texture xong rồi, tụi mình sang nhóm hiệu ứng động với bài [Thời gian và chuyển động](/docs/hlsl/thoi-gian-va-chuyen-dong) nhé!

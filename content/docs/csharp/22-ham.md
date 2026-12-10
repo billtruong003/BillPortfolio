@@ -6,12 +6,12 @@ order: 22
 tags: ["hàm", "method", "return", "void"]
 ---
 
-Hàm (method) đóng gói một khối logic đặt theo tên để tái sử dụng và giữ luồng code chính dễ đọc. Trong C#, tên hàm viết theo quy ước `PascalCase` và thường bắt đầu bằng động từ (`CalculateDamage`, `ApplyHeal`, `IsLowHp`).
+Đến phần Hàm rồi nhé các bạn. Khi logic trong file bắt đầu dài ra, gom từng nhóm công việc vào hàm (method) riêng là cách nhanh nhất để tái sử dụng code và giữ luồng chính dễ đọc. Trong C#, tên hàm viết theo chuẩn `PascalCase` và thường bắt đầu bằng động từ cho rõ hành động (`CalculateDamage`, `ApplyHeal`, `IsLowHp`).
 
 ## Hàm `void` và hàm trả về giá trị
 
-- Dùng `void` khi hàm chỉ thực hiện hành động (in log, phát âm thanh, cập nhật biến trạng thái) và không trả kết quả.
-- Khai báo kiểu cụ thể (`int`, `bool`, `string`...) khi hàm tính toán và trả kết quả về qua `return`.
+- Dùng `void` khi hàm chỉ làm một việc (in log, phát âm thanh, cập nhật biến trạng thái) rồi xong, không cần trả kết quả gì ra ngoài.
+- Khai báo kiểu cụ thể (`int`, `bool`, `string`...) khi hàm tính toán và gửi kết quả về qua `return`.
 
 ```csharp
 ShowLevelUp();
@@ -31,11 +31,11 @@ int GetDailyBonus(int streakDays)
 }
 ```
 
-Chi tiết về cách truyền dữ liệu, giá trị mặc định, `ref` và `out` nằm ở trang [tham số](/docs/csharp/tham-so).
+Chi tiết về truyền dữ liệu, giá trị mặc định, `ref` và `out` anh em xem tiếp ở trang [tham số](/docs/csharp/tham-so) nha.
 
 ## Thoát sớm với `return`
 
-`return` chấm dứt hàm ngay lập tức và trả quyền điều khiển về nơi gọi. Với hàm `void`, bạn viết `return;` (không kèm giá trị) để làm guard clause chặn các trạng thái không hợp lệ ở đầu hàm:
+`return` dừng hàm ngay lập tức và trả quyền điều khiển về chỗ gọi. Với hàm `void`, bạn có thể viết `return;` (không kèm giá trị) ở đầu hàm làm guard clause để chặn mấy trạng thái không hợp lệ ngay từ cửa, tránh lồng quá nhiều tầng `if`/`else`:
 
 ```csharp
 ApplyHeal(currentHp: 0, amount: 30);  // không hồi máu cho mục tiêu đã gục
@@ -55,7 +55,7 @@ void ApplyHeal(int currentHp, int amount)
 
 ## Expression-bodied method (`=>`)
 
-Với những hàm ngắn chỉ gồm đúng một biểu thức trả về hoặc một lệnh đơn, C# cho phép viết gọn bằng `=>` thay vì mở `{ return ...; }`:
+Mấy hàm ngắn ngủn chỉ có đúng một biểu thức trả về hoặc một lệnh đơn, C# cho viết gọn bằng `=>` thay vì phải mở ngoặc `{ return ...; }`:
 
 ```csharp
 Console.WriteLine(IsLowHp(15));        // True
@@ -67,7 +67,7 @@ int GetCritDamage(int baseDamage) => baseDamage * 2;
 
 ## Mọi nhánh đều phải trả về giá trị (CS0161)
 
-Nếu hàm khai báo kiểu trả về khác `void`, trình biên dịch bắt buộc mọi đường đi có thể xảy ra trong hàm đều phải kết thúc bằng `return` (hoặc `throw`). Thiếu nhánh cuối sẽ báo lỗi CS0161 (`not all code paths return a value`):
+Nếu hàm khai báo kiểu trả về khác `void`, trình biên dịch bắt buộc mọi đường đi có thể xảy ra bên trong đều phải kết thúc bằng `return` (hoặc `throw`). Bỏ sót nhánh cuối là dính ngay lỗi CS0161 (`not all code paths return a value`):
 
 ```csharp
 Console.WriteLine(GetRank(620)); // Bạc
@@ -81,9 +81,9 @@ string GetRank(int score)
 }
 ```
 
-## Local function ở top-level vs Method trong class Unity
+## Local function ở top-level so với Method trong class Unity
 
-Các ví dụ độc lập trong tài liệu này viết theo dạng top-level statements của .NET 8 (nằm thẳng trong `Program.cs` mà không khai báo `class`). Khi đó, mọi hàm bạn viết thực chất là **local function** bên trong hàm `Main` ẩn của chương trình.
+Các ví dụ độc lập trong bộ tài liệu này viết theo kiểu top-level statements của .NET 8 (đặt thẳng trong `Program.cs`, không cần khai báo `class`). Lúc đó, mọi hàm bạn viết thực chất là **local function** nằm trong hàm `Main` ẩn của chương trình.
 
 | Đặc điểm | Local function (top-level `Program.cs`) | Method trong `class` / `MonoBehaviour` (Unity) |
 | --- | --- | --- |
@@ -92,4 +92,4 @@ Các ví dụ độc lập trong tài liệu này viết theo dạng top-level s
 | Thứ tự gọi trong file | Gọi trước hoặc sau dòng khai báo đều được | Gọi lẫn nhau tự do trong class |
 | Gắn sự kiện Unity (`Update`, `OnClick`) | Không áp dụng | `public void` gắn được trực tiếp trên Unity Inspector |
 
-Cú pháp thân hàm, tham số và `return` giữa hai nơi giống nhau hoàn toàn. Khi chuyển sang làm việc với `class` ở trang [class và object](/docs/csharp/class-va-object), bạn chỉ đặt hàm vào bên trong thân class và thêm access modifier phù hợp.
+Cú pháp thân hàm, tham số và `return` giữa hai chỗ giống hệt nhau. Sang trang [class và object](/docs/csharp/class-va-object), anh em chỉ cần đặt hàm vào trong thân class rồi thêm access modifier phù hợp là dùng y chang trong Unity.

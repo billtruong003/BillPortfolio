@@ -6,7 +6,7 @@ order: 13
 tags: ["if", "else", "guard clause", "toán tử ba ngôi"]
 ---
 
-`if` rẽ nhánh thực thi dựa trên một biểu thức [bool](/docs/csharp/bool). Trong gameplay code, cách viết `if` quyết định trực tiếp việc hàm dài có dễ đọc và bảo trì hay không.
+Từ bài này, anh em bắt đầu điều khiển luồng chạy của chương trình, mở đầu bằng `if` dựa trên biểu thức [bool](/docs/csharp/bool). Trong code gameplay thực tế, cách viết `if` gọn hay rối sẽ quyết định trực tiếp việc một hàm dài có dễ đọc và dễ bảo trì về sau hay không.
 
 ## Cú pháp cơ bản
 
@@ -24,11 +24,11 @@ else
 }
 ```
 
-C# cho phép bỏ `{ }` nếu nhánh chỉ có một câu lệnh, nhưng trong dự án thực tế nên giữ ngoặc nhọn. Thêm dòng thứ hai sau này mà quên bọc `{ }` sẽ làm dòng mới chạy vô điều kiện. Tương tự, đừng gõ nhầm dấu `;` ngay sau ngoặc tròn `if (hp <= 0);` vì nó kết thúc câu `if` bằng một lệnh rỗng (cảnh báo CS0642) khiến khối `{ }` bên dưới luôn chạy.
+C# cho phép bỏ ngoặc nhọn `{ }` nếu nhánh chỉ có đúng một câu lệnh, nhưng đi làm thực tế các bạn vẫn nên giữ `{ }` nhé. Sau này có ai thêm dòng thứ hai mà quên bọc ngoặc là dòng mới sẽ chạy vô điều kiện ngay. Một lỗi nữa cũng hay dính là gõ thừa dấu `;` sát sau ngoặc tròn `if (hp <= 0);` khiến câu `if` kết thúc bằng một lệnh rỗng (cảnh báo CS0642), làm khối `{ }` bên dưới lúc nào cũng chạy.
 
 ## Thứ tự ngưỡng trong `else if`
 
-Chuỗi `if / else if / else` kiểm tra từ trên xuống và dừng ngay tại nhánh đúng đầu tiên. Với các khoảng giá trị lồng nhau, điều kiện hẹp nhất (hoặc ưu tiên cao nhất) phải đặt trước:
+Chuỗi `if / else if / else` kiểm tra lần lượt từ trên xuống và dừng ngay ở nhánh đúng đầu tiên. Vì vậy với các khoảng giá trị lồng nhau, anh em phải đặt điều kiện hẹp nhất (hoặc ưu tiên cao nhất) lên trên trước:
 
 ```csharp
 int hp = 0;
@@ -48,13 +48,13 @@ else
 }
 ```
 
-Nếu đảo `hp < maxHp * 0.2` lên trên `hp <= 0`, nhân vật hết máu (`0`) sẽ rơi vào nhánh "Nguy kịch" và nhánh "Đã gục" không bao giờ được chạm tới.
+Thử nghĩ xem, nếu đảo `hp < maxHp * 0.2` lên trước `hp <= 0`, nhân vật hết sạch máu (`0`) sẽ lọt vào nhánh "Nguy kịch" và nhánh "Đã gục" không bao giờ được chạy tới luôn.
 
-Cùng nguyên tắc cho hệ thống xếp hạng điểm: xét ngưỡng cao nhất trước (`>= 10000`), rồi hạ dần (`>= 8000`, `>= 5000`), cuối cùng mới tới `else`.
+Hệ thống xếp hạng điểm cũng theo đúng nguyên tắc đó: xét ngưỡng cao nhất trước (`>= 10000`), rồi hạ dần (`>= 8000`, `>= 5000`), cuối cùng mới tới `else`.
 
 ## Guard clause: tránh `if` lồng nhau quá sâu
 
-Trong hàm `Update()` hoặc hàm xử lý combat của Unity, viết `if` lồng 3-4 tầng tạo ra hình mũi tên rất khó theo dõi:
+Trong hàm `Update()` hay các hàm xử lý combat của Unity, viết `if` lồng 3-4 tầng tạo ra hình mũi tên đọc rất mệt:
 
 ```csharp
 // Khó đọc khi nhiều điều kiện
@@ -73,7 +73,7 @@ void AttackNested(bool isAlive, bool isStunned, int stamina)
 }
 ```
 
-Chuyển sang **guard clause** (chặn điều kiện không hợp lệ và `return` sớm ngay đầu hàm). Logic chính nằm thẳng một cấp ở cuối:
+Cách viết sạch hơn nhiều là dùng **guard clause** (chặn các điều kiện không hợp lệ rồi `return` sớm ngay đầu hàm). Phần logic chính lúc này nằm thẳng một cấp ở cuối, nhìn vào hiểu ngay:
 
 ```csharp
 Attack(isAlive: true, isStunned: false, stamina: 25); // Tung đòn đánh!
@@ -88,11 +88,11 @@ void Attack(bool isAlive, bool isStunned, int stamina)
 }
 ```
 
-Guard clause giúp thêm hoặc bớt điều kiện chặn mới mà không phải đẩy thụt lề cả hàm.
+Dùng guard clause còn sướng ở chỗ sau này thêm hay bớt điều kiện chặn mới cũng không phải đẩy thụt lề cả hàm.
 
 ## Toán tử ba ngôi (`? :`)
 
-Khi chỉ cần chọn giữa hai giá trị ngắn thay vì chạy cả khối lệnh:
+Khi chỉ cần chọn nhanh giữa hai giá trị ngắn thay vì chạy cả khối lệnh:
 
 ```csharp
 int hp = 35;
@@ -104,11 +104,11 @@ int damage = isCrit ? 24 : 12;
 Console.WriteLine(damage); // 24
 ```
 
-Chỉ dùng `? :` cho biểu thức đơn giản trên một dòng. Nếu có từ 3 nhánh trở lên hoặc cần lồng `? :` bên trong `? :`, chuyển sang `else if` hoặc [switch expression](/docs/csharp/switch).
+Anh em chỉ nên dùng `? :` cho biểu thức đơn giản gói gọn trên một dòng nha. Hễ có từ 3 nhánh trở lên hoặc phải lồng `? :` bên trong `? :`, cứ chuyển sang `else if` hoặc [switch expression](/docs/csharp/switch) cho dễ đọc.
 
 ## Bài tập
 
-Viết đoạn code xếp độ hiếm vật phẩm theo `roll` (1 đến 100): từ 96 trở lên là `"Huyền thoại"`, từ 80 là `"Hiếm"`, từ 50 là `"Thường"`, còn lại là `"Rác"`. Thử với `roll = 83`.
+Thử viết đoạn code xếp độ hiếm vật phẩm theo `roll` (1 đến 100): từ 96 trở lên là `"Huyền thoại"`, từ 80 là `"Hiếm"`, từ 50 là `"Thường"`, còn lại là `"Rác"`. Anh em chạy thử với `roll = 83` nhé.
 
 <details>
 <summary>Xem đáp án</summary>

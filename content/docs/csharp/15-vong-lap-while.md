@@ -6,7 +6,7 @@ order: 15
 tags: ["vòng lặp", "while", "do while", "vòng lặp vô hạn"]
 ---
 
-`while` chạy lặp lại một khối lệnh chừng nào điều kiện còn đúng. Dùng nó khi chưa biết trước số lượt lặp: đánh tới khi quái gục, random vị trí spawn tới khi tìm được ô trống, hoặc đọc input cho tới khi hợp lệ. Nếu biết trước số lần lặp, dùng [vòng lặp for](/docs/csharp/vong-lap-for).
+Khi anh em cần lặp lại một khối lệnh nhưng chưa biết trước chính xác sẽ lặp bao nhiêu lượt (đánh tới khi quái gục, random vị trí spawn tới khi gặp ô trống, hay hỏi nhập liệu tới lúc đúng), `while` là lựa chọn phù hợp nhất. Còn nếu biết rõ số lần lặp từ đầu rồi thì dùng [vòng lặp for](/docs/csharp/vong-lap-for) sẽ gọn hơn nhé.
 
 ## while
 
@@ -26,11 +26,11 @@ Console.WriteLine("Quái đã gục");
 // Quái đã gục
 ```
 
-Điều kiện `enemyHp > 0` được kiểm tra **trước** mỗi lượt. Nếu ngay từ đầu `enemyHp == 0`, thân vòng lặp không chạy lần nào. (`Math.Max` dùng để kẹp máu không âm, xem trang [Math](/docs/csharp/math).)
+Điều kiện `enemyHp > 0` được kiểm tra **trước** mỗi lượt. Nên nếu ngay từ đầu `enemyHp == 0`, thân vòng lặp sẽ không chạy lần nào. (`Math.Max` dùng để kẹp máu không bị âm, xem lại trang [Math](/docs/csharp/math) nha.)
 
 ## do while
 
-`do while` kiểm tra điều kiện ở **cuối** vòng nên thân vòng lặp luôn chạy ít nhất một lần. Hợp với các tác vụ phải chạy thử trước mới có kết quả để xét:
+Khác với `while`, `do while` kiểm tra điều kiện ở **cuối** vòng nên thân vòng lặp chắc chắn chạy ít nhất một lần. Nó hợp với những việc phải làm thử một lần trước rồi mới có kết quả để xét:
 
 ```csharp
 int roll;
@@ -46,7 +46,7 @@ do
 Console.WriteLine($"Ra 6 sau {tries} lần");
 ```
 
-Dấu `;` ở cuối `while (roll != 6);` là bắt buộc (thiếu sẽ báo lỗi CS1002).
+Anh em nhớ dấu `;` ở cuối `while (roll != 6);` là bắt buộc nhé (thiếu là báo lỗi CS1002).
 
 | Tiêu chí | `while` | `do while` |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ Dấu `;` ở cuối `while (roll != 6);` là bắt buộc (thiếu sẽ báo l�
 
 ## Vòng lặp vô hạn và treo Unity Editor
 
-Nếu biến trong điều kiện không bao giờ tiến tới trạng thái `false`, vòng lặp chạy mãi:
+Nếu biến nằm trong điều kiện không bao giờ tiến về `false`, vòng lặp sẽ chạy mãi không dừng:
 
 ```csharp
 int enemyHp = 30;
@@ -67,11 +67,11 @@ while (enemyHp > 0)
 }
 ```
 
-> **Lỗi hay gặp:** vòng lặp vô hạn không báo lỗi biên dịch. Ở app console bạn còn bấm `Ctrl+C` để ngắt, nhưng trong Unity mọi code `MonoBehaviour` chạy trên main thread. Một vòng `while` kẹt vô hạn sẽ làm treo cứng toàn bộ Unity Editor, mất sạch thay đổi chưa lưu trong Scene và buộc phải tắt bằng Task Manager.
+> **Lỗi hay gặp:** vòng lặp vô hạn không báo lỗi biên dịch. Ở app console anh em còn bấm `Ctrl+C` để ngắt được, chứ trong Unity toàn bộ code `MonoBehaviour` chạy trên main thread. Một vòng `while` kẹt vô hạn sẽ làm treo cứng cả Unity Editor, bay sạch thay đổi chưa lưu trong Scene và chỉ còn nước tắt bằng Task Manager.
 
 ### Mẹo thực chiến: đặt ngưỡng `maxAttempts`
 
-Khi viết `while` cho procedural generation hoặc tìm điểm spawn không bị va chạm trong Unity, đôi khi bản đồ kín chỗ nên điều kiện không bao giờ thoả. Luôn kẹp thêm biến đếm giới hạn số lần thử:
+Lúc viết `while` cho procedural generation hoặc tìm điểm spawn không bị va chạm trong Unity, sẽ có lúc bản đồ kín chỗ khiến điều kiện không bao giờ thoả. Các bạn cứ luôn kẹp thêm một biến đếm giới hạn số lần thử để tự bảo vệ mình nhé:
 
 ```csharp
 const int MaxAttempts = 20;
@@ -94,7 +94,7 @@ Console.WriteLine(spawnX >= 0 ? $"Spawn tại x = {spawnX}" : "Không tìm đư�
 
 ## Vòng lặp thoát giữa bằng `while (true)`
 
-Khi điều kiện thoát nằm tự nhiên ở giữa vòng (ví dụ nhận lệnh từ người chơi rồi mới quyết định dừng), viết `while (true)` kết hợp `break` sẽ rõ hơn là tạo thêm cờ `bool` phụ:
+Khi điều kiện thoát nằm tự nhiên ở giữa vòng (chẳng hạn nhận lệnh từ người chơi xong mới quyết định có dừng hay không), viết `while (true)` đi kèm `break` thường sáng sủa hơn hẳn việc tạo thêm một biến cờ `bool` phụ:
 
 ```csharp
 int stamina = 25;
@@ -115,4 +115,4 @@ while (true)
 // Hết thể lực, dừng hành động
 ```
 
-Chi tiết cách ngắt và bỏ qua lượt xem ở trang [break và continue](/docs/csharp/break-continue).
+Cách ngắt vòng và bỏ qua lượt chi tiết hơn sẽ nằm ở trang [break và continue](/docs/csharp/break-continue) nha.

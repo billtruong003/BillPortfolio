@@ -6,7 +6,7 @@ order: 12
 tags: ["bool", "true false", "cờ trạng thái"]
 ---
 
-`bool` chỉ nhận một trong hai giá trị: `true` hoặc `false`. Mọi nhánh `if` và điều kiện dừng vòng lặp trong C# đều yêu cầu đúng kiểu `bool`.
+Trước khi sang chương điều khiển luồng (`if`, `switch`, vòng lặp), anh em mình dừng lại kỹ một chút ở kiểu `bool` nha. Nhìn thì có vẻ đơn giản vì chỉ mang đúng hai giá trị `true` hoặc `false`, nhưng Bill thấy rất nhiều bug logic trong gameplay thực ra lại bắt nguồn từ cách đặt tên cờ và ghép điều kiện `bool` chưa rõ ràng. Mọi nhánh `if` và điều kiện dừng vòng lặp trong C# đều đòi đúng kiểu `bool` này.
 
 ## Khai báo và kiểm tra kiểu chặt
 
@@ -18,9 +18,9 @@ Console.WriteLine(isAlive);  // True
 Console.WriteLine(isPaused); // False
 ```
 
-Trong code viết chữ thường `true`/`false`; khi gọi `ToString()` hoặc `Console.WriteLine`, .NET in ra `True`/`False`.
+Trong code các bạn luôn viết chữ thường `true`/`false`; còn lúc gọi `ToString()` hoặc `Console.WriteLine`, .NET sẽ tự in ra `True`/`False`.
 
-Khác với C, C++ hay JavaScript, C# không tự ép số hoặc chuỗi sang `bool`:
+Khác với C, C++ hay JavaScript, C# không tự ép số hoặc chuỗi sang `bool` đâu nhé:
 
 ```csharp
 // Đều báo lỗi biên dịch CS0029:
@@ -28,11 +28,11 @@ Khác với C, C++ hay JavaScript, C# không tự ép số hoặc chuỗi sang `
 // bool isPaused = "false";
 ```
 
-Muốn kiểm tra một số khác 0 hay chuỗi khác rỗng, phải viết rõ phép so sánh (`hp > 0`, `!string.IsNullOrEmpty(name)`).
+Muốn kiểm tra một số khác 0 hay chuỗi khác rỗng, anh em phải viết rõ phép so sánh ra (`hp > 0`, `!string.IsNullOrEmpty(name)`).
 
 ## Biểu thức so sánh và đặt tên cờ
 
-Giá trị `bool` phần lớn sinh ra từ phép so sánh (`==`, `!=`, `>`, `<`, `>=`, `<=`, xem thêm ở [toán tử](/docs/csharp/toan-tu)). Tách biểu thức phức tạp thành biến có tên rõ nghĩa giúp đọc logic game nhanh hơn nhiều:
+Giá trị `bool` phần lớn sinh ra từ các phép so sánh (`==`, `!=`, `>`, `<`, `>=`, `<=`, xem lại bài [toán tử](/docs/csharp/toan-tu)). Tách những điều kiện dài thành biến `bool` đặt tên rõ nghĩa giúp đọc code gameplay dễ thở hơn rất nhiều:
 
 ```csharp
 int hp = 0;
@@ -46,7 +46,7 @@ Console.WriteLine(isDead);      // True
 Console.WriteLine(canBuySword); // True
 ```
 
-Quy ước đặt tên cờ trạng thái trong C# và Unity thường bắt đầu bằng tiền tố khẳng định:
+Trong các dự án C# và Unity, anh em nên giữ quy ước đặt tên cờ trạng thái bằng tiền tố khẳng định:
 
 | Tiền tố | Mục đích | Ví dụ |
 | --- | --- | --- |
@@ -54,11 +54,11 @@ Quy ước đặt tên cờ trạng thái trong C# và Unity thường bắt đ�
 | `has` | Quyền sở hữu hoặc dữ liệu | `hasKey`, `hasTarget`, `hasShield` |
 | `can` | Khả năng thực hiện hành động | `canJump`, `canAttack`, `canBuySword` |
 
-Tránh đặt tên phủ định như `isNotDead` hay `disableGravity`. Khi kết hợp thêm dấu `!`, `!isNotDead` gây rối mắt và dễ đảo ngược logic.
+Tránh đặt tên phủ định kiểu `isNotDead` hay `disableGravity` nhé. Sau này kết hợp thêm dấu `!` thành `!isNotDead` đọc cực kỳ dễ lộn ngược logic.
 
 ## Kết hợp điều kiện và short-circuit
 
-Dùng `&&` (và), `||` (hoặc), `!` (phủ định) để ghép điều kiện:
+Dùng `&&` (và), `||` (hoặc), `!` (phủ định) để ghép điều kiện lại với nhau:
 
 ```csharp
 bool hasKey = true;
@@ -69,14 +69,14 @@ bool canOpenChest = (hasKey || hasLockpick) && !isPoisoned;
 Console.WriteLine(canOpenChest); // True
 ```
 
-Lưu ý độ ưu tiên: `!` chạy trước, rồi tới `&&`, cuối cùng là `||`. Khi trộn `&&` với `||`, luôn bọc ngoặc tròn để không phụ thuộc trí nhớ.
+Về độ ưu tiên: `!` chạy trước, rồi tới `&&`, sau cùng mới tới `||`. Kinh nghiệm là hễ trộn `&&` với `||`, các bạn cứ bọc ngoặc tròn cho rõ ý, đừng trông chờ vào trí nhớ.
 
-`&&` và `||` dùng cơ chế **short-circuit** (đánh giá ngắn mạch):
+Nhắc lại cơ chế **short-circuit** (đánh giá ngắn mạch) của `&&` và `||`:
 
-- Với `a && b`, nếu `a` là `false`, C# không chạy `b`.
-- Với `a || b`, nếu `a` là `true`, C# không chạy `b`.
+- Với `a && b`, nếu `a` là `false`, C# bỏ qua luôn `b`.
+- Với `a || b`, nếu `a` là `true`, C# bỏ qua luôn `b`.
 
-Trong code Unity, bạn gặp mẫu này liên tục để tránh lỗi null và né phép tính nặng:
+Làm Unity, anh em sẽ gặp mẫu này liên tục để vừa né lỗi null vừa tránh chạy mấy phép tính nặng không cần thiết:
 
 ```csharp
 string? targetName = null;
@@ -86,11 +86,11 @@ bool hasLongName = targetName != null && targetName.Length > 5;
 Console.WriteLine(hasLongName); // False
 ```
 
-Đặt điều kiện rẻ và dễ `false` nhất (như check `null`, check `bool` cờ) ở bên trái `&&`; phép tính nặng hơn (tính khoảng cách, Raycast) để bên phải.
+Mẹo tối ưu nhỏ: cứ xếp điều kiện rẻ và dễ `false` nhất (check `null`, check cờ `bool`) nằm bên trái `&&`; mấy thứ tốn công hơn (tính khoảng cách, Raycast) đẩy sang bên phải nha.
 
 ## Viết gọn và đảo cờ
 
-Không so sánh biến `bool` với `true` hay `false`:
+Anh em không cần so sánh biến `bool` với `true` hay `false` đâu:
 
 ```csharp
 bool isAlive = true;
@@ -103,7 +103,7 @@ if (isAlive && !isPaused)
 }
 ```
 
-Với các công tắc bật tắt (nút Pause, bật/tắt âm thanh, mở/đóng bảng túi đồ), đảo trực tiếp bằng `!`:
+Còn với những công tắc bật tắt (nút Pause, bật/tắt âm thanh, mở/đóng bảng túi đồ), đảo thẳng bằng dấu `!` cho gọn:
 
 ```csharp
 bool isPaused = false;
@@ -115,4 +115,4 @@ isPaused = !isPaused;
 Console.WriteLine(isPaused); // False
 ```
 
-Tiếp theo: dùng `bool` để điều khiển nhánh thực thi ở trang [if else](/docs/csharp/if-else).
+Xong phần `bool` rồi, anh em mình mang nó đi điều khiển nhánh thực thi ở trang [if else](/docs/csharp/if-else) nhé.

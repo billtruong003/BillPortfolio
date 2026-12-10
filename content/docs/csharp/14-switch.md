@@ -6,7 +6,7 @@ order: 14
 tags: ["switch", "case", "switch expression", "pattern matching"]
 ---
 
-`switch` thay thế chuỗi `if / else if` dài khi bạn rẽ nhánh dựa trên cùng một biến (`int`, `string`, `char`, `enum` hoặc khoảng giá trị). C# cung cấp hai dạng: **switch statement** để thực thi hành động, và **switch expression** để trả về một giá trị.
+Khi anh em thấy mình đang viết một chuỗi `if / else if` dài ngoằng chỉ để so sánh cùng một biến (`int`, `string`, `char`, `enum` hay các khoảng giá trị), đó là lúc nên nghĩ tới `switch`. Trong C# hiện đại có hai dạng: **switch statement** để thực thi hành động, và **switch expression** để trả thẳng ra một giá trị rất gọn.
 
 ## Chọn nhanh dạng phù hợp
 
@@ -35,14 +35,14 @@ switch (command)
 }
 ```
 
-Một vài quy tắc cần nhớ:
+Có hai quy tắc anh em cần nhớ:
 
-- **Không tự rơi xuống case sau (no fall-through):** Khác C/C++ hay JavaScript, C# cấm bỏ `break;` khi `case` đã có lệnh bên trong (lỗi biên dịch CS0163). Mỗi `case` có thân phải kết thúc bằng `break;`, `return;`, hoặc `throw`.
-- **Phân biệt hoa thường với `string`:** `"Attack"` không khớp `case "attack"`. Nếu dữ liệu do người chơi nhập, chuẩn hoá bằng `.ToLowerInvariant()` trước khi đưa vào `switch`.
+- **Không tự rơi xuống case sau (no fall-through):** Khác với C/C++ hay JavaScript, C# cấm bỏ `break;` khi `case` đã có lệnh bên trong (báo ngay lỗi biên dịch CS0163). Mỗi `case` có thân bắt buộc kết thúc bằng `break;`, `return;`, hoặc `throw`.
+- **Phân biệt hoa thường với `string`:** `"Attack"` sẽ không khớp `case "attack"`. Nếu dữ liệu do người chơi nhập vào, các bạn nhớ chuẩn hoá bằng `.ToLowerInvariant()` trước khi đưa vào `switch` nha.
 
 ### Gộp nhiều case
 
-Khi nhiều giá trị dùng chung một xử lý, xếp các nhãn `case` trống liền nhau:
+Khi nhiều giá trị dùng chung một xử lý, anh em cứ xếp các nhãn `case` trống liền nhau là được:
 
 ```csharp
 char key = 'W';
@@ -65,7 +65,7 @@ switch (key)
 
 ## Switch expression (C# 8+)
 
-Khi chỉ cần tính ra một kết quả, `switch` expression gọn hơn nhiều, không cần `case` hay `break`, và có thể viết trực tiếp trong biểu thức `return`:
+Lúc chỉ cần tính ra một kết quả thôi, `switch` expression gọn hơn rất nhiều, không cần gõ `case` hay `break`, và có thể nằm thẳng trong câu lệnh `return`:
 
 ```csharp
 int rarity = 3;
@@ -82,15 +82,15 @@ string rarityName = rarity switch
 Console.WriteLine(rarityName); // Sử thi
 ```
 
-Lưu ý cú pháp:
+Chú ý vài điểm cú pháp nhỏ này nhé:
 
 - Biến đứng trước từ khoá `switch`.
 - Các nhánh ngăn nhau bằng dấu phẩy `,`, kết thúc cả khối bằng dấu `;`.
-- Nhánh discard `_` đóng vai trò `default`. Nếu bỏ qua `_` mà chưa phủ hết mọi giá trị có thể có, trình biên dịch cảnh báo CS8509 và runtime sẽ ném `SwitchExpressionException` khi gặp giá trị lạ.
+- Nhánh discard `_` đóng vai trò `default`. Nếu bỏ qua `_` mà chưa phủ hết mọi giá trị có thể xảy ra, trình biên dịch sẽ cảnh báo CS8509 và lúc chạy có thể ném `SwitchExpressionException` khi gặp giá trị lạ.
 
 ### Pattern theo khoảng và gộp giá trị
 
-Từ C# 9, `switch` expression hỗ trợ toán tử quan hệ (`<`, `<=`, `>`, `>=`) và tổ hợp `or`/`and`, rất tiện cho bảng phân hạng hoặc trạng thái máu trong game:
+Từ C# 9, `switch` expression hỗ trợ luôn toán tử quan hệ (`<`, `<=`, `>`, `>=`) và tổ hợp `or`/`and`, viết bảng phân hạng hay trạng thái máu trong game cực kỳ thoáng mắt:
 
 ```csharp
 int hp = 18;
@@ -118,4 +118,4 @@ string move = input switch
 Console.WriteLine(move); // Lên
 ```
 
-Giống `else if`, các nhánh được kiểm tra từ trên xuống và dừng ở nhánh khớp đầu tiên. Nếu bạn đặt một nhánh rộng trước một nhánh hẹp hơn khiến nhánh sau không bao giờ khớp được, trình biên dịch sẽ báo lỗi CS8510 ngay lúc build.
+Giống như `else if`, các nhánh được kiểm tra từ trên xuống và dừng ở nhánh khớp đầu tiên. Điểm hay là nếu anh em lỡ đặt một nhánh rộng trước nhánh hẹp khiến nhánh sau không bao giờ chạm tới được, trình biên dịch sẽ báo ngay lỗi CS8510 ngay từ lúc build.

@@ -6,11 +6,11 @@ order: 28
 tags: ["property", "get", "set", "auto-property", "SerializeField"]
 ---
 
-Property cho phép truy cập dữ liệu gọn như field (`player.Hp = 50`), nhưng bên dưới thực chất là hàm `get` (đọc) và `set` (ghi). Nhờ đó bạn vừa kiểm soát được tính hợp lệ của dữ liệu, vừa tránh viết hàng loạt cặp hàm `GetX()` / `SetX()` rườm rà như ở trang [access modifier](/docs/csharp/access-modifier).
+Ở trang [access modifier](/docs/csharp/access-modifier), anh em thấy mình dùng `GetGold()` để che field `private`. Nếu class nào cũng viết một loạt cặp hàm `GetX()` / `SetX()` thì nhìn hơi dài dòng. **Property** sinh ra để dung hòa cả hai: ở chỗ gọi thì ngắn gọn như field (`player.Hp = 50`), nhưng bên dưới thực chất vẫn là hàm `get` (đọc) và `set` (ghi) để bạn thoải mái kiểm tra dữ liệu.
 
 ## Property với backing field
 
-Khi cần chặn giá trị sai hoặc chạy thêm logic mỗi lần gán, khai báo một field `private` làm nơi lưu trữ (backing field) và bọc bằng property `public`. Trong `set`, từ khóa `value` đại diện cho giá trị đang được gán vào.
+Khi cần chặn giá trị sai hoặc chạy thêm logic mỗi lần gán, bạn khai báo một field `private` để lưu trữ (gọi là backing field) rồi bọc bên ngoài bằng property `public`. Trong `set`, từ khóa `value` chính là giá trị đang được gán vào:
 
 ```csharp
 Player player = new Player();
@@ -33,7 +33,7 @@ class Player
 }
 ```
 
-Biểu thức `player.Hp -= 130` thực hiện `get` để lấy 100, trừ 130 ra -30, rồi chạy `set` và bị `Math.Clamp` (xem trang [Math](/docs/csharp/math)) chặn lại ở `0`.
+Dòng `player.Hp -= 130` sẽ chạy `get` để lấy 100, trừ 130 thành -30, rồi đưa qua `set` và bị `Math.Clamp` (xem lại ở trang [Math](/docs/csharp/math)) kẹp gọn về `0`.
 
 ## Các dạng property hay dùng
 
@@ -73,13 +73,13 @@ class Player
 }
 ```
 
-Cố gán `hero.Name = "Ren"` từ bên ngoài sẽ báo lỗi biên dịch CS0200 (read-only), còn gán `hero.Gold = 999` báo CS0272 vì `set` là `private`. Quy ước chung trong C#: dữ liệu công khai của class nên dùng property thay vì field `public`, để sau này cần thêm kiểm tra hoặc bắn event mà không phá code đang gọi.
+Cố gán `hero.Name = "Ren"` từ bên ngoài sẽ báo lỗi biên dịch CS0200 (read-only), còn gán `hero.Gold = 999` báo CS0272 vì `set` là `private`. Quy ước chung trong C# là dữ liệu công khai của class nên dùng property thay vì field `public`, để sau này có cần thêm bước kiểm tra hay bắn event cũng không làm gãy code ở mấy chỗ đang gọi.
 
 ## Trong Unity: Inspector không serialize property
 
-Unity Inspector chỉ hiển thị **field** `public` hoặc field gắn `[SerializeField]`. Nếu bạn đổi một field sang auto-property `public int MaxHp { get; set; }`, ô nhập liệu trong Inspector sẽ biến mất ngay lập tức.
+Một điểm quan trọng các bạn cần nhớ: Unity Inspector chỉ hiển thị **field** `public` hoặc field gắn `[SerializeField]`. Nếu bạn đổi một field sang auto-property `public int MaxHp { get; set; }`, ô nhập liệu trong Inspector sẽ biến mất ngay lập tức.
 
-Mẫu chuẩn trong dự án Unity:
+Mẫu chuẩn mình hay dùng trong dự án Unity là kết hợp `[SerializeField] private` với property chỉ đọc:
 
 ```csharp
 using UnityEngine;
@@ -105,11 +105,11 @@ public class PlayerHealth : MonoBehaviour
 }
 ```
 
-Nếu vẫn muốn dùng auto-property mà hiện được trong Inspector, C# và Unity hỗ trợ nhắm attribute vào backing field ẩn bằng cú pháp `[field: SerializeField] public int MaxHp { get; private set; } = 100;`. Cách này gọn, nhưng tên field lưu trong file scene/prefab sẽ là `<MaxHp>k__BackingField`, nên nếu sau này cần đổi tên biến hay viết custom editor thì mẫu backing field tường minh phía trên vẫn sạch và ổn định hơn.
+Nếu vẫn thích dùng auto-property mà muốn hiện trên Inspector, C# và Unity có hỗ trợ gắn attribute vào backing field ẩn qua cú pháp `[field: SerializeField] public int MaxHp { get; private set; } = 100;`. Viết kiểu đó thì gọn thật, nhưng tên field lưu trong file scene/prefab sẽ có dạng `<MaxHp>k__BackingField`. Vì vậy nếu dự án có khả năng đổi tên biến sau này hoặc viết custom editor, mẫu backing field tường minh ở trên vẫn sạch và ổn định hơn nha.
 
 ## Bài tập
 
-Viết class `Stamina` có property `Max` chỉ đọc (gán qua constructor) và property `Value` bọc một field `private` sao cho `set` luôn kẹp giá trị trong khoảng `0` đến `Max`. Khởi tạo `Stamina(50)`, gán `Value = 80` rồi in ra, sau đó trừ `60` và in ra.
+Anh em thử viết class `Stamina` có property `Max` chỉ đọc (gán qua constructor) và property `Value` bọc một field `private` sao cho `set` luôn kẹp giá trị trong khoảng `0` đến `Max`. Khởi tạo `Stamina(50)`, gán `Value = 80` rồi in ra, sau đó trừ `60` và in ra.
 
 <details>
 <summary>Xem đáp án</summary>
@@ -142,6 +142,6 @@ class Stamina
 }
 ```
 
-Tránh đặt tên backing field là `value`, vì trong khối `set`, từ khóa `value` đã đại diện cho giá trị truyền vào.
+Đừng đặt tên backing field là `value` nhé, vì trong khối `set`, từ khóa `value` đã đại diện sẵn cho giá trị truyền vào rồi.
 
 </details>
