@@ -58,7 +58,6 @@ export const Hero3D = ({ onReady }: { onReady?: () => void }) => {
         let disposed = false;
         let rafId = 0;
         let inView = true;
-        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(
@@ -203,9 +202,9 @@ export const Hero3D = ({ onReady }: { onReady?: () => void }) => {
 
             const delta = Math.min(clock.getDelta(), 0.05);
             const elapsed = clock.elapsedTime;
-            material.uniforms.uTime.value = reducedMotion ? 0 : elapsed;
+            material.uniforms.uTime.value = elapsed;
 
-            if (!isDragging && !reducedMotion) {
+            if (!isDragging) {
                 targetRotY += delta * 0.28;
             }
             currentRotY += (targetRotY - currentRotY) * 0.08;
@@ -213,7 +212,7 @@ export const Hero3D = ({ onReady }: { onReady?: () => void }) => {
 
             pivot.rotation.y = currentRotY;
             pivot.rotation.x = currentRotX;
-            pivot.position.y = reducedMotion ? 0 : Math.sin(elapsed * 1.6) * 0.055;
+            pivot.position.y = Math.sin(elapsed * 1.6) * 0.055;
 
             renderer.render(scene, camera);
         };

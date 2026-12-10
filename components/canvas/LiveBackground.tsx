@@ -12,7 +12,7 @@ function createSoftDotTexture(): THREE.CanvasTexture {
     const ctx = canvas.getContext('2d')!;
     const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
     grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-    grad.addColorStop(0.35, 'rgba(255, 255, 255, 0.78)');
+    grad.addColorStop(0.35, 'rgba(255, 255, 255, 0.8)');
     grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
@@ -21,7 +21,11 @@ function createSoftDotTexture(): THREE.CanvasTexture {
     return tex;
 }
 
-/** Ultra-fine circular Three.js starfield matching b06bfde's deep space feel. */
+/**
+ * Exact b06bfde moving starfield in lean raw Three.js:
+ * diagonal outer group tilt (PI/4), continuous x/y drift (-dt/15, -dt/20),
+ * 4000 fine circular golden stars on desktop (1500 mobile), fov 75 at z=1.
+ */
 export const LiveBackground = () => {
     const live = useLive3D();
     const hostRef = useRef<HTMLDivElement>(null);
@@ -32,7 +36,6 @@ export const LiveBackground = () => {
 
         let disposed = false;
         let rafId = 0;
-        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         let renderer: THREE.WebGLRenderer;
         try {
@@ -46,19 +49,19 @@ export const LiveBackground = () => {
         }
 
         const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(65, window.innerWidth / Math.max(window.innerHeight, 1), 0.1, 100);
-        camera.position.set(0, 0, 1.35);
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / Math.max(window.innerHeight, 1), 0.1, 100);
+        camera.position.set(0, 0, 1);
 
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.domElement.style.width = '100%';
         renderer.domElement.style.height = '100%';
         renderer.domElement.style.display = 'block';
         container.appendChild(renderer.domElement);
 
-        const count = window.innerWidth > 768 ? 2800 : 1200;
+        const count = window.innerWidth > 768 ? 4000 : 1500;
         const positions = new Float32Array(count * 3);
-        const radius = 1.9;
+        const radius = 1.8;
         for (let i = 0; i < count; i++) {
             const r = radius * Math.cbrt(Math.random());
             const theta = Math.random() * Math.PI * 2;
@@ -75,46 +78,56 @@ export const LiveBackground = () => {
         const material = new THREE.PointsMaterial({
             color: '#FFB84D',
             map: sprite,
-            size: 0.011,
+            size: 0.0055,
             sizeAttenuation: true,
             transparent: true,
-            opacity: 0.65,
+            opacity: 0.72,
             alphaTest: 0.01,
             depthWrite: false,
         });
 
+        const group = new THREE.Group();
+        group.rotation.z = Math.PI / 4;
+
         const points = new THREE.Points(geometry, material);
-        points.rotation.z = Math.PI / 4;
-        scene.add(points);
+        points.frustumCulled = false;
+        group.add(points);
+        scene.add(group);
+
+        let targetMouseX = 0;
+        let targetMouseY = 0;
+        const onPointerMove = (e: PointerEvent) => {
+            targetMouseX = ((e.clientX / Math.max(window.innerWidth, 1)) - 0.5) * 0.06;
+            targetMouseY = -((e.clientY / Math.max(window.innerHeight, 1)) - 0.5) * 0.06;
+        };
+        window.addEventListener('pointermove', onPointerMove, { passive: true });
 
         const onResize = () => {
             if (disposed) return;
             camera.aspect = window.innerWidth / Math.max(window.innerHeight, 1);
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.render(scene, camera);
         };
         window.addEventListener('resize', onResize);
 
-        if (reducedMotion) {
-            renderer.render(scene, camera);
-        } else {
-            const clock = new THREE.Clock();
-            const tick = () => {
-                if (disposed) return;
-                rafId = window.requestAnimationFrame(tick);
-                if (document.hidden) return;
-                const dt = Math.min(clock.getDelta(), 0.08);
-                points.rotation.x -= dt / 16;
-                points.rotation.y -= dt / 22;
-                renderer.render(scene, camera);
-            };
+        const clock = new THREE.Clock();
+        const tick = () => {
+            if (disposed) return;
             rafId = window.requestAnimationFrame(tick);
-        }
+            if (document.hidden) return;
+            const dt = Math.min(clock.getDelta(), 0.1);
+            points.rotation.x -= dt / 15;
+            points.rotation.y -= dt / 20;
+            group.position.x += (targetMouseX - group.position.x) * 0.03;
+            group.position.y += (targetMouseY - group.position.y) * 0.03;
+            renderer.render(scene, camera);
+        };
+        rafId = window.requestAnimationFrame(tick);
 
         return () => {
             disposed = true;
             window.cancelAnimationFrame(rafId);
+            window.removeEventListener('pointermove', onPointerMove);
             window.removeEventListener('resize', onResize);
             geometry.dispose();
             material.dispose();
@@ -126,5 +139,5 @@ export const LiveBackground = () => {
         };
     }, [live]);
 
-    return <div ref={hostRef} aria-hidden className="fixed inset-0 z-0 pointer-events-none opacity-80" />;
+    return <div ref={hostRef} aria-hidden className="fixed inset-0 z-0 pointer-events-none opacity-75" />;
 };

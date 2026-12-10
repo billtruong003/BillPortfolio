@@ -42,6 +42,10 @@
   - Before drag: `Hero3D` canvas `616×720` mounted live, fox hologram framed cleanly from ears to feet over glowing circular golden starfield.
   - After 220px horizontal pointer drag: fox hologram smoothly rotated in real-time 3D from front view to left-facing profile.
 
+## Live Moving Starfield & Redesigned Hero Tabs (`T-REFA-07`)
+- **Moving Starfield (`LiveBackground.tsx`):** Matched `b06bfde` physics (`group.rotation.z = PI/4`, continuous `points.rotation.x -= dt/15` & `points.rotation.y -= dt/20`, `fov 75`, `z = 1`, `4000` desktop circular stars, gentle mouse parallax) and removed `prefers-reduced-motion` animation freeze. Confirmed visible starfield & 3D fox drift across 3 timed captures (`2.5s` → `+1.5s` → `+0.6s`).
+- **Hero Tabs (`Hero.tsx`):** Replaced misaligned Framer Motion `layoutId` vertical icon rail and `SYSTEM_CAPABILITIES v.2.6.0` / `RUNTIME_LOGS` AI boilerplate with a pixel-aligned monochrome-amber horizontal tab strip (`01 Profile`, `02 What I Build`, `03 Highlights`) verified across all 3 tabs at `1440×900` (`Console errors: 0`, `Failed requests: 0`, `Horizontal overflow: 0`).
+
 ## QA Polish Applied & Re-verified
 1. Removed redundant `Playable WebGL Builds` header block from `app/arcade/page.tsx` after spotting a double header above `GameArcade.tsx`, replacing it with a slim `10 WEBGL BUILDS | STUDIO GAMES PORTAL ↗` sub-bar — re-captured and visually confirmed at `1440×900`.
 2. Fixed double-encoded UTF-8 mojibake (`â€”` → `—`, `MÃ¨o Sen` → `Mèo Sen`) across all entries in `public/webgl-games/registry.json` — re-verified in live DOM at `http://localhost:3000/arcade/`.
