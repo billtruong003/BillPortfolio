@@ -894,10 +894,32 @@
   },
   "T-VOICE-06": {
    "attempts": 0,
+   "base": "7dfbfe4683922dab1c19b5521599c515c001e01b",
    "extra_attempts": 0,
-   "history": [],
-   "posts": 0,
-   "status": "todo"
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T17:14:48",
+     "base": "7dfbfe4683922dab1c19b5521599c515c001e01b",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T17:15:33",
+     "event": "post",
+     "overall": "green"
+    }
+   ],
+   "last_check": {
+    "at": "2026-12-10T17:15:33",
+    "dir": "harness/logs/T-VOICE-06/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "1e696a4271e1638792a577904bb9ab8f0375bb75"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T17:14:48",
+   "status": "green"
   },
   "T-VOICE-GATE": {
    "attempts": 0,
