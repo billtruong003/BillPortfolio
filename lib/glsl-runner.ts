@@ -285,7 +285,7 @@ function buildTorusMesh(gl: WebGLRenderingContext): MeshBuffers {
             const b = a + 1;
             const c = a + stride;
             const d = c + 1;
-            idx.push(a, b, c, b, d, c);
+            idx.push(a, c, b, b, c, d);
         }
     }
     return createBuffers(gl, pos, norm, tan, uv, idx);
@@ -501,9 +501,10 @@ class SharedGlslRunner {
         const proj = mat4Perspective((42 * Math.PI) / 180, aspect, 0.1, 30);
         const camZ = vp.mode === 'plane' ? 3.3 : 3.15;
         const camY = vp.mode === 'plane' ? 1.15 : 0.0;
+        const basePitch = vp.mode === 'plane' ? 0.52 : vp.mode === 'torus' ? 0.58 : 0.0;
         const view = mat4Multiply(
             mat4Translate(0, -camY * 0.55, -camZ),
-            mat4RotateX(vp.mode === 'plane' ? 0.52 + vp.pitch : vp.pitch),
+            mat4RotateX(basePitch + vp.pitch),
         );
         const viewProj = mat4Multiply(proj, view);
         const model = mat4RotateY(vp.yaw);

@@ -913,6 +913,35 @@
    "started_at": "2026-12-10T20:06:12",
    "status": "integrated"
   },
+  "T-SEOG-06": {
+   "attempts": 0,
+   "base": "2b1c0da4872a611767110e6b99baece8d332e531",
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T20:12:54",
+     "base": "2b1c0da4872a611767110e6b99baece8d332e531",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T20:21:00",
+     "event": "post",
+     "overall": "green"
+    }
+   ],
+   "last_check": {
+    "at": "2026-12-10T20:21:00",
+    "dir": "harness/logs/T-SEOG-06/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "b569f54884fe9a513dccba590b5408f814dace3f"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T20:12:54",
+   "status": "green"
+  },
   "T-VOICE-01": {
    "attempts": 0,
    "base": "c61d89f1cfbd9a4706cdb8aa5024c7085be6d8e2",
