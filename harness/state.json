@@ -302,6 +302,8 @@
   "T-REWR-01": {
    "attempts": 0,
    "base": "4b74bdd509ac55169c6d3f5c16f2f94aa4aa4168",
+   "commit": "122530dbb5f9c03da307f8323300ba5868726fc6",
+   "debt": [],
    "extra_attempts": 0,
    "green_before": [],
    "history": [
@@ -314,8 +316,14 @@
      "at": "2026-12-10T15:41:38",
      "event": "post",
      "overall": "green"
+    },
+    {
+     "at": "2026-12-10T15:42:07",
+     "commit": "122530dbb5f9c03da307f8323300ba5868726fc6",
+     "event": "integrate"
     }
    ],
+   "integrated_at": "2026-12-10T15:42:07",
    "last_check": {
     "at": "2026-12-10T15:41:38",
     "dir": "harness/logs/T-REWR-01/1",
@@ -326,7 +334,7 @@
    },
    "posts": 1,
    "started_at": "2026-12-10T15:39:35",
-   "status": "green"
+   "status": "integrated"
   },
   "T-REWR-02": {
    "attempts": 0,
