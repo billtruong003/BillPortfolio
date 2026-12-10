@@ -8,14 +8,14 @@ import { SITE, absoluteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
     title: `Dev Lab | ${SITE.siteName}`,
-    description: 'Step-by-step Unity 6 series and technical shader notes by Bill Truong: build a game from an empty scene to a playable Web build.',
+    description: 'Unity 6 build-along series and URP HLSL shader breakdowns by Bill Truong — complete scripts, measurable math, and playable WebGL builds.',
     alternates: { canonical: absoluteUrl('/lab/'), types: { 'application/rss+xml': absoluteUrl('/lab/feed.xml') } },
     openGraph: {
         type: 'website',
         url: absoluteUrl('/lab/'),
         siteName: SITE.siteName,
         title: `Dev Lab | ${SITE.siteName}`,
-        description: 'Step-by-step Unity 6 series and technical shader notes by Bill Truong: build a game from an empty scene to a playable Web build.',
+        description: 'Unity 6 build-along series and URP HLSL shader breakdowns by Bill Truong — complete scripts, measurable math, and playable WebGL builds.',
     },
 };
 
@@ -32,10 +32,10 @@ export default function LabPage() {
                             {'01 // DEV LAB'}
                         </p>
                         <h1 className="text-4xl md:text-5xl font-black text-zinc-100 tracking-tight mb-4">
-                            Build games with <span className="text-primary">Unity 6</span>
+                            Shaders, Systems &amp; <span className="text-primary">Unity 6</span>
                         </h1>
                         <p className="text-zinc-400 max-w-2xl text-base leading-relaxed">
-                            Step-by-step series and shader breakdowns in English and Vietnamese. Every lesson ends with runnable scripts, measurable math, and a build you can test directly.
+                            Practical URP shader breakdowns and full build-along Unity 6 series in Vietnamese and English — real math, runnable scripts, and finished games playable in Game Arcade.
                         </p>
                     </div>
                 </section>

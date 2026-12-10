@@ -375,10 +375,32 @@
   },
   "T-REWR-03": {
    "attempts": 0,
+   "base": "0d479fdd30b6b1262091bdc8b04acce768d8c616",
    "extra_attempts": 0,
-   "history": [],
-   "posts": 0,
-   "status": "todo"
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T15:43:44",
+     "base": "0d479fdd30b6b1262091bdc8b04acce768d8c616",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T15:44:39",
+     "event": "post",
+     "overall": "green"
+    }
+   ],
+   "last_check": {
+    "at": "2026-12-10T15:44:39",
+    "dir": "harness/logs/T-REWR-03/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "4a042e0260e74ffaa527e3fb3350253d63e68043"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T15:43:44",
+   "status": "green"
   },
   "T-REWR-04": {
    "attempts": 0,

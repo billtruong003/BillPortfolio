@@ -12,44 +12,44 @@ export interface Series {
 
 export const SERIES_CONFIG: Series[] = [
     {
+        id: 'shader',
+        code: 'URP · HLSL',
+        name: 'Shader & Rendering (URP)',
+        description: 'Viết shader URP thực chiến bằng HLSL: cel shading, nước stylized, dissolve đa hình và hiệu ứng X-ray xuyên tường.',
+    },
+    {
         id: 'shmup',
         code: 'UNITY 6 · 2D',
         nameEn: 'Build a shoot ’em up with Unity 6',
-        descriptionEn: 'Twelve complete lessons: from a 2D scene to movement, combat, waves, pickups, feedback, and a playable Web build.',
+        descriptionEn: 'Twelve build-along lessons from empty scene to playable WebGL: Input System, object pooling, ScriptableObject waves, pickups, and HLSL hit-flash.',
         name: 'Làm game bắn máy bay với Unity 6',
-        description: 'Dựng một game shoot \'em up từ scene trống tới build WebGL: Input System, pool, ScriptableObject, HUD, shader.',
+        description: '12 bài từ scene trống tới bản WebGL chơi được: Input System, Object Pool, ScriptableObject, HUD và shader hit-flash.',
     },
     {
         id: 'platformer',
         code: 'UNITY 6 · PIXEL',
         nameEn: 'Build a pixel-art platformer with Unity 6',
-        descriptionEn: 'Seventeen lessons from a single sprite to a playable Web build: tilemaps, jump feel measured rather than guessed, ScriptableObject characters, enemies, a boss, juice, and debugging.',
+        descriptionEn: 'Seventeen lessons from one sprite to a playable Web build: Rule Tiles, math-driven jump feel, ScriptableObject enemies, a boss fight, and silent-bug auditing.',
         name: 'Làm game platformer pixel art với Unity 6',
-        description: 'Mười bảy bài từ một sprite tới build WebGL: tilemap, cú nhảy tính bằng công thức, ScriptableObject, địch, boss, juice và debug.',
-    },
-    {
-        id: 'shader',
-        code: 'URP · HLSL',
-        name: 'Shader & Rendering',
-        description: 'HLSL, URP và các kỹ thuật shader dùng trong game thật.',
+        description: '17 bài từ một sprite tới build WebGL: Rule Tile, cú nhảy tính bằng công thức, ScriptableObject, boss và công cụ bắt lỗi ngầm.',
     },
     {
         id: 'csharp',
         code: 'C# CORE',
         name: 'C# cho người mới làm game',
-        description: 'Nền tảng C# trước khi vào Unity: biến, vòng lặp, collection, hàm, OOP, LINQ và delegate.',
+        description: '7 bài nền tảng C# gọn thực dụng trước khi mở Unity: biến, vòng lặp, collection, hàm, OOP, LINQ và delegate.',
     },
     {
         id: 'unity',
         code: 'UNITY BASICS',
         name: 'Unity Cho Người Mới',
-        description: 'GameObject, Scripting, Physics, UI và Design Patterns.',
+        description: 'GameObject, Scripting, Physics, UI và Design Patterns cốt lõi.',
     },
     {
         id: 'swift',
-        code: 'IOS · SWIFTUI',
-        name: 'Swift & SwiftUI',
-        description: 'Lập trình iOS với Swift và SwiftUI framework.',
+        code: 'IOS · ARCHIVE',
+        name: 'Swift & SwiftUI (Archive)',
+        description: 'Ghi chép cũ về lập trình iOS với SwiftUI và bài tập dựng TicTacToe.',
     },
 ];
 
