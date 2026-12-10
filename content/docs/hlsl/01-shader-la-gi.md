@@ -1,37 +1,37 @@
 ---
 title: "Shader là gì? Nhập môn HLSL trong Unity"
-description: "Hello anh em, mình là Bill. Trang này gỡ rối nhanh chuyện shader chạy trên GPU khác C# trên CPU thế nào, và vì sao dân Unity cần tự viết HLSL."
+description: "Hello ae, lại là Bill đây. Trang này mình giải thích nhanh shader chạy trên GPU khác C# trên CPU chỗ nào và khi nào làm game Unity cần tự viết HLSL."
 section: "Bắt đầu"
 order: 1
 tags: ["shader", "hlsl", "gpu", "vertex", "fragment"]
 ---
 
-Hello anh em, mình là Bill đây. Nếu bạn từng tò mò bấm mở một file `.shader` trong Unity, nhìn thấy nguyên rừng `SV_Target`, `TEXCOORD0`, `CBUFFER` xong lẳng lặng đóng tab đi pha cốc nước cho tĩnh tâm thì... bình tĩnh, hồi xưa mình cũng chạy mất dép y chang vậy thôi.
+Hello ae, lại là Bill đây. Ở bộ tài liệu này, mình sẽ cùng các bạn làm quen với HLSL để tự viết shader cho Unity 6 URP nhé. Hồi mới mở file `.shader` lên nhìn một đống `SV_Target` với `TEXCOORD0`, thật ra mình cũng hơi ngợp, nhưng hiểu luồng chạy rồi thì nó gọn hơn ae tưởng nhiều. Oke không chần chừ nữa, let's go!
 
-Nói ngắn gọn không màu mè: **shader** là một chương trình nhỏ chạy thẳng trên GPU. Nó lo đúng hai việc: đặt từng đỉnh (vertex) của model lên đúng chỗ trên màn hình, rồi tô màu cho từng điểm ảnh (pixel/fragment). Trong Unity 6 URP, tụi mình viết code shader bằng **HLSL**, bọc ngoài bằng vỏ **ShaderLab** (`.shader`).
+Nói dễ hiểu thì **shader** là 1 chương trình nhỏ chạy thẳng trên GPU. Nó lo đúng 2 việc: đặt từng đỉnh (vertex) của model lên màn hình, rồi tô màu cho từng điểm ảnh (pixel/fragment). Trong Unity 6 URP, tụi mình viết code shader bằng **HLSL**, bọc bên ngoài bằng vỏ **ShaderLab** (`.shader`).
 
-## C# trên CPU vs HLSL trên GPU: hai thế giới khác hẳn
+## C# trên CPU khác HLSL trên GPU chỗ nào?
 
-Rất nhiều bạn từ C# nhảy qua HLSL hay bị cấn não ở tuần đầu, chỉ vì quen tư duy tuần tự của CPU:
+Đa số ae từ C# qua HLSL bị khựng khúc đầu là do quen cách chạy tuần tự của CPU:
 
 | Đặc điểm | Script C# (CPU) | Shader HLSL (GPU) |
 | --- | --- | --- |
-| Cách chạy | Chạy tuần tự từng dòng, rất hợp logic rẽ nhánh phức tạp | Chạy song song trên hàng nghìn nhân cùng lúc |
-| Tần suất | Mỗi frame gọi `Update()` một lần cho mỗi object | Gọi cho từng đỉnh và từng pixel mà mesh phủ lên |
-| Nói chuyện với nhau | Đọc/ghi chéo giữa các object thoải mái | Tự kỷ hoàn toàn: pixel này không hỏi được màu pixel kế bên |
-| Chi phí `if / else` | Rất rẻ | Dễ gây phân nhánh (divergence) trong cùng một warp/wavefront |
+| Cách chạy | Tuần tự từng dòng, rất hợp logic rẽ nhánh | Song song trên hàng nghìn nhân cùng lúc |
+| Tần suất | Mỗi frame gọi `Update()` 1 lần cho mỗi object | Gọi cho từng đỉnh và từng pixel mà mesh phủ lên |
+| Trạng thái giữa các phần tử | Đọc/ghi chéo giữa các object thoải mái | Cô lập: pixel hiện tại không đọc trực tiếp màu pixel bên cạnh |
+| Chi phí `if / else` | Rất rẻ | Dễ gây phân nhánh (divergence) trong cùng 1 warp/wavefront |
 
-Thử nhẩm nhẹ: màn hình 1920x1080 có khoảng 2 triệu pixel. Chạy 60 FPS nghĩa là mỗi giây GPU có thể gọi hàm fragment của bạn hơn trăm triệu lần. Nó gánh nổi tốc độ đó chính là nhờ mỗi pixel "việc ai nấy làm", chỉ nhận đúng dữ liệu của mình (tọa độ, UV, normal, biến từ Material) rồi tính thẳng ra màu.
+Thử tính nhanh: màn hình 1920x1080 có tầm 2 triệu pixel. Chạy 60 FPS nghĩa là mỗi giây GPU gọi hàm fragment hơn trăm triệu lần. Nó gánh mượt được vậy là nhờ mỗi pixel chỉ lo đúng dữ liệu của mình (tọa độ, UV, normal, biến từ Material) rồi tính thẳng ra màu.
 
-## Ba chặng từ mesh ra màu trên màn hình
+## Ba bước từ mesh ra màu trên màn hình
 
-Một con shader cơ bản trong URP đi qua hai hàm do mình viết, kẹp giữa là anh rasterizer phần cứng tự cày:
+1 con shader cơ bản trong URP đi qua 2 hàm do mình viết, ở giữa là phần cứng rasterizer tự xử lý:
 
-1. **Vertex shader (`vert`)**: chạy một lần cho mỗi đỉnh của mesh. Việc bắt buộc là đổi vị trí đỉnh từ Object Space sang Clip Space để GPU biết vẽ nó ở đâu. Mấy trò làm cỏ lay theo gió, sóng biển nhấp nhô hay lá cờ bay phần phật đều đẩy đỉnh ở đây.
-2. **Rasterizer (GPU tự lo)**: nối đỉnh thành tam giác, tìm xem tam giác đè lên những pixel nào, rồi tự **nội suy** (interpolate) toàn bộ dữ liệu từ đỉnh (UV, normal, vị trí world) ra cho từng pixel nằm giữa.
-3. **Fragment shader (`frag`)**: chạy cho từng pixel ở trên và trả về màu cuối (`half4` RGBA, nằm từ `0..1` ở dải thường, hoặc đẩy quá `1` nếu muốn ăn HDR + Bloom sáng chói lòa).
+1. **Vertex shader (`vert`)**: chạy 1 lần cho mỗi đỉnh của mesh. Nhiệm vụ bắt buộc là chuyển vị trí đỉnh từ Object Space sang Clip Space để GPU biết vẽ nó ở đâu. Mấy hiệu ứng cỏ lay theo gió, sóng nước hay lá cờ bay đều đẩy đỉnh ở bước này.
+2. **Rasterizer (GPU tự làm)**: nối các đỉnh thành tam giác, tìm những pixel nằm trong tam giác đó, rồi tự **nội suy** (interpolate) dữ liệu từ đỉnh (UV, normal, vị trí world) ra cho từng pixel nằm giữa.
+3. **Fragment shader (`frag`)**: chạy cho từng pixel ở trên rồi trả về màu cuối (`half4` RGBA, nằm từ `0..1` ở dải thường, hoặc lớn hơn `1` nếu có HDR + Bloom).
 
-Nhìn hai hàm cốt lõi trong URP 17 thực ra gọn ơ thế này thôi:
+2 hàm cốt lõi trong URP 17 thực ra gọn như vầy thôi:
 
 ```hlsl
 Varyings vert(Attributes input)
@@ -47,21 +47,21 @@ half4 frag(Varyings input) : SV_Target
 }
 ```
 
-`vert` đưa đỉnh lên màn hình bằng hàm URP viết sẵn. Còn `frag` bỏ qua hết đèn đóm, quất thẳng một màu đỏ rực ra màn hình. Chạy lên nhìn hơi phèn một tí, nhưng nó là viên gạch đầu tiên cho mọi hiệu ứng xịn sò sau này.
+`vert` đưa đỉnh lên màn hình bằng hàm có sẵn của URP, còn `frag` bỏ qua hết ánh sáng và tô thẳng 1 màu đỏ. Khúc này nhìn hơi phèn tí nhưng nó là khung sườn cho tất cả shader phía sau đó nha.
 
-## Khi nào mới cần tự gõ shader?
+## Khi nào thì nên tự viết shader?
 
-Thực ra mọi thứ bạn thấy trong Unity đều đang chạy shader rồi (mặc định là `URP/Lit` hoặc `Unlit`). Đừng rảnh quá mà cái gì cũng tự viết lại, chỉ nên nhảy vào HLSL khi hàng có sẵn không chiều nổi game của bạn:
+Thực ra vật thể nào trong Unity cũng đang dùng shader rồi (mặc định là `URP/Lit` hoặc `Unlit`). Ae chỉ cần nhảy vào viết HLSL khi shader có sẵn không đáp ứng được game của mình:
 
-- Hiệu ứng gameplay cần phản hồi ngay: quái chớp trắng khi ăn đòn (hit flash), viền highlight mục tiêu, dissolve tan biến khi chết.
-- Chuyển động bề mặt không muốn đốt CPU hay gắn xương: cỏ gió, mặt nước, lá cờ.
+- Hiệu ứng gameplay: quái chớp trắng khi trúng đòn (hit flash), viền highlight mục tiêu, dissolve tan biến lúc chết.
+- Chuyển động bề mặt không tốn bone trên CPU: cỏ gió, mặt nước, lá cờ.
 - Art style riêng: cel-shading/toon nhiều bậc, rim light, hatch shadow.
-- Tối ưu mobile hoặc Meta Quest VR: cắt sạch mấy phần PBR nặng nề của `URP/Lit` mà game bạn chẳng thèm dùng tới để giữ vững 72 đến 90 FPS.
+- Tối ưu mobile hoặc Meta Quest VR: cắt bớt tính năng PBR nặng của `URP/Lit` để giữ FPS ổn định.
 
-## Cảnh báo nhỏ trước khi copy code trên mạng
+## Lưu ý nhỏ trước khi copy code trên mạng
 
-Rất nhiều bài hướng dẫn cũ trên Google vẫn dùng cú pháp thời Built-in Render Pipeline: thấy chữ `CGPROGRAM ... ENDCG` hay `#include "UnityCG.cginc"` là né vội nhé. Bê đám đó vào Unity 6 URP thì nhẹ là gãy SRP Batcher, nặng là Unity tặng ngay **skin hồng cánh sen huyền thoại** vì lỗi compile.
+Nhiều bài hướng dẫn cũ trên mạng vẫn dùng cú pháp của Built-in Render Pipeline với `CGPROGRAM ... ENDCG` và `#include "UnityCG.cginc"`. Bê đám đó vào Unity 6 URP là dễ gãy SRP Batcher hoặc ra luôn màu hồng cánh sen huyền thoại vì lỗi compile đó nha.
 
-Cả bộ sổ tay này Bill viết chuẩn cho **Unity 6 (URP 17)**: 100% dùng `HLSLPROGRAM ... ENDHLSL`, kéo thư viện từ `Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl` và gói biến cẩn thận trong `CBUFFER_START(UnityPerMaterial)`.
+Toàn bộ bộ tài liệu này mình viết cho **Unity 6 (URP 17)**: dùng `HLSLPROGRAM ... ENDHLSL`, include `Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl` và gom biến vào `CBUFFER_START(UnityPerMaterial)`.
 
-Đọc lý thuyết thế đủ nóng máy rồi, sang trang tiếp theo tự tay dựng con [Shader đầu tiên](/docs/hlsl/shader-dau-tien) chạy cho sướng tay thôi!
+Oke xong phần nhập môn rồi, ae sang bài tiếp theo để tự tay dựng con [Shader đầu tiên](/docs/hlsl/shader-dau-tien) chạy thử nhé!
