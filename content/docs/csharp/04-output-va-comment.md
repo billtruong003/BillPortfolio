@@ -1,133 +1,91 @@
 ---
 title: "Output và comment trong C#"
-description: "In ra màn hình trong C# với Console.WriteLine và Console.Write, khác nhau ở chỗ xuống dòng, cùng cách viết comment một dòng và nhiều dòng."
+description: "Xuất dữ liệu bằng Console.WriteLine và Console.Write, các kiểu comment trong C# và tương đương Debug.Log trong Unity."
 section: "Bắt đầu"
 order: 4
-tags: ["output", "Console.WriteLine", "comment"]
-image: /images/docs/csharp/output-va-comment.webp
-imageIdea: "Nhân vật anime làm người dẫn chuyện trong game RPG, cầm loa nói vào khung thoại trên màn hình, bên cạnh dán mấy tờ giấy note ghi chú bằng dấu '//'."
-imagePrompt: "Edit this image: the character is an RPG narrator speaking into a megaphone, and a retro game dialogue box on a big screen shows 'Console.WriteLine(\"Quest started!\")'. Sticky notes starting with '//' are stuck on the screen frame. Keep the original art style, 16:9."
+tags: ["output", "Console.WriteLine", "comment", "Debug.Log"]
 ---
 
-Output là những gì chương trình in ra cho người dùng thấy. Trong C# chạy trên cửa sổ dòng lệnh, bạn in bằng `Console.WriteLine` và `Console.Write`. Trang này cũng nói về comment: những dòng ghi chú mà trình biên dịch bỏ qua.
+Trong chương trình console, toàn bộ log và kết quả chạy được xuất qua lớp `Console`. Song song đó, comment giúp chú thích ý định thiết kế hoặc tạm vô hiệu hóa một đoạn lệnh khi debug.
 
-## Console.WriteLine
+## Console.WriteLine và Console.Write
 
-`WriteLine` in ra nội dung rồi **xuống dòng**. Lệnh in tiếp theo sẽ bắt đầu ở dòng mới.
+Sự khác biệt duy nhất giữa hai phương thức là ký tự xuống dòng ở cuối:
 
-```csharp
-Console.WriteLine("Nhiệm vụ: Diệt 10 con Slime");
-Console.WriteLine("Phần thưởng: 100 vàng");
-// Nhiệm vụ: Diệt 10 con Slime
-// Phần thưởng: 100 vàng
-```
-
-In số thì không cần dấu nháy:
+- `Console.WriteLine(...)`: in nội dung rồi xuống dòng mới. Gọi không tham số `Console.WriteLine()` sẽ in một dòng trống.
+- `Console.Write(...)`: in nội dung và giữ con trỏ trên cùng dòng hiện tại.
 
 ```csharp
-Console.WriteLine(42);     // 42
-Console.WriteLine(10 + 5); // 15
-```
-
-Chú ý dòng thứ hai: C# tính `10 + 5` trước rồi mới in `15`. Nếu bạn viết `"10 + 5"` trong dấu nháy thì nó in nguyên văn chữ `10 + 5`.
-
-## Console.Write
-
-`Write` in ra mà **không xuống dòng**. Lệnh in sau sẽ nối tiếp ngay trên cùng dòng.
-
-```csharp
+Console.WriteLine("Nhiệm vụ: Diệt 10 Slime");
 Console.Write("HP: ");
 Console.Write(80);
-Console.Write("/100");
+Console.WriteLine("/100");
+// Nhiệm vụ: Diệt 10 Slime
 // HP: 80/100
 ```
 
-Người mới hay dùng `Write` rồi thắc mắc sao mọi thứ dính thành một dòng dài. Quy tắc dễ nhớ: muốn xuống dòng thì dùng `WriteLine`. Dùng `Write` khi muốn ghép nhiều mảnh vào cùng một dòng, như thanh máu ở trên.
-
-Gọi `Console.WriteLine()` không có gì trong ngoặc sẽ in ra một dòng trống. Hay dùng để ngăn cách các phần:
+Truyền biểu thức số không có dấu nháy kép thì C# tính toán trước rồi mới in kết quả. Nếu đặt trong dấu nháy kép, nó chỉ là chuỗi văn bản thuần:
 
 ```csharp
-Console.Write("Vàng: ");
-Console.WriteLine(250);
-Console.WriteLine();
-Console.WriteLine("Kho đồ trống.");
-// Vàng: 250
-//
-// Kho đồ trống.
+Console.WriteLine(10 + 5);   // 15
+Console.WriteLine("10 + 5"); // 10 + 5
 ```
 
-## Ghép chữ và số
+Quên dấu nháy kép quanh văn bản (ví dụ `Console.WriteLine(Game Over);`) sẽ gây lỗi biên dịch `CS0103` và `CS1003` vì trình biên dịch hiểu `Game` là một định danh biến.
 
-Dùng dấu `+` để nối chữ với số trong một lần in:
+Để ghép biến vào chuỗi, bạn có thể nối bằng `+` hoặc dùng chuỗi nội suy `$"..."` (gọn và ít lỗi hơn, xem chi tiết tại [Chuỗi](/docs/csharp/chuoi)):
 
 ```csharp
 int gold = 250;
-Console.WriteLine("Bạn có " + gold + " vàng"); // Bạn có 250 vàng
+Console.WriteLine("Bạn có " + gold + " vàng");
+Console.WriteLine($"Bạn có {gold} vàng");
 ```
 
-Có cách gọn hơn là chuỗi nội suy `$"..."`, sẽ học ở trang [chuỗi](/docs/csharp/chuoi).
+## Comment trong C#
 
-> **Lỗi hay gặp:** quên dấu nháy kép quanh chữ, ví dụ `Console.WriteLine(Game Over);`. C# hiểu `Game` là tên biến và báo lỗi CS0103 (không tìm thấy tên) cùng CS1003 (lỗi cú pháp). Chữ muốn in nguyên văn phải nằm trong `"..."`.
+Trình biên dịch bỏ qua hoàn toàn comment khi sinh mã thực thi. C# hỗ trợ 3 dạng comment:
 
-## Comment một dòng
+### 1. Comment một dòng (`//`)
 
-Mọi thứ sau `//` tới hết dòng là comment. Chương trình chạy như thể dòng đó không có.
+Áp dụng từ dấu `//` tới hết dòng. Dùng để ghi chú ngắn hoặc tắt tạm một dòng lệnh khi thử nghiệm (phím tắt nhanh trong VS Code: `Ctrl+/` hoặc `Cmd+/`).
 
 ```csharp
-// Máu tối đa của người chơi
 int maxHp = 100;
-int hp = maxHp; // bắt đầu với đầy máu
-Console.WriteLine(hp); // 100
+int hp = maxHp;
+// Console.WriteLine($"[Debug] Initial HP: {hp}");
 ```
 
-Comment dùng để giải thích **vì sao** code viết như vậy, không phải kể lại code làm gì. Viết `// cộng 1 vào level` ngay trên `level++` là thừa. Viết `// qua boss thì lên cấp ngay, không chờ đủ kinh nghiệm` thì có ích.
+### 2. Comment nhiều dòng (`/* ... */`)
 
-## Comment nhiều dòng
-
-Bọc đoạn ghi chú dài giữa `/*` và `*/`:
+Dùng cho ghi chú dài hoặc tạm khóa một khối lệnh.
 
 ```csharp
 /*
-  Công thức sát thương tạm thời.
-  Sẽ đổi khi có hệ thống giáp.
-*/
+ * Công thức sát thương tạm thời cho prototype.
+ * Sẽ thay bằng DamageCalculator khi có hệ thống kháng nguyên tố.
+ */
 int damage = 12;
-Console.WriteLine(damage); // 12
 ```
 
-## Tắt tạm một dòng code
+### 3. XML documentation comment (`///`)
 
-Comment còn dùng để tắt tạm một lệnh mà không xoá nó, tiện khi thử nghiệm:
+Đặt ngay trên khai báo lớp hoặc phương thức. Visual Studio, Rider và VS Code đọc phần này để hiển thị tooltip hướng dẫn khi bạn rê chuột lên tên hàm ở nơi khác.
 
 ```csharp
-Console.WriteLine("Bắt đầu màn 1");
-// Console.WriteLine("Debug: vị trí người chơi = 0");
-Console.WriteLine("Quái xuất hiện!");
-// Bắt đầu màn 1
-// Quái xuất hiện!
+/// <summary>Tính lượng sát thương thực nhận sau khi trừ giáp.</summary>
+int CalcFinalDamage(int rawDamage, int armor) => Math.Max(rawDamage - armor, 0);
 ```
 
-Trong VS Code, bôi đen vài dòng rồi bấm `Ctrl+/` để comment hoặc bỏ comment cả khối.
+Nguyên tắc viết comment sạch: chỉ giải thích **tại sao** logic tồn tại (ràng buộc game design, workaround bug engine), không mô tả lại những gì code đã tự thể hiện.
 
-## Bài tập
+## Tương đương trong Unity
 
-In ra khung thông tin nhân vật đúng như sau, dùng ít nhất một lần `Console.Write`:
+Unity không hiển thị output của `Console.WriteLine` lên Console Window một cách hữu ích như API riêng của engine. Khi chuyển sang Unity, bạn sẽ dùng lớp `UnityEngine.Debug`:
 
-```text
-Tên: Aki
-HP: 90/100
-```
+| Mục đích | .NET Console | Unity Engine |
+| --- | --- | --- |
+| Log thông tin thường | `Console.WriteLine(msg)` | `Debug.Log(msg)` |
+| Cảnh báo vàng | `Console.Error.WriteLine(msg)` | `Debug.LogWarning(msg)` |
+| Báo lỗi đỏ (có stack trace) | `Console.Error.WriteLine(msg)` | `Debug.LogError(msg)` |
 
-<details>
-<summary>Xem đáp án</summary>
-
-```csharp
-Console.WriteLine("Tên: Aki");
-Console.Write("HP: ");
-Console.Write(90);
-Console.WriteLine("/100");
-// Tên: Aki
-// HP: 90/100
-```
-
-</details>
+Lưu ý hiệu năng: `Debug.Log` trong Unity tạo chuỗi và ghi stack trace tốn CPU/GC đáng kể. Tránh gọi `Debug.Log` bên trong `Update()` và nên bọc bằng cờ điều kiện (`#if UNITY_EDITOR` hoặc `[Conditional("UNITY_EDITOR")]`) trước khi build bản release.

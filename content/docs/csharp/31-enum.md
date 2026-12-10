@@ -1,107 +1,32 @@
 ---
 title: "Enum trong C#"
-description: "Enum trong C# là kiểu có một nhóm giá trị đặt tên sẵn. Dùng enum cho trạng thái nhân vật, kết hợp với switch, và ép enum sang số nguyên."
+description: "Khai báo enum cho trạng thái cố định, kết hợp với switch expression, kiểm soát giá trị số nguyên khi serialize và dùng [Flags] enum cho trạng thái kết hợp trong Unity."
 section: "Hướng đối tượng"
 order: 31
-tags: ["enum", "switch", "trạng thái", "state"]
-image: /images/docs/csharp/enum.webp
-imageIdea: "Nhân vật anime xoay một chiếc núm vặn lớn trên tường có đúng bốn nấc 'Idle', 'Run', 'Jump', 'Dead', mỗi lần vặn thì cái bóng của nhân vật đổi tư thế theo."
-imagePrompt: "Edit this image: the character turns a big retro wall dial with exactly four labeled positions: 'Idle', 'Run', 'Jump', 'Dead'. The dial points to 'Jump', and the character's shadow on the wall is mid-jump. Keep the original art style, 16:9."
+tags: ["enum", "Flags", "switch", "trạng thái", "state"]
 ---
 
-Enum (enumeration) là một kiểu dữ liệu chỉ nhận một trong vài giá trị đặt tên sẵn. Trạng thái nhân vật là ví dụ kinh điển: đứng yên, chạy, nhảy, chết. Không có trạng thái nào khác, và enum bắt code tuân theo đúng danh sách đó.
+Enum (enumeration) định nghĩa một tập hữu hạn các hằng số có tên rõ ràng. Dùng `PlayerState.Running` thay cho chuỗi `"running"` hay con số `1` giúp trình biên dịch bắt ngay lỗi gõ nhầm, editor gợi ý tự động và không bao giờ phải đoán số `3` nghĩa là gì sau vài tháng quay lại đọc code.
 
-## Vấn đề: lưu trạng thái bằng chuỗi hoặc số
+## Khai báo enum và dùng với `switch`
 
-Cách người mới hay làm là dùng `string state = "running";` hoặc `int state = 1;` rồi tự nhớ 1 là chạy, 2 là nhảy.
+Enum không so sánh trực tiếp với chuỗi (`state == "Running"` báo CS0019), mà luôn so với các giá trị thuộc chính kiểu enum đó. Khi đặt trong file top-level statements, khai báo `enum` nằm ở cuối file sau phần code chạy để tránh CS8803.
 
-```csharp
-string state = "runing"; // gõ thiếu chữ n
-
-if (state == "running")
-{
-    Console.WriteLine("Phát animation chạy");
-}
-// không in gì, và trình biên dịch không báo lỗi
-```
-
-Gõ sai một chữ là bug câm: code vẫn chạy, chỉ là nhân vật không bao giờ chạy. Với số thì còn tệ hơn, sáu tháng sau không ai nhớ `3` là gì.
-
-## Khai báo và dùng enum
-
-```csharp
-PlayerState state = PlayerState.Idle;
-Console.WriteLine(state); // Idle
-
-state = PlayerState.Running;
-Console.WriteLine(state); // Running
-
-if (state == PlayerState.Running)
-{
-    Console.WriteLine("Phát animation chạy");
-}
-// Phát animation chạy
-
-enum PlayerState
-{
-    Idle,
-    Running,
-    Jumping,
-    Dead
-}
-```
-
-Giờ gõ sai `PlayerState.Runing` là lỗi biên dịch ngay, không đợi tới lúc chơi mới phát hiện. Viết `PlayerState.` trong editor còn được gợi ý đủ danh sách.
-
-Giống class, enum trong top-level statements phải khai báo ở cuối file, sau code chạy, không thì gặp lỗi CS8803.
-
-> **Lỗi hay gặp:** so sánh enum với chuỗi, như `if (state == "Running")`. C# báo CS0019 "Operator '==' cannot be applied to operands of type 'PlayerState' and 'string'". Luôn so với `PlayerState.Running`.
-
-## Switch trên enum
-
-Enum đi cùng [switch](/docs/csharp/switch) rất tự nhiên: mỗi trạng thái một `case`.
-
-```csharp
-PlayerState state = PlayerState.Jumping;
-
-switch (state)
-{
-    case PlayerState.Idle:
-        Console.WriteLine("Đứng thở");
-        break;
-    case PlayerState.Running:
-        Console.WriteLine("Chạy, tốc độ 6");
-        break;
-    case PlayerState.Jumping:
-        Console.WriteLine("Đang trên không, không nhảy thêm được");
-        break;
-    case PlayerState.Dead:
-        Console.WriteLine("Hiện màn hình Game Over");
-        break;
-}
-// Đang trên không, không nhảy thêm được
-
-enum PlayerState
-{
-    Idle,
-    Running,
-    Jumping,
-    Dead
-}
-```
-
-Với trường hợp chỉ cần trả về một giá trị, switch expression gọn hơn:
+Enum kết hợp rất gọn với [switch](/docs/csharp/switch) expression:
 
 ```csharp
 PlayerState state = PlayerState.Running;
 
 float speed = state switch
 {
+    PlayerState.Idle => 0f,
     PlayerState.Running => 6f,
     PlayerState.Jumping => 4f,
+    PlayerState.Dead => 0f,
     _ => 0f
 };
-Console.WriteLine(speed); // 6
+
+Console.WriteLine($"{state}: tốc độ {speed}"); // Running: tốc độ 6
 
 enum PlayerState
 {
@@ -112,28 +37,9 @@ enum PlayerState
 }
 ```
 
-`_` là nhánh mặc định cho mọi trạng thái còn lại.
+## Giá trị số nguyên bên dưới và bẫy serialization
 
-## Enum là số nguyên bên dưới
-
-Mỗi giá trị enum thật ra là một `int`, bắt đầu từ 0 theo thứ tự khai báo. [Ép kiểu](/docs/csharp/ep-kieu) để xem hoặc chuyển ngược lại.
-
-```csharp
-Console.WriteLine((int)PlayerState.Jumping); // 2
-
-PlayerState loaded = (PlayerState)3;
-Console.WriteLine(loaded); // Dead
-
-enum PlayerState
-{
-    Idle,
-    Running,
-    Jumping,
-    Dead
-}
-```
-
-Bạn có thể tự gán số. Việc này hữu ích khi giá trị có ý nghĩa, như độ hiếm của vật phẩm ảnh hưởng tới giá bán:
+Mặc định, mỗi thành viên enum tương ứng một số `int` tăng dần từ `0` (`Idle = 0`, `Running = 1`, ...). Bạn có thể [ép kiểu](/docs/csharp/ep-kieu) qua lại giữa enum và `int`, hoặc gán số tường minh ngay khi khai báo.
 
 ```csharp
 Rarity rarity = Rarity.Epic;
@@ -149,39 +55,42 @@ enum Rarity
 }
 ```
 
-Lưu ý khi lưu game: nếu bạn lưu enum dưới dạng số rồi sau này chèn giá trị mới vào giữa danh sách, các số phía sau bị dịch đi và file save cũ đọc sai. Thêm giá trị mới vào cuối, hoặc gán số cố định như ví dụ `Rarity`.
+**Lưu ý thực chiến khi lưu game và làm Unity Prefab:** Unity lưu field enum vào file scene/prefab dưới dạng số nguyên bên dưới, không lưu tên chữ. Nếu bạn có `Idle = 0, Running = 1, Dead = 2` rồi sau này chèn `Crouching` vào giữa `Idle` và `Running`, mọi Prefab cũ từng chọn `Dead` (số 2) sẽ đột ngột biến thành `Running` hoặc lệch sang giá trị sai. Quy tắc an toàn là luôn thêm phần tử mới vào cuối enum, hoặc gán số nguyên cố định ngay từ đầu.
 
-## Trong Unity
+## `[Flags]` enum: kết hợp nhiều trạng thái cùng lúc
 
-Field kiểu enum `public` hoặc có `[SerializeField]` hiện trong Inspector dưới dạng danh sách thả xuống. Đây là cách gọn để designer chọn loại quái, loại vũ khí mà không gõ chuỗi.
-
-## Bài tập
-
-Tạo enum `Weather` gồm `Sunny`, `Rain`, `Storm`. Viết switch expression trả về hệ số tầm nhìn: `Sunny` là 1.0, `Rain` là 0.5, `Storm` là 0.25. In tầm nhìn khi thời tiết là `Rain` với tầm nhìn gốc là 50.
-
-<details>
-<summary>Xem đáp án</summary>
+Một nhân vật không thể vừa `Idle` vừa `Running`, nhưng hoàn toàn có thể vừa bị trúng độc, vừa bị thiêu đốt, vừa bị làm choáng. Thay vì khai báo 5 biến `bool` rời rạc, hãy dùng enum gắn `[Flags]` với các giá trị là lũy thừa của 2 (`1 << 0`, `1 << 1`, `1 << 2`, ...).
 
 ```csharp
-Weather weather = Weather.Rain;
-float baseView = 50f;
+StatusEffect status = StatusEffect.Poisoned | StatusEffect.Burned;
 
-float factor = weather switch
+Console.WriteLine(status);                             // Poisoned, Burned
+Console.WriteLine(status.HasFlag(StatusEffect.Burned)); // True
+
+// Thêm hiệu ứng
+status |= StatusEffect.Stunned;
+
+// Gỡ hiệu ứng
+status &= ~StatusEffect.Poisoned;
+
+bool isStunned = (status & StatusEffect.Stunned) != 0;
+Console.WriteLine($"{status} | Stunned: {isStunned}"); // Burned, Stunned | Stunned: True
+
+[Flags]
+enum StatusEffect
 {
-    Weather.Sunny => 1.0f,
-    Weather.Rain => 0.5f,
-    Weather.Storm => 0.25f,
-    _ => 1.0f
-};
-
-Console.WriteLine($"{weather}: tầm nhìn {baseView * factor}"); // Rain: tầm nhìn 25
-
-enum Weather
-{
-    Sunny,
-    Rain,
-    Storm
+    None = 0,
+    Poisoned = 1 << 0, // 1
+    Burned = 1 << 1,   // 2
+    Stunned = 1 << 2,  // 4
+    Frozen = 1 << 3    // 8
 }
 ```
 
-</details>
+- Ghép nhiều cờ bằng toán tử OR bit (`|`).
+- Gỡ cờ bằng `&= ~Flag`.
+- Kiểm tra cờ bằng `HasFlag(...)` cho dễ đọc, hoặc dùng phép bit `(status & StatusEffect.Stunned) != 0` trong các vòng lặp nóng như `Update()` của Unity để tránh boxing ở một số bản runtime cũ.
+
+## Trong Unity Inspector
+
+Field kiểu enum bình thường (`[SerializeField] private Rarity itemRarity;`) hiển thị trong Inspector thành dropdown chọn một giá trị. Với `[Flags]` enum, Unity tự động hiển thị thành **multi-select dropdown** (có sẵn nút `Nothing` và `Everything`), rất tiện để designer cấu hình nhóm kháng hiệu ứng hay nhóm mục tiêu cho kỹ năng mà không cần viết custom editor.

@@ -1,19 +1,21 @@
 ---
 title: "Break và continue trong C#"
-description: "Dùng break để thoát vòng lặp sớm và continue để bỏ qua một lượt trong C#, kèm ví dụ tìm vật phẩm, bỏ qua quái đã chết và lỗi hay gặp."
+description: "Điều khiển luồng giữa vòng lặp với break và continue trong C#: dừng tìm kiếm sớm, lọc nhanh phần tử, bẫy continue trong while và thoát nhiều vòng lồng nhau."
 section: "Điều khiển luồng"
 order: 17
 tags: ["break", "continue", "vòng lặp"]
-image: /images/docs/csharp/break-continue.webp
-imageIdea: "Nhân vật anime đi dọc hành lang hầm ngục có nhiều rương báu, nhảy qua một rương rỗng có biển 'continue', và dừng lại vui mừng ở rương có chìa khoá với biển 'break'."
-imagePrompt: "Edit this image: the character walks down a dungeon corridor lined with treasure chests. The character hops over an empty chest with a small sign reading 'continue', and stops happily at an open chest containing a golden key, with a sign reading 'break'. Keep the original art style, 16:9."
 ---
 
-Bình thường một vòng lặp chạy hết mọi lượt rồi mới dừng. `break` và `continue` cho bạn can thiệp giữa chừng: `break` thoát hẳn khỏi vòng lặp, `continue` bỏ qua phần còn lại của lượt hiện tại và sang lượt tiếp theo.
+`break` và `continue` cho phép can thiệp vào vòng lặp (`for`, `while`, `do while`, `foreach`) trước khi nó chạy hết các lượt:
 
-## break: thoát vòng lặp ngay
+| Lệnh | Tác dụng | Dùng được ở đâu |
+| --- | --- | --- |
+| `break` | Thoát hẳn vòng lặp (hoặc `switch`) ngay lập tức | Vòng lặp và [switch](/docs/csharp/switch) |
+| `continue` | Bỏ qua phần còn lại của lượt hiện tại, sang lượt tiếp theo | Chỉ trong vòng lặp (viết ở ngoài báo CS0139) |
 
-Ví dụ: lục 10 rương báu, tìm thấy chìa khoá thì dừng. Không có `break`, vòng lặp vẫn mở nốt mấy rương còn lại dù đã có thứ cần tìm.
+## `break`: dừng ngay khi đạt mục tiêu
+
+Dùng `break` khi chỉ cần tìm kết quả đầu tiên thoả điều kiện (tìm mục tiêu gần nhất, kiểm tra xem túi có chìa khoá không) để tránh duyệt thừa phần còn lại:
 
 ```csharp
 int keyChest = 4;
@@ -36,37 +38,11 @@ Console.WriteLine("Rời hầm ngục");
 // Rời hầm ngục
 ```
 
-Khi gặp `break`, C# nhảy thẳng tới lệnh đầu tiên **sau** vòng lặp. Các rương 5 tới 10 không được mở.
+Các rương từ 5 đến 10 không bị kiểm tra. `break` cũng là cách thoát chuẩn của vòng `while (true)` (xem thêm ở [vòng lặp while](/docs/csharp/vong-lap-while)).
 
-`break` hay đi với `while (true)` để làm vòng lặp chỉ thoát từ bên trong:
+## `continue`: giữ thân vòng lặp phẳng
 
-```csharp
-int hp = 40;
-int turn = 0;
-
-while (true)
-{
-    turn++;
-    hp -= 15;
-    if (hp <= 0)
-    {
-        break;
-    }
-    Console.WriteLine($"Lượt {turn}: còn {hp} máu");
-}
-Console.WriteLine($"Gục ở lượt {turn}");
-// Lượt 1: còn 25 máu
-// Lượt 2: còn 10 máu
-// Gục ở lượt 3
-```
-
-Xem thêm về vòng lặp này ở trang [vòng lặp while](/docs/csharp/vong-lap-while).
-
-## continue: bỏ qua lượt này
-
-`continue` không thoát vòng lặp. Nó bỏ qua các lệnh còn lại trong lượt hiện tại, rồi quay lên đầu vòng cho lượt kế tiếp.
-
-Ví dụ: bắn vào 5 con quái, bỏ qua những con đã chết (máu bằng 0).
+`continue` đóng vai trò như guard clause bên trong vòng lặp. Thay vì bọc cả đoạn xử lý dài trong `if (enemyHp[i] > 0) { ... }`, bạn loại ngay trường hợp không hợp lệ ở đầu vòng:
 
 ```csharp
 int[] enemyHp = { 30, 0, 12, 0, 45 };
@@ -77,6 +53,7 @@ for (int i = 0; i < enemyHp.Length; i++)
     {
         continue;
     }
+
     Console.WriteLine($"Bắn quái {i}, máu {enemyHp[i]}");
 }
 // Bắn quái 0, máu 30
@@ -84,32 +61,20 @@ for (int i = 0; i < enemyHp.Length; i++)
 // Bắn quái 4, máu 45
 ```
 
-`int[]` là một mảng, tức danh sách các số nằm liền nhau. Ở đây chỉ cần biết `enemyHp[i]` là máu của con quái thứ `i`.
+## Bẫy `continue` trong vòng `while`
 
-Không có `continue`, bạn phải bọc toàn bộ phần còn lại trong một `if` lớn. Khi phần đó dài, `continue` giữ code phẳng và dễ đọc hơn: loại trường hợp không cần xử lý ngay đầu, phần chính nằm bên dưới.
-
-## Với vòng lặp while, cẩn thận continue
-
-Trong `for`, bước nhảy `i++` vẫn chạy sau `continue`. Trong `while`, bạn tự tăng biến đếm, và `continue` có thể nhảy qua mất dòng đó.
+Trong `for`, phần bước nhảy (`i++`) luôn chạy kể cả khi gặp `continue`. Nhưng trong `while`, bạn tự viết lệnh tăng biến đếm; nếu đặt nó **sau** `continue`, biến đếm sẽ kẹt mãi và gây vòng lặp vô hạn:
 
 ```csharp
-int wave = 0;
-while (wave < 5)
-{
-    if (wave == 2)
-    {
-        continue; // wave mãi là 2
-    }
-    Console.WriteLine($"Wave {wave}");
-    wave++;
-}
-```
+// Sai: khi wave == 2, continue nhảy qua wave++ -> kẹt vô hạn
+// int wave = 0;
+// while (wave < 5)
+// {
+//     if (wave == 2) continue;
+//     wave++;
+// }
 
-> **Lỗi hay gặp:** đặt lệnh tăng biến đếm **sau** `continue` trong `while`. Khi `wave == 2`, `continue` quay về đầu vòng mà `wave` chưa kịp tăng, nên điều kiện lặp lại y nguyên. Chương trình rơi vào vòng lặp vô hạn, không báo lỗi. Tăng biến đếm trước khi `continue`, hoặc chuyển sang `for`.
-
-Cách sửa:
-
-```csharp
+// Đúng: tăng biến đếm trước khi xét continue (hoặc đổi sang for)
 int wave = 0;
 while (wave < 5)
 {
@@ -126,9 +91,9 @@ while (wave < 5)
 // Wave 5
 ```
 
-## break chỉ thoát một tầng
+## Thoát vòng lặp lồng nhau
 
-Nếu có hai vòng lặp lồng nhau, `break` ở vòng trong chỉ thoát vòng trong. Vòng ngoài vẫn chạy tiếp.
+`break` chỉ thoát **một tầng** vòng lặp gần nhất chứa nó. Vòng ngoài vẫn tiếp tục chạy bình thường:
 
 ```csharp
 for (int floor = 1; floor <= 2; floor++)
@@ -137,7 +102,7 @@ for (int floor = 1; floor <= 2; floor++)
     {
         if (room == 2)
         {
-            break;
+            break; // chỉ thoát vòng room
         }
         Console.WriteLine($"Tầng {floor}, phòng {room}");
     }
@@ -146,11 +111,11 @@ for (int floor = 1; floor <= 2; floor++)
 // Tầng 2, phòng 1
 ```
 
-Ngoài vòng lặp, `break` còn dùng để kết thúc mỗi `case` trong [switch](/docs/csharp/switch). `continue` thì chỉ dùng được trong vòng lặp. Viết nó ở ngoài sẽ báo lỗi CS0139.
+Khi cần thoát hẳn cả 2-3 tầng vòng lặp (ví dụ tìm một ô thoả điều kiện trên bản đồ lưới 2D), cách sạch nhất là tách đoạn duyệt thành một [hàm](/docs/csharp/ham) và dùng `return` ngay khi tìm thấy. Cách này rõ hơn nhiều so với đặt cờ `bool found = true` để `break` từng tầng.
 
 ## Bài tập
 
-Cho điểm của các lượt chơi `{ 120, -1, 300, 80, -1, 950, 40 }`. Giá trị `-1` là lượt bị lỗi, hãy bỏ qua. Cộng dồn điểm các lượt hợp lệ, nhưng dừng ngay khi tổng đạt từ 1000 trở lên. In tổng cuối cùng.
+Cho mảng điểm các lượt chơi `{ 120, -1, 300, 80, -1, 950, 40 }`. Giá trị `-1` là lượt lỗi cần bỏ qua. Cộng dồn các lượt hợp lệ, dừng ngay khi tổng đạt từ `1000` trở lên, rồi in tổng cuối cùng.
 
 <details>
 <summary>Xem đáp án</summary>
@@ -177,6 +142,6 @@ for (int i = 0; i < scores.Length; i++)
 Console.WriteLine(total); // 1450
 ```
 
-Cộng 120, 300, 80 được 500. Cộng thêm 950 thành 1450, vượt 1000 nên dừng, lượt 40 không được cộng.
+Cộng `120 + 300 + 80 = 500`, cộng thêm `950` thành `1450 >= 1000` nên `break`; lượt `40` không được cộng.
 
 </details>

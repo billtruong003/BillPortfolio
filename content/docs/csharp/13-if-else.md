@@ -1,36 +1,14 @@
 ---
 title: "Câu lệnh if else trong C#"
-description: "Rẽ nhánh chương trình với if, else if, else và toán tử ba ngôi trong C#, kèm lý do vì sao thứ tự các điều kiện quyết định kết quả."
+description: "Rẽ nhánh trong C# với if, else if, else, guard clause để tránh lồng khối sâu, thứ tự kiểm tra ngưỡng và toán tử ba ngôi."
 section: "Điều khiển luồng"
 order: 13
-tags: ["if", "else", "rẽ nhánh", "toán tử ba ngôi"]
-image: /images/docs/csharp/if-else.webp
-imageIdea: "Nhân vật anime đứng ở ngã ba đường trong rừng, cột biển chỉ đường có ba tấm gỗ ghi 'if (hp > 50)', 'else if (hp > 0)', 'else', mỗi hướng dẫn tới một nơi khác: đấu trường, quán trọ, nghĩa địa."
-imagePrompt: "Edit this image: the character stands at a forest crossroads in front of a wooden signpost with three arrows reading 'if (hp > 50)', 'else if (hp > 0)' and 'else'. The paths lead to an arena, a cozy inn and a small graveyard. Keep the original art style, 16:9."
+tags: ["if", "else", "guard clause", "toán tử ba ngôi"]
 ---
 
-`if` cho chương trình chọn đường: điều kiện đúng thì làm việc này, sai thì làm việc khác. Nhờ nó mà game biết khi nào hiện Game Over, khi nào cho lên cấp, khi nào mở cửa. Điều kiện trong `if` luôn là một giá trị [bool](/docs/csharp/bool).
+`if` rẽ nhánh thực thi dựa trên một biểu thức [bool](/docs/csharp/bool). Trong gameplay code, cách viết `if` quyết định trực tiếp việc hàm dài có dễ đọc và bảo trì hay không.
 
-## if
-
-```csharp
-int hp = 0;
-
-if (hp <= 0)
-{
-    Console.WriteLine("Game Over"); // Game Over
-}
-```
-
-Điều kiện đặt trong ngoặc tròn. Đúng thì chạy khối lệnh trong ngoặc nhọn, sai thì bỏ qua cả khối.
-
-> **Lỗi hay gặp:** đặt dấu chấm phẩy ngay sau điều kiện: `if (hp <= 0);`. Dấu `;` kết thúc câu `if` bằng một lệnh rỗng, khối `{ }` bên dưới thành khối độc lập và **luôn chạy**. C# chỉ cảnh báo CS0642, không báo lỗi, nên rất dễ bỏ sót.
-
-Nếu khối chỉ có một lệnh, bạn được bỏ ngoặc nhọn. Tuy vậy nên giữ ngoặc. Sau này thêm lệnh thứ hai mà quên thêm ngoặc thì lệnh đó sẽ luôn chạy.
-
-## else
-
-`else` là đường còn lại khi điều kiện sai:
+## Cú pháp cơ bản
 
 ```csharp
 int gold = 80;
@@ -46,71 +24,23 @@ else
 }
 ```
 
-## else if
+C# cho phép bỏ `{ }` nếu nhánh chỉ có một câu lệnh, nhưng trong dự án thực tế nên giữ ngoặc nhọn. Thêm dòng thứ hai sau này mà quên bọc `{ }` sẽ làm dòng mới chạy vô điều kiện. Tương tự, đừng gõ nhầm dấu `;` ngay sau ngoặc tròn `if (hp <= 0);` vì nó kết thúc câu `if` bằng một lệnh rỗng (cảnh báo CS0642) khiến khối `{ }` bên dưới luôn chạy.
 
-Khi có nhiều hơn hai trường hợp, nối thêm `else if`. C# kiểm tra từ trên xuống, gặp điều kiện đúng **đầu tiên** thì chạy khối đó và bỏ qua toàn bộ phần còn lại.
+## Thứ tự ngưỡng trong `else if`
 
-```csharp
-int score = 8200;
-
-if (score >= 10000)
-{
-    Console.WriteLine("Hạng S");
-}
-else if (score >= 8000)
-{
-    Console.WriteLine("Hạng A"); // Hạng A
-}
-else if (score >= 5000)
-{
-    Console.WriteLine("Hạng B");
-}
-else
-{
-    Console.WriteLine("Hạng C");
-}
-```
-
-`8200` cũng lớn hơn `5000`, nhưng C# đã dừng ở `Hạng A` nên không bao giờ xét tới dòng đó.
-
-## Thứ tự điều kiện quan trọng
-
-Vì C# dừng ở điều kiện đúng đầu tiên, đặt sai thứ tự sẽ cho ra kết quả sai mà không có lỗi nào báo. Người mới hay viết thế này:
+Chuỗi `if / else if / else` kiểm tra từ trên xuống và dừng ngay tại nhánh đúng đầu tiên. Với các khoảng giá trị lồng nhau, điều kiện hẹp nhất (hoặc ưu tiên cao nhất) phải đặt trước:
 
 ```csharp
-int score = 12000;
-
-if (score >= 5000)
-{
-    Console.WriteLine("Hạng B"); // Hạng B
-}
-else if (score >= 8000)
-{
-    Console.WriteLine("Hạng A");
-}
-else if (score >= 10000)
-{
-    Console.WriteLine("Hạng S");
-}
-```
-
-`12000` đáng hạng S, nhưng nó thỏa `>= 5000` trước tiên nên nhận hạng B. Hai nhánh dưới không bao giờ chạy được với bất kỳ điểm nào từ 8000 trở lên.
-
-Quy tắc: với các ngưỡng lồng nhau, xét điều kiện **khó nhất** trước (ngưỡng cao nhất), rồi lùi dần xuống.
-
-Cùng chuyện này xảy ra với trạng thái nhân vật:
-
-```csharp
-int hp = 15;
+int hp = 0;
 int maxHp = 100;
 
 if (hp <= 0)
 {
-    Console.WriteLine("Đã gục");
+    Console.WriteLine("Đã gục"); // Đã gục
 }
 else if (hp < maxHp * 0.2)
 {
-    Console.WriteLine("Nguy kịch, uống bình máu ngay!"); // Nguy kịch, uống bình máu ngay!
+    Console.WriteLine("Nguy kịch");
 }
 else
 {
@@ -118,11 +48,51 @@ else
 }
 ```
 
-Kiểm tra `hp <= 0` phải đứng đầu. Nếu đặt `hp < 20` lên trước, nhân vật đã chết cũng bị báo là "nguy kịch".
+Nếu đảo `hp < maxHp * 0.2` lên trên `hp <= 0`, nhân vật hết máu (`0`) sẽ rơi vào nhánh "Nguy kịch" và nhánh "Đã gục" không bao giờ được chạm tới.
 
-## Toán tử ba ngôi
+Cùng nguyên tắc cho hệ thống xếp hạng điểm: xét ngưỡng cao nhất trước (`>= 10000`), rồi hạ dần (`>= 8000`, `>= 5000`), cuối cùng mới tới `else`.
 
-Khi chỉ cần chọn một trong hai **giá trị**, viết `if else` năm dòng là hơi dài. Toán tử ba ngôi `điều kiện ? giá trị nếu đúng : giá trị nếu sai` làm việc đó trên một dòng:
+## Guard clause: tránh `if` lồng nhau quá sâu
+
+Trong hàm `Update()` hoặc hàm xử lý combat của Unity, viết `if` lồng 3-4 tầng tạo ra hình mũi tên rất khó theo dõi:
+
+```csharp
+// Khó đọc khi nhiều điều kiện
+void AttackNested(bool isAlive, bool isStunned, int stamina)
+{
+    if (isAlive)
+    {
+        if (!isStunned)
+        {
+            if (stamina >= 10)
+            {
+                Console.WriteLine("Tung đòn đánh!");
+            }
+        }
+    }
+}
+```
+
+Chuyển sang **guard clause** (chặn điều kiện không hợp lệ và `return` sớm ngay đầu hàm). Logic chính nằm thẳng một cấp ở cuối:
+
+```csharp
+Attack(isAlive: true, isStunned: false, stamina: 25); // Tung đòn đánh!
+
+void Attack(bool isAlive, bool isStunned, int stamina)
+{
+    if (!isAlive) return;
+    if (isStunned) return;
+    if (stamina < 10) return;
+
+    Console.WriteLine("Tung đòn đánh!");
+}
+```
+
+Guard clause giúp thêm hoặc bớt điều kiện chặn mới mà không phải đẩy thụt lề cả hàm.
+
+## Toán tử ba ngôi (`? :`)
+
+Khi chỉ cần chọn giữa hai giá trị ngắn thay vì chạy cả khối lệnh:
 
 ```csharp
 int hp = 35;
@@ -134,13 +104,11 @@ int damage = isCrit ? 24 : 12;
 Console.WriteLine(damage); // 24
 ```
 
-Chỉ dùng ba ngôi khi cả hai nhánh đều là một giá trị ngắn. Lồng nhiều ba ngôi vào nhau thì rất khó đọc, lúc đó quay về `if else if`.
-
-Có nhiều nhánh so sánh cùng một biến với các giá trị cố định thì xem [switch](/docs/csharp/switch).
+Chỉ dùng `? :` cho biểu thức đơn giản trên một dòng. Nếu có từ 3 nhánh trở lên hoặc cần lồng `? :` bên trong `? :`, chuyển sang `else if` hoặc [switch expression](/docs/csharp/switch).
 
 ## Bài tập
 
-Viết code xếp loại rơi đồ theo con số `roll` từ 1 tới 100: từ 96 trở lên là "Huyền thoại", từ 80 là "Hiếm", từ 50 là "Thường", còn lại là "Rác". Thử với `roll = 83`.
+Viết đoạn code xếp độ hiếm vật phẩm theo `roll` (1 đến 100): từ 96 trở lên là `"Huyền thoại"`, từ 80 là `"Hiếm"`, từ 50 là `"Thường"`, còn lại là `"Rác"`. Thử với `roll = 83`.
 
 <details>
 <summary>Xem đáp án</summary>

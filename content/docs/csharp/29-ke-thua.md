@@ -1,60 +1,20 @@
 ---
 title: "Kế thừa trong C#"
-description: "Kế thừa trong C#: class con nhận lại field và method của class cha, gọi base, dùng virtual và override để Slime và Boss tấn công theo kiểu riêng."
+description: "Kế thừa trong C#: tái sử dụng logic từ class cha, gọi constructor cha bằng base, đa hình với virtual/override và cân nhắc giữa kế thừa với composition trong Unity."
 section: "Hướng đối tượng"
 order: 29
 tags: ["kế thừa", "inheritance", "base", "virtual", "override"]
-image: /images/docs/csharp/ke-thua.webp
-imageIdea: "Nhân vật anime chỉ vào một cây gia phả của quái vật vẽ trên bảng: gốc ghi 'Enemy', hai nhánh là một con Slime nhỏ và một con Boss rồng, cả hai đều đội chiếc mũ giống mũ của ông tổ Enemy."
-imagePrompt: "Edit this image: the character points at a chalkboard family tree of monsters. The root box reads 'Enemy', with two branches: a small cute slime labeled 'Slime' and a big dragon labeled 'Boss'. Both monsters wear the same little horned helmet as the 'Enemy' ancestor. Keep the original art style, 16:9."
 ---
 
-Kế thừa (inheritance) cho phép một class nhận lại toàn bộ field và method của class khác, rồi thêm hoặc sửa phần của riêng nó. Slime và Boss đều là quái: cùng có tên, máu, cùng biết tấn công, chỉ khác cách tấn công.
+Kế thừa (inheritance) cho phép một class con (derived class) thừa hưởng dữ liệu và hành vi từ một class cha (base class), rồi mở rộng hoặc thay đổi phần đặc thù của riêng nó. Thay vì copy field `Name`, `Hp` và hàm `TakeDamage` sang từng loại quái, bạn đặt phần chung vào `Enemy` rồi cho `Slime` và `Boss` kế thừa.
 
-## Vấn đề: copy cùng một đoạn code cho mọi loại quái
+## Kế thừa và truyền tham số lên cha bằng `base`
 
-Viết class `Slime` và class `Boss` riêng, bạn sẽ copy field `Name`, `Hp`, method `TakeDamage` sang cả hai. Thêm loại quái thứ ba là copy lần thứ ba. Sửa lỗi trong `TakeDamage` thì phải sửa ở mọi bản copy. Kế thừa đặt phần chung vào một class cha duy nhất.
-
-## Class cha và class con
-
-Viết `class Slime : Enemy` nghĩa là `Slime` kế thừa `Enemy`. `Enemy` là class cha (base class), `Slime` là class con (derived class).
-
-```csharp
-Slime slime = new Slime();
-slime.Name = "Slime Xanh";
-slime.TakeDamage(10); // Slime Xanh còn 20 máu
-slime.Split();        // Slime Xanh tách làm đôi!
-
-class Enemy
-{
-    public string Name = "";
-    public int Hp = 30;
-
-    public void TakeDamage(int amount)
-    {
-        Hp -= amount;
-        Console.WriteLine($"{Name} còn {Hp} máu");
-    }
-}
-
-class Slime : Enemy
-{
-    public void Split()
-    {
-        Console.WriteLine($"{Name} tách làm đôi!");
-    }
-}
-```
-
-`Slime` không khai báo `Name`, `Hp` hay `TakeDamage` nhưng vẫn dùng được, vì nó thừa hưởng từ `Enemy`. Nó chỉ viết thêm cái riêng là `Split`.
-
-## Gọi constructor của cha bằng `base`
-
-Khi class cha có [constructor](/docs/csharp/constructor) nhận tham số, class con phải truyền dữ liệu lên bằng `: base(...)`.
+Dấu `:` dùng để khai báo kế thừa (`class Slime : Enemy`). Nếu class cha có [constructor](/docs/csharp/constructor) nhận tham số và không có constructor rỗng, class con bắt buộc phải gọi lên cha bằng `: base(...)` (thiếu sẽ báo CS7036).
 
 ```csharp
 Boss boss = new Boss();
-Console.WriteLine($"{boss.Name}: {boss.Hp} máu"); // Rồng Lửa: 500 máu
+boss.TakeDamage(120); // Rồng Lửa còn 380 máu
 
 class Enemy
 {
@@ -66,26 +26,28 @@ class Enemy
         Name = name;
         Hp = hp;
     }
+
+    public void TakeDamage(int amount)
+    {
+        Hp = Math.Max(Hp - amount, 0);
+        Console.WriteLine($"{Name} còn {Hp} máu");
+    }
 }
 
 class Boss : Enemy
 {
-    public Boss() : base("Rồng Lửa", 500)
-    {
-    }
+    public Boss() : base("Rồng Lửa", 500) { }
 }
 ```
 
-> **Lỗi hay gặp:** class con quên `: base(...)` khi class cha không có constructor rỗng. C# báo CS7036 "There is no argument given that corresponds to the required parameter 'name' of 'Enemy.Enemy(string, int)'".
+`protected set` cho phép class con như `Boss` tự điều chỉnh `Hp`, trong khi code bên ngoài chỉ được đọc (xem [access modifier](/docs/csharp/access-modifier)).
 
-`protected set` giúp class con sửa được `Hp`, còn code bên ngoài thì không (xem [access modifier](/docs/csharp/access-modifier)).
+## Đa hình với `virtual` và `override`
 
-## `virtual` và `override`: mỗi loại tấn công một kiểu
-
-Class cha đánh dấu method bằng `virtual` để cho phép class con viết lại. Class con dùng `override` để thay bằng phiên bản của nó. Bên trong, `base.Attack()` gọi lại phiên bản của cha nếu muốn giữ phần chung.
+Đánh dấu một method ở class cha là `virtual` để cho phép class con ghi đè bằng `override`. Bên trong bản `override`, bạn có thể gọi `base.Attack()` nếu muốn giữ lại hành vi của cha rồi bồi thêm logic mới.
 
 ```csharp
-Enemy[] wave = { new Slime(), new Boss(), new Enemy("Bù nhìn", 10) };
+Enemy[] wave = [new Slime(), new Boss(), new Enemy("Bù nhìn", 10)];
 
 foreach (Enemy enemy in wave)
 {
@@ -115,9 +77,7 @@ class Enemy
 
 class Slime : Enemy
 {
-    public Slime() : base("Slime", 30)
-    {
-    }
+    public Slime() : base("Slime", 30) { }
 
     public override void Attack()
     {
@@ -127,9 +87,7 @@ class Slime : Enemy
 
 class Boss : Enemy
 {
-    public Boss() : base("Rồng Lửa", 500)
-    {
-    }
+    public Boss() : base("Rồng Lửa", 500) { }
 
     public override void Attack()
     {
@@ -139,73 +97,12 @@ class Boss : Enemy
 }
 ```
 
-Để ý mảng có kiểu `Enemy[]` mà chứa được cả `Slime` lẫn `Boss`, vì Slime và Boss đều là Enemy. Khi gọi `enemy.Attack()`, C# chạy đúng phiên bản của loại quái thật sự. Code sinh đợt quái chỉ cần biết "đây là Enemy", không cần biết từng loại.
+Mảng `Enemy[]` chứa được mọi class con của `Enemy`. Khi vòng lặp gọi `enemy.Attack()`, runtime tự định tuyến đến đúng phiên bản `override` của từng đối tượng thực tế mà hệ thống spawn wave không cần `if`/`else` kiểm tra từng loại quái.
 
-> **Lỗi hay gặp:** viết `override` trong class con khi method của cha thiếu `virtual`. C# báo CS0506 "cannot override inherited member 'Enemy.Attack()' because it is not marked virtual, abstract, or override". Nếu ngược lại, cha có `virtual` mà con quên `override`, bạn chỉ nhận cảnh báo CS0114 và method của con sẽ không được gọi qua biến kiểu `Enemy`.
+> **Lỗi hay gặp:** Ghi `override` ở class con khi method của cha chưa có `virtual` (hoặc `abstract`) sẽ báo lỗi CS0506. Ngược lại, nếu cha có `virtual` mà con quên ghi `override`, C# chỉ cảnh báo CS0114 (method hiding) và khi gọi qua biến kiểu `Enemy`, nó sẽ chạy bản của cha thay vì bản của con.
 
-## Mỗi class chỉ có một cha
+## Đơn kế thừa và cách dùng trong Unity
 
-C# chỉ cho kế thừa từ một class. Viết `class FlyingSlime : Slime, Bat` sẽ báo lỗi CS1721. Khi cần một class có nhiều "khả năng" như vừa nhận sát thương vừa tương tác được, dùng [interface](/docs/csharp/interface).
+C# chỉ hỗ trợ đơn kế thừa: mỗi class có tối đa một class cha (viết `class FlyingSlime : Slime, Bat` báo CS1721). Khi một đối tượng cần kết hợp nhiều khả năng độc lập như vừa nhận sát thương vừa tương tác được, hãy dùng [interface](/docs/csharp/interface).
 
-Trong Unity, mọi script bạn viết đã kế thừa `MonoBehaviour`. Bạn vẫn có thể tạo `Enemy : MonoBehaviour` rồi cho `Slime : Enemy`, và `Slime` vẫn gắn được lên GameObject.
-
-## Bài tập
-
-Viết class cha `Hero` có `Name` và method `virtual void UseSkill()` in "{Name} dùng kỹ năng cơ bản". Viết `Mage` override để in "{Name} bắn cầu lửa", và `Knight` override để gọi `base.UseSkill()` rồi in thêm "{Name} giơ khiên". Cho cả hai vào một mảng `Hero[]` và gọi `UseSkill` bằng foreach.
-
-<details>
-<summary>Xem đáp án</summary>
-
-```csharp
-Hero[] party = { new Mage("Mio"), new Knight("Ren") };
-
-foreach (Hero hero in party)
-{
-    hero.UseSkill();
-}
-// Mio bắn cầu lửa
-// Ren dùng kỹ năng cơ bản
-// Ren giơ khiên
-
-class Hero
-{
-    public string Name { get; }
-
-    public Hero(string name)
-    {
-        Name = name;
-    }
-
-    public virtual void UseSkill()
-    {
-        Console.WriteLine($"{Name} dùng kỹ năng cơ bản");
-    }
-}
-
-class Mage : Hero
-{
-    public Mage(string name) : base(name)
-    {
-    }
-
-    public override void UseSkill()
-    {
-        Console.WriteLine($"{Name} bắn cầu lửa");
-    }
-}
-
-class Knight : Hero
-{
-    public Knight(string name) : base(name)
-    {
-    }
-
-    public override void UseSkill()
-    {
-        base.UseSkill();
-        Console.WriteLine($"{Name} giơ khiên");
-    }
-}
-```
-
-</details>
+Trong Unity, mọi script gắn lên GameObject đều đã kế thừa `MonoBehaviour`. Bạn vẫn có thể tạo một tầng chung gọn gàng như `public abstract class EnemyBase : MonoBehaviour`, rồi cho `Slime : EnemyBase` và `Boss : EnemyBase`. Tuy nhiên, đừng xây cây kế thừa sâu 4 hay 5 tầng (ví dụ `Entity -> Character -> Enemy -> FlyingEnemy -> FireFlyingEnemy`). Kiến trúc Unity được thiết kế cho **composition**: tách hành vi thành các component nhỏ độc lập (`Health`, `PatrolMovement`, `FireBreathAttack`) rồi ghép chúng lên Prefab sẽ dễ bảo trì hơn rất nhiều.
