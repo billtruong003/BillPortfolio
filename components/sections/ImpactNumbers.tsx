@@ -1,12 +1,12 @@
 'use client';
 import { motion } from 'framer-motion';
 
-export const ImpactNumbers = ({ gameCount, labPostCount }: { gameCount: number; labPostCount: number }) => {
+export const ImpactNumbers = ({ gameCount, docCount }: { gameCount: number; docCount: number }) => {
     const stats = [
         { value: 'IP → Game', label: 'Creator IP Adaptation', sub: 'Founder · Bill The Dev Studio' },
-        { value: '72–90', label: 'Quest 2/3 VR FPS', sub: 'Custom URP shader pipeline' },
-        { value: String(gameCount), label: 'Playable Builds', sub: 'In-browser Game Arcade' },
-        { value: String(labPostCount), label: 'Dev Lab Lessons', sub: 'Unity 6 & HLSL breakdowns' },
+        { value: String(gameCount), label: 'Playable Builds', sub: 'Play live in Game Arcade' },
+        { value: '2.5M+', label: 'YouTube Views', sub: 'Creator across 3 channels' },
+        { value: String(docCount), label: 'Interactive Docs', sub: '9 tracks · Live WebGL GLSL' },
     ];
 
     return (

@@ -20,9 +20,12 @@ import { JsonLd } from "@/components/logic/JsonLd";
 import { graph, person, website } from "@/lib/schema";
 import registry from "@/public/webgl-games/registry.json";
 import { postManifest } from "@/data/posts";
+import { DOC_TRACKS } from "@/lib/docs-tracks";
+import { getDocPages } from "@/data/docs";
 
 const gameCount = registry.games.length;
 const labPostCount = new Set(postManifest.posts.map((p) => p.translationKey || p.slug)).size;
+const docCount = DOC_TRACKS.reduce((sum, t) => sum + getDocPages(t.id).length, 0);
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -38,7 +41,7 @@ export default function Home() {
         <SiteNav />
         <div className="relative z-10">
           <Hero />
-          <ImpactNumbers gameCount={gameCount} labPostCount={labPostCount} />
+          <ImpactNumbers gameCount={gameCount} docCount={docCount} />
 
           <div className="flex flex-col">
             <TrustedBy />
@@ -81,7 +84,7 @@ export default function Home() {
                   className="inline-flex items-center gap-2.5 px-7 py-3.5 bg-white/[0.03] hover:bg-white/10 text-zinc-400 hover:text-white font-mono text-xs font-bold uppercase tracking-widest border border-white/10 hover:border-primary/50 transition-colors duration-200"
                 >
                   <FileCode2 size={16} aria-hidden />
-                  Browse Docs
+                  Browse Docs ({docCount})
                 </Link>
               </div>
             </div>

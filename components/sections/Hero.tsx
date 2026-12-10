@@ -30,7 +30,7 @@ const SOCIAL_ICONS: Record<string, LucideIcon> = {
 const TABS = [
     { id: 'profile', index: '01', label: 'Profile' },
     { id: 'craft', index: '02', label: 'What I Build' },
-    { id: 'highlights', index: '03', label: 'Highlights' },
+    { id: 'proof', index: '03', label: 'Proof' },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -38,48 +38,65 @@ type TabId = (typeof TABS)[number]['id'];
 const CRAFT_PILLARS = [
     {
         index: '01',
-        title: 'Shaders & Stylized Rendering',
-        metric: '72–90 FPS · QUEST 2/3',
-        detail: 'Cel shading, stencil see-through dissolve, GPU-instanced foliage, and URP Render Graph screen-space outlines built for mobile & standalone VR.',
+        title: 'Creator IP → Playable Games',
+        metric: 'BILL THE DEV STUDIO',
+        detail: 'Turn creator worlds and audiences into playable mobile & browser games — built by a founder who also runs YouTube channels (2.5M+ views) and knows what keeps fans playing and sharing.',
+        ctaLabel: 'Visit Studio',
+        ctaHref: 'https://billthedevstudio.com/',
+        external: true,
     },
     {
         index: '02',
-        title: 'IP-to-Game & Gameplay Systems',
-        metric: 'MOBILE · VR · WEBGL',
-        detail: 'Turning creator IPs into playable games from concept to release, alongside studio gameplay modules (Gameloft’s Applaydu), Photon Fusion VR multiplayer, and spatial UI like Shmackle Pad.',
+        title: 'Playable Games, Not Slide Decks',
+        metric: '10 LIVE BUILDS',
+        detail: 'Shipped mobile puzzles, creator collabs (Spirit War for Page Mèo Sen), and multiplayer browser titles — every claim here is backed by live builds you can play directly in Game Arcade.',
+        ctaLabel: 'Play in Arcade',
+        ctaHref: '/arcade',
+        external: false,
     },
     {
         index: '03',
-        title: 'Production Tools & Pipelines',
-        metric: '30,000+ 3D SCANS',
-        detail: 'Batch 3D cleanup tooling used by 10+ artists at FPT IS, NVIDIA Omniverse real-time data sync, plus custom Unity Editor & AI automation workflows.',
+        title: 'Open-Source Shaders, Tools & Docs',
+        metric: 'VERIFY ON GITHUB',
+        detail: 'Code anyone can inspect: a commercial Blender add-on on Superhive, open-source URP shaders (Bill Biome, SSOutline), KeyStream-Gemini (38★), plus 192 tech guides with live WebGL shaders.',
+        ctaLabel: 'Inspect GitHub',
+        ctaHref: 'https://github.com/billtruong003',
+        external: true,
     },
 ] as const;
 
-const CAREER_HIGHLIGHTS = [
+const PROOF_ITEMS = [
     {
-        title: 'Applaydu',
-        org: 'Gameloft',
-        metric: 'Gameplay Modules',
-        summary: 'Built the Treasure Toss & Animalody minigame modules inside a mature studio codebase and international licensor QA cycles.',
+        title: '10 Playable WebGL Builds',
+        org: 'Game Arcade',
+        metric: 'Play right now',
+        summary: 'Test shipped games, creator collabs, and jam builds directly in the browser — zero installs.',
+        href: '/arcade',
+        external: false,
     },
     {
-        title: 'Shmackle VR',
-        org: 'Curly Blue',
-        metric: 'Promoted to Tech Artist',
-        summary: 'Rebuilt stylized shaders & cut draw calls to hold 72 FPS on Quest 2 and 80–90 FPS on Quest 3.',
+        title: '2.5M+ YouTube Views',
+        org: '3 Channels',
+        metric: 'Creator mindset',
+        summary: 'Built @BillVRGamer, @BillTheDev, and @BillAITrainer from zero — I understand audience hooks, not just code.',
+        href: 'https://www.youtube.com/@BillVRGamer',
+        external: true,
     },
     {
-        title: 'Animal Push Royale',
-        org: 'FPT IS (akaVerse)',
-        metric: 'Top 6 GameVerse 2024',
-        summary: 'Owned core gameplay, shaders, onboarding, and mobile performance through national finals.',
+        title: 'Commercial & Open-Source Shipments',
+        org: 'Superhive · GitHub',
+        metric: 'Public proof',
+        summary: 'Paid Blender add-on (Pro Origin Tools), 38★ Gemini proxy, open-source URP shaders, and 71 bilingual Dev Lab tutorials.',
+        href: 'https://github.com/billtruong003',
+        external: true,
     },
     {
-        title: 'akaVerse Digital Twin',
-        org: 'NVIDIA AI Summit Tokyo',
-        metric: 'Tried by Jensen Huang',
-        summary: 'Built real-time data sync and VR controls for FPT Japan’s Omniverse showcase.',
+        title: 'Public Industry Milestones',
+        org: 'NVIDIA · GameVerse',
+        metric: 'Verified',
+        summary: 'Top 6 Vietnam GameVerse 2024 (VnExpress) and NVIDIA AI Summit Tokyo 2024 demo tested live by Jensen Huang.',
+        href: 'https://vnexpress.net/cong-nghe/vgv-2024/du-an/animal-push-royale-106',
+        external: true,
     },
 ] as const;
 
@@ -167,7 +184,7 @@ export const Hero = () => {
                             <AnimatePresence mode="wait">
                                 {activeTab === 'profile' && <ProfileTab key="profile" />}
                                 {activeTab === 'craft' && <CraftTab key="craft" />}
-                                {activeTab === 'highlights' && <HighlightsTab key="highlights" />}
+                                {activeTab === 'proof' && <ProofTab key="proof" />}
                             </AnimatePresence>
                         </div>
                     </div>
@@ -286,7 +303,7 @@ const CraftTab = () => (
         className="w-full max-w-xl"
     >
         <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-zinc-500 mb-5">
-            Where engineering meets look-dev
+            Playable proof over resume buzzwords
         </p>
 
         <div className="divide-y divide-white/10 border-y border-white/10">
@@ -297,9 +314,23 @@ const CraftTab = () => (
                             <span className="font-mono text-xs text-primary mr-2.5">{item.index}</span>
                             {item.title}
                         </h3>
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-primary/90">
-                            {item.metric}
-                        </span>
+                        {item.external ? (
+                            <a
+                                href={item.ctaHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-primary hover:text-white transition-colors"
+                            >
+                                {item.ctaLabel} <ExternalLink size={10} aria-hidden />
+                            </a>
+                        ) : (
+                            <Link
+                                href={item.ctaHref}
+                                className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-primary hover:text-white transition-colors"
+                            >
+                                {item.ctaLabel} →
+                            </Link>
+                        )}
                     </div>
                     <p className="text-sm text-zinc-400 leading-relaxed pl-7">
                         {item.detail}
@@ -319,7 +350,7 @@ const CraftTab = () => (
     </motion.div>
 );
 
-const HighlightsTab = () => (
+const ProofTab = () => (
     <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -328,32 +359,52 @@ const HighlightsTab = () => (
         className="w-full max-w-xl"
     >
         <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-zinc-500 mb-5">
-            Selected shipped milestones
+            Verifiable public proof — click to inspect
         </p>
 
         <div className="divide-y divide-white/10 border-y border-white/10">
-            {CAREER_HIGHLIGHTS.map((item) => (
-                <div key={item.title} className="py-3.5">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-                        <div className="flex items-baseline gap-2.5">
-                            <h3 className="text-sm font-bold text-zinc-100">{item.title}</h3>
-                            <span className="font-mono text-[11px] text-zinc-500">{item.org}</span>
+            {PROOF_ITEMS.map((item) => {
+                const row = (
+                    <div className="py-3.5 group">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
+                            <div className="flex items-baseline gap-2.5">
+                                <h3 className="text-sm font-bold text-zinc-100 group-hover:text-primary transition-colors">
+                                    {item.title}
+                                </h3>
+                                <span className="font-mono text-[11px] text-zinc-500">{item.org}</span>
+                            </div>
+                            <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-primary">
+                                {item.metric}
+                                {item.external && <ExternalLink size={10} aria-hidden />}
+                            </span>
                         </div>
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-primary">
-                            {item.metric}
-                        </span>
+                        <p className="text-xs text-zinc-400 leading-relaxed">
+                            {item.summary}
+                        </p>
                     </div>
-                    <p className="text-xs text-zinc-400 leading-relaxed">
-                        {item.summary}
-                    </p>
-                </div>
-            ))}
+                );
+                return item.external ? (
+                    <a
+                        key={item.title}
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block"
+                    >
+                        {row}
+                    </a>
+                ) : (
+                    <Link key={item.title} href={item.href} className="block">
+                        {row}
+                    </Link>
+                );
+            })}
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-6 font-mono text-xs">
-            <a href="#productions" className="inline-flex items-center gap-1.5 text-primary hover:text-white transition-colors">
-                Inspect shipped work <ArrowDownRight size={14} aria-hidden />
-            </a>
+            <Link href="/arcade" className="inline-flex items-center gap-1.5 text-primary hover:text-white transition-colors">
+                Play in Game Arcade <ArrowDownRight size={14} aria-hidden />
+            </Link>
             <a href="#experience" className="inline-flex items-center gap-1.5 text-zinc-400 hover:text-zinc-100 transition-colors">
                 Full timeline <ArrowDownRight size={14} aria-hidden />
             </a>
