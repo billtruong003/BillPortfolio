@@ -222,10 +222,32 @@
   },
   "T-DEAI-06": {
    "attempts": 0,
+   "base": "ff8abf95efba5b005a6676ef4f95344c883ba4bf",
    "extra_attempts": 0,
-   "history": [],
-   "posts": 0,
-   "status": "todo"
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T16:33:51",
+     "base": "ff8abf95efba5b005a6676ef4f95344c883ba4bf",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T16:37:30",
+     "event": "post",
+     "overall": "green"
+    }
+   ],
+   "last_check": {
+    "at": "2026-12-10T16:37:30",
+    "dir": "harness/logs/T-DEAI-06/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "e0f9ecaeaf9ffcc318f374d131f15cdec3e7c14e"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T16:33:51",
+   "status": "green"
   },
   "T-DEAI-GATE": {
    "attempts": 0,
