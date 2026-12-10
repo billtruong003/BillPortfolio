@@ -7,15 +7,15 @@ import { getAssetPath } from "@/lib/utils";
 
 // The same Lucy service as billthedevstudio.com; it knows this site is Bill's portfolio from the Origin header.
 const LUCY_API = "https://api.billthedevstudio.com/lucy/chat";
-const EMAIL = "truongbill003@gmail.com";
+const EMAIL = "billtruong003@gmail.com";
 
 const T = {
   ask: "Ask L.U.C.Y", role: "Bill's assistant", ai: "Bill's assistant · AI",
-  hello: "Hi, I'm L.U.C.Y, Bill's assistant. Ask me about his work, the companies he worked at, how he works, his rates, or how to reach him.",
-  tease: "Want the short version of Bill's career? Ask me.",
-  placeholder: "Ask about Bill", send: "Send", close: "Close", thinking: "L.U.C.Y is thinking", you: "You asked:",
+  hello: "Hi, I'm L.U.C.Y, Bill's assistant. Ask me about the games and VR titles he shipped, his URP shaders and tooling, his background, or how to reach him.",
+  tease: "Want the 30-second version of Bill's work? Ask me.",
+  placeholder: "Ask about Bill's work", send: "Send", close: "Close", thinking: "L.U.C.Y is thinking", you: "You asked:",
   busy: `L.U.C.Y is busy right now. Write to ${EMAIL}.`, error: `L.U.C.Y can't answer right now. Write to ${EMAIL}.`,
-  chips: ["What did Bill do at GEM?", "How does Bill like to work?", "What are his rates?"],
+  chips: ["What did Bill ship at Gameloft & Curly Blue?", "What shaders & XR work has he built?", "How can I reach Bill?"],
   leave: { open: "Leave a message for Bill", title: "Send to Bill", name: "Your name", contact: "Email, Zalo or Telegram", message: "What do you have in mind?",
            send: "Send to Bill", sending: "Sending…", back: "Back to chat", note: "L.U.C.Y passes your message, your contact and this chat to Bill. Nothing else.",
            sent: "Sent. Bill reads every message and will get back to you at", failed: `That didn't go through. Your message is still here; try again or email ${EMAIL}.`,

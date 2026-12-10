@@ -66,8 +66,8 @@ export const Contact = () => {
         <section id="contact" className="py-24 px-6 relative z-20 scroll-mt-20 border-t border-white/5">
             <div className="container mx-auto max-w-6xl grid grid-cols-1 lg:grid-cols-5 gap-12">
                 <div className="lg:col-span-2">
-                    <SectionHeading eyebrow="04 // Transmission" title="Let's build something together">
-                        Open to Unity engineering roles, technical art, and select collaborations. For studio outsourcing, visit{' '}
+                    <SectionHeading eyebrow="04 // Contact" title="Let's talk engineering">
+                        Open to Senior Unity Engineer, Technical Artist, and select technical collaborations. For studio outsourcing or game production inquiries, visit{' '}
                         <a href="https://billthedevstudio.com/" target="_blank" rel="noopener noreferrer" className="text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
                             billthedevstudio.com
                         </a>.
@@ -112,13 +112,13 @@ export const Contact = () => {
                     </label>
 
                     <label className="block">
-                        <span className="block mb-2 font-mono text-xs uppercase tracking-wider text-zinc-400">Budget <span className="text-zinc-600">(optional)</span></span>
-                        <input name="budget" placeholder="e.g. $2,000, or hourly" className={FIELD} />
+                        <span className="block mb-2 font-mono text-xs uppercase tracking-wider text-zinc-400">Team / Context <span className="text-zinc-600">(optional)</span></span>
+                        <input name="context" placeholder="e.g. Studio name, role, or project scope" className={FIELD} />
                     </label>
 
                     <label className="block">
                         <span className="block mb-2 font-mono text-xs uppercase tracking-wider text-zinc-400">Message</span>
-                        <textarea name="message" required rows={4} className={FIELD} placeholder="What are you building, and on what timeline?" />
+                        <textarea name="message" required rows={4} className={FIELD} placeholder="Tell me about the team, technical challenge, or timeline." />
                     </label>
 
                     <input type="text" name="_honey" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
