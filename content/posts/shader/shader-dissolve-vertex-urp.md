@@ -23,8 +23,6 @@ Bài này thêm hai kiểu chuyển động cho vertex:
 
 Đẩy mesh là phần dễ ra xấu nhất của cả loạt bài. Lần đầu mình viết, cái hộp thử nghiệm mọc đầy gai. Bài này đi qua đúng những lần sai đó.
 
-<div class="lesson-map"><strong>LỘ TRÌNH</strong><div class="lesson-flow"><span>Vertex biết mép cắt</span><span>Đẩy một chiều</span><span>Đẩy thành bướu</span><span>Noise mờ cho vertex</span><span>Normal mượt</span><span>Kéo về một điểm</span></div></div>
-
 **Tải mã nguồn:** [bill-dissolve-urp.zip](/downloads/shaders/bill-dissolve-urp.zip), cùng gói với [phần 1](/lab/shader-dissolve-urp) và [phần 2](/lab/shader-dissolve-shapes-urp).
 
 ## Bước 1: cho vertex biết mép cắt ở đâu
@@ -213,19 +211,9 @@ Hàm này được gọi cả ở vertex lẫn pixel, nên keyword `_VERTEX_` ph
 
 Mọi file nằm trong [bill-dissolve-urp.zip](/downloads/shaders/bill-dissolve-urp.zip). Các file liên quan tới phần này:
 
-<div class="lesson-files"><strong>Shader</strong><em>Shaders/Dissolve</em>
-<a href="/downloads/shaders/files/dissolve/BillDissolveCore.hlsl" download>BillDissolveCore.hlsl<small>6 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/BillDissolveForwardPass.hlsl" download>BillDissolveForwardPass.hlsl<small>4 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/BillDissolvePasses.hlsl" download>BillDissolvePasses.hlsl<small>5 KB</small></a>
-</div>
-<div class="lesson-files"><strong>Shader từng bước</strong><em>Shaders/Tutorial/Dissolve</em>
-<a href="/downloads/shaders/files/dissolve/Dissolve_08_PushOneSided.shader" download>Dissolve_08_PushOneSided.shader<small>7 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/Dissolve_11_VertexStartNaive.shader" download>Dissolve_11_VertexStartNaive.shader<small>7 KB</small></a>
-</div>
-<div class="lesson-files"><strong>Script</strong><em>Scripts và Editor</em>
-<a href="/downloads/shaders/files/dissolve/DissolveShape.cs" download>DissolveShape.cs<small>5 KB</small></a>
-<a href="/downloads/shaders/files/toon/SmoothNormalBaker.cs" download>SmoothNormalBaker.cs<small>1 KB</small></a>
-</div>
+- **Shader** (`Shaders/Dissolve`): [BillDissolveCore.hlsl](/downloads/shaders/files/dissolve/BillDissolveCore.hlsl) (6 KB), [BillDissolveForwardPass.hlsl](/downloads/shaders/files/dissolve/BillDissolveForwardPass.hlsl) (4 KB), [BillDissolvePasses.hlsl](/downloads/shaders/files/dissolve/BillDissolvePasses.hlsl) (5 KB)
+- **Shader từng bước** (`Shaders/Tutorial/Dissolve`): [Dissolve_08_PushOneSided.shader](/downloads/shaders/files/dissolve/Dissolve_08_PushOneSided.shader) (7 KB), [Dissolve_11_VertexStartNaive.shader](/downloads/shaders/files/dissolve/Dissolve_11_VertexStartNaive.shader) (7 KB)
+- **Script** (`Scripts` và `Editor`): [DissolveShape.cs](/downloads/shaders/files/dissolve/DissolveShape.cs) (5 KB), [SmoothNormalBaker.cs](/downloads/shaders/files/toon/SmoothNormalBaker.cs) (1 KB)
 
 Material để thử kiểu đẩy: trên `Dissolve_Demo`, chọn **Shape: Direction**, **Vertex Motion: Push**, **Vertex Band** 0.2, **Push Distance** 0.1, **Vertex Noise Mip** 5, rồi gắn `DissolveShape` lên vật.
 

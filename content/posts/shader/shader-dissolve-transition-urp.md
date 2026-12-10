@@ -18,10 +18,8 @@ Minions Art có một mẹo rất gọn về world position shader. Script gửi
 
 Ba phần trước làm dissolve cho **từng vật riêng lẻ**: mỗi con Burrow một Amount, một tâm cầu. Bài này đi theo hướng của mẹo trên: một mặt nạ dùng chung cho **cả cảnh**, và mở rộng thêm hai điều:
 
-- Mặt nạ không chỉ là một hình cầu mà ghép từ **nhiều hình dạng**: cầu, hộp, viên nhộng, bao nhiêu cái cũng được.
+- Mặt nạ ghép từ **nhiều hình dạng** cùng lúc: cầu, hộp, viên nhộng, bao nhiêu cái cũng được.
 - Dùng mặt nạ đó vào ba việc: **transition** cho level, **khoét tường** khi nhân vật bị che, và **X-ray** vẽ bóng nhân vật sau vật cản.
-
-<div class="lesson-map"><strong>LỘ TRÌNH</strong><div class="lesson-flow"><span>Biến global</span><span>Signed distance</span><span>Ghép nhiều hình</span><span>Transition</span><span>Nhìn xuyên tường</span><span>X-ray</span></div></div>
 
 **Tải mã nguồn:** [bill-dissolve-urp.zip](/downloads/shaders/bill-dissolve-urp.zip), cùng gói với ba phần trước.
 
@@ -111,7 +109,7 @@ float SdCapsule(float3 p, float3 a, float3 b, float radius)
 
 Ba công thức này là công thức chuẩn, mình lấy từ danh sách của [Inigo Quilez](https://iquilezles.org/articles/distfunctions/). Trang đó có thêm vài chục hình khác, đều gắn vào đây được theo cùng một cách.
 
-Cái hay của SDF là ghép hình rất rẻ. Hợp của nhiều hình (điểm nằm trong **bất kỳ** hình nào) chỉ là lấy khoảng cách nhỏ nhất:
+Ghép nhiều hình SDF rất rẻ: phép hợp (điểm nằm trong **bất kỳ** hình nào) chỉ là lấy `min` của các khoảng cách:
 
 ```hlsl
 float TransitionDistance(float3 positionWS)
@@ -155,7 +153,7 @@ Noise được trừ 0.5 để dao động quanh 0: có chỗ mép lấn vào, c
 
 ![Trái: Noise Strength 0, mép cắt là đường tròn, đường thẳng sạch sẽ như vẽ bằng compa. Phải: Noise Strength 0.35, mép lởm chởm và viền sáng chạy dọc theo](/images/lab/dissolve/dissolve-p4-noise-compare.webp)
 
-Chỗ đáng để ý là noise đọc theo **world space**, ngược hẳn với [phần 1](/lab/shader-dissolve-urp), nơi mình đã giải thích vì sao dissolve phải dùng object space. Lý do đảo lại vì đối tượng đã khác: tường, sàn, bậc thang là những object riêng biệt và đứng yên. Mép cắt chạy qua chỗ bức tường giáp sàn phải liền một mạch. Nếu mỗi object đọc noise theo không gian riêng của nó, tới chỗ giáp nhau hoa văn sẽ gãy khúc. Vật không di chuyển thì world space không có nhược điểm gì.
+Ở đây noise đọc theo **world space**, ngược hẳn với [phần 1](/lab/shader-dissolve-urp) vốn dùng object space. Lý do đảo lại vì đối tượng đã khác: tường, sàn, bậc thang là những object riêng biệt và đứng yên. Mép cắt chạy qua chỗ bức tường giáp sàn phải liền một mạch. Nếu mỗi object đọc noise theo không gian riêng của nó, tới chỗ giáp nhau hoa văn sẽ gãy khúc. Vật không di chuyển thì world space không có nhược điểm gì.
 
 `_SphereInvert` lật dấu khoảng cách. Không lật thì mọi thứ **trong** hình bị cắt, dùng để khoét tường. Lật thì chỉ phần **trong** hình được giữ, dùng để level hiện ra dần.
 
@@ -323,22 +321,9 @@ Mỗi pixel của vật dùng Shape Global chạy vòng lặp qua mọi hình. 1
 
 Mọi file nằm trong [bill-dissolve-urp.zip](/downloads/shaders/bill-dissolve-urp.zip). Material `Global_Dark` (khoét phần bên trong) và `GlobalKeep_Light` (chỉ giữ phần bên trong) dùng texture prototype đi kèm gói; `XRay_Burrow` gắn làm material thứ hai trên bất kỳ nhân vật nào.
 
-<div class="lesson-files"><strong>Shader</strong><em>Shaders/Dissolve</em>
-<a href="/downloads/shaders/files/dissolve/BillTransition.hlsl" download>BillTransition.hlsl<small>3 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/BillDissolveCore.hlsl" download>BillDissolveCore.hlsl<small>6 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/BillDissolve.shader" download>BillDissolve.shader<small>6 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/BillXRay.shader" download>BillXRay.shader<small>3 KB</small></a>
-</div>
-<div class="lesson-files"><strong>Shader từng bước</strong><em>Shaders/Tutorial/Dissolve</em>
-<a href="/downloads/shaders/files/dissolve/Dissolve_09_XRayNoStencil.shader" download>Dissolve_09_XRayNoStencil.shader<small>3 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/Dissolve_10_SdfDebug.shader" download>Dissolve_10_SdfDebug.shader<small>3 KB</small></a>
-</div>
-<div class="lesson-files"><strong>Script</strong><em>Scripts</em>
-<a href="/downloads/shaders/files/dissolve/TransitionShape.cs" download>TransitionShape.cs<small>2 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/TransitionMask.cs" download>TransitionMask.cs<small>1 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/ShapePulse.cs" download>ShapePulse.cs<small>1 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/PathPingPong.cs" download>PathPingPong.cs<small>1 KB</small></a>
-</div>
+- **Shader** (`Shaders/Dissolve`): [BillTransition.hlsl](/downloads/shaders/files/dissolve/BillTransition.hlsl) (3 KB), [BillDissolveCore.hlsl](/downloads/shaders/files/dissolve/BillDissolveCore.hlsl) (6 KB), [BillDissolve.shader](/downloads/shaders/files/dissolve/BillDissolve.shader) (6 KB), [BillXRay.shader](/downloads/shaders/files/dissolve/BillXRay.shader) (3 KB)
+- **Shader từng bước** (`Shaders/Tutorial/Dissolve`): [Dissolve_09_XRayNoStencil.shader](/downloads/shaders/files/dissolve/Dissolve_09_XRayNoStencil.shader) (3 KB), [Dissolve_10_SdfDebug.shader](/downloads/shaders/files/dissolve/Dissolve_10_SdfDebug.shader) (3 KB)
+- **Script** (`Scripts`): [TransitionShape.cs](/downloads/shaders/files/dissolve/TransitionShape.cs) (2 KB), [TransitionMask.cs](/downloads/shaders/files/dissolve/TransitionMask.cs) (1 KB), [ShapePulse.cs](/downloads/shaders/files/dissolve/ShapePulse.cs) (1 KB), [PathPingPong.cs](/downloads/shaders/files/dissolve/PathPingPong.cs) (1 KB)
 
 ## Tham khảo
 

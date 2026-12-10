@@ -1,12 +1,12 @@
 ---
-title: "Shmup #11: Từ project đến đường link chơi được — build và phát hành Web"
+title: "Shmup #11: Build và xuất bản WebGL"
 date: "2026-09-24"
 updated: "2026-09-14"
 lang: vi
 translationKey: unity-shmup-11-build-webgl
 series: "shmup"
 order: 11
-excerpt: "Đi qua các cổng kiểm tra Editor, build local và hosting; hiểu file đầu ra, compression và phép đo trước khi chia sẻ."
+excerpt: "Quy trình năm bước đưa scene hoàn chỉnh lên trình duyệt: kiểm tra Editor, cấu hình Build Profiles, chạy HTTP local, cấu hình header hosting và đo dung lượng."
 coverImage: "/images/posts/unity-shmup/11/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,25 +14,19 @@ published: true
 featured: false
 ---
 
-<div class="lesson-flow"><span>Project hoàn chỉnh</span><span>Build Web</span><span>HTTP local</span><span>Hosting</span><span>Người khác chơi</span></div>
+## Quy trình năm cổng kiểm tra
 
-## Năm cửa ải
+Đưa project từ Editor lên bản WebGL công khai đi qua 5 cổng tuần tự: **Editor** → **Build Web** → **HTTP local** → **Hosting** → **Đo và tối ưu**. Chốt sạch lỗi ở từng cổng giúp bạn cô lập nguyên nhân thay vì vừa sửa bug gameplay vừa dò lỗi trình duyệt/server.
 
-Từ project trong Editor tới một đường link người khác bấm vào chơi được có năm cửa ải. Qua được cửa nào thì chốt cửa đó, vì nếu để lỗi từ Editor lọt lên bản Web thì bạn phải dò thêm hai lớp nữa là trình duyệt và server.
+Ta build trực tiếp scene cuối `SEU_10_Juice` từ bài 10, không cần nhân bản thành scene mới. Lưu scene và toàn bộ asset trước khi bắt đầu.
 
-Bài 10 đã để lại scene cuối `SEU_10_Juice`. Bài này đưa đúng scene đó lên trình duyệt, không cần copy thành scene 11 chỉ để build. Lưu scene và toàn bộ asset trước khi bắt đầu.
+## Cổng 1: Xác nhận bản Editor
 
-## Cửa 1: bản Editor đã đủ một vòng chơi
+Chơi trọn một vòng từ 0 điểm tới Game Over rồi Restart: kiểm tra điều khiển, âm thanh, pickup và đảm bảo Console sạch lỗi đỏ. Ghi lại phiên bản Unity và các package đang dùng. Vì game điều khiển bằng bàn phím và gamepad (không có cảm ứng), nhớ ghi rõ điều này bên cạnh link chơi.
 
-Chạy thử từ 0 điểm tới Game Over rồi Restart. Kiểm tra điều khiển, âm thanh, pickup, và Console không còn dòng đỏ nào. Ghi lại phiên bản Unity cùng cấu hình package đang dùng.
+## Cấu trúc thư mục output WebGL
 
-Đây là cửa đáng nghiêm khắc nhất, vì mỗi cửa sau thêm một lớp có thể hỏng. Một bug gameplay phát hiện ở Editor thì bạn dò trong Editor. Cũng bug đó phát hiện trên bản Web thì bạn phải loại trừ thêm trình duyệt và server trước khi quay về đúng chỗ ban đầu.
-
-Bản game này chơi bằng bàn phím và gamepad. Khung dọc không kèm điều khiển cảm ứng, nên khi chia sẻ link hãy ghi rõ điều đó ngay cạnh game.
-
-## Hiểu đường đi của bản build
-
-Unity chuyển code và dữ liệu thành một nhóm file mà trình duyệt tải qua HTTP. `.wasm` là phần thực thi WebAssembly, `.data` chứa dữ liệu đóng gói, còn framework với loader lo phần khởi tạo.
+Unity biên dịch game thành bộ file tĩnh tải qua HTTP: `.wasm` (WebAssembly thực thi), `.data` (asset đóng gói), cùng `framework.js` và `loader.js` để khởi tạo.
 
 ```text
 ShootEmUp/
@@ -45,91 +39,82 @@ ShootEmUp/
     ShootEmUp.data
 ```
 
-Tên file cụ thể phụ thuộc cấu hình build, nên luôn đọc tên thật trong thư mục và trong `index.html` đã sinh ra. Đổi tên một file riêng lẻ trong khi loader vẫn trỏ tên cũ là cách chắc chắn làm hỏng bản build.
+Tên file thực tế phụ thuộc vào Product Name và cấu hình nén; luôn đối chiếu với `index.html` và không đổi tên file lẻ làm lệch đường dẫn của loader.
 
-## Cửa 2: cấu hình để chạy được trước
+## Cổng 2: Cấu hình Build Profiles và Player Settings
 
-Unity Hub cần có Web Build Support cho Editor này. Vào **File → Build Profiles**, chọn Web và Switch Platform. Trong **Scene List**, chỉ bật `SEU_10_Juice` và bỏ hết các scene học của những bài trước.
+Đảm bảo Unity Hub đã cài **Web Build Support**. Mở **File → Build Profiles** (thay cho Build Settings cũ ở Unity 6), chọn **Web** → **Switch Platform**. Trong **Scene List**, chỉ tick duy nhất `SEU_10_Juice` để tránh đóng gói nhầm scene bài học cũ làm phình dung lượng.
 
-Bước Scene List nhỏ mà sai là hỏng cả bản build, vì Unity đóng gói scene đầu tiên trong danh sách. Còn bật cả mười hai scene thì bản build phình ra vì mang theo mọi asset mà các scene cũ tham chiếu. Lưu ý cửa sổ Build Profiles của Unity 6 khác với Build Settings của các bản cũ, nên hướng dẫn cũ trên mạng chỉ tới menu không còn tồn tại.
+Thiết lập **Player Settings** cho lần build kiểm chứng đầu tiên:
 
-| Setting | Cấu hình khởi đầu | Mục đích |
+| Setting | Giá trị ban đầu | Mục đích |
 |---|---|---|
-| Product Name | ShootEmUp | Tên sản phẩm |
-| Default Canvas | 540 × 960 | Khung 9:16 |
-| Compression Format | Disabled cho bản kiểm tra đầu | Bớt một biến phụ thuộc server |
-| Data Caching | Bật | Cho phép cache dữ liệu khi trình duyệt hỗ trợ |
-| Managed Stripping | Giữ mức mặc định | Có bản đúng trước, tối ưu sau |
-| Exceptions | Giữ hỗ trợ lỗi | Đọc được lỗi runtime khi chẩn đoán |
-| Development Build | Bật khi chẩn đoán, tắt khi đo | Phân biệt hai mục đích |
+| Product Name | `ShootEmUp` | Tên bản build |
+| Default Canvas | `540 × 960` | Khung dọc 9:16 |
+| Compression Format | `Disabled` | Loại bỏ biến số header server ở lần test đầu |
+| Data Caching | Bật | Cho phép trình duyệt cache `.data` |
+| Managed Stripping | Mức mặc định | Đảm bảo chạy đúng trước, tối ưu sau |
+| Exceptions | Giữ hỗ trợ lỗi | Đọc được stack trace khi debug |
+| Development Build | Bật khi debug, tắt khi đo | Tách rõ bản chẩn đoán và bản release |
 
 ![Player Settings cho nền tảng Web](/images/posts/unity-shmup/11/build_01_player-settings-webgl.webp)
 
-Dòng Compression Format đáng nhấn mạnh. Đặt Disabled cho lần build đầu không phải vì nén là xấu, mà vì nén đòi hỏi server trả đúng header; gộp hai thứ chưa kiểm chứng vào một lần thử thì lúc hỏng bạn không biết tại đâu. Bật nén sau khi đã có một bản chạy được.
+Tắt nén (`Disabled`) cho lần build đầu giúp xác nhận bản build chạy ổn trước khi đụng tới cấu hình nén của server. Build vào `Builds/WebGL/ShootEmUp` (nằm ngoài `Assets`). Lưu ý `Run In Background` không đảm bảo game chạy đều khi tab bị ẩn do trình duyệt tự bóp tiến trình tab nền.
 
-Build ra `Builds/WebGL/ShootEmUp`, đặt ngoài thư mục Assets. Đừng sửa hay di chuyển file nào trong lúc build đang chạy.
+## Cổng 3: Kiểm tra qua HTTP local
 
-Một điểm về Run In Background: nó không bảo đảm tab nền chạy đều, vì trình duyệt có quyền hạn chế tiến trình của tab không hiển thị. Đừng thiết kế gameplay dựa trên giả định game vẫn chạy chính xác khi người chơi chuyển tab.
-
-## Cửa 3: mở bằng HTTP, không mở file trực tiếp
-
-Nếu có Node.js, chạy từ thư mục project:
+Chạy static server từ thư mục gốc project (cần Node.js):
 
 ```bash
 npx serve Builds/WebGL/ShootEmUp
 ```
 
-Mở địa chỉ local mà server in ra. Mở thẳng `index.html` bằng `file://` không tương đương hosting và thường thất bại khi tải WebAssembly, vì trình duyệt áp chính sách bảo mật khác hẳn cho giao thức đó.
+Mở URL local server cấp (không mở trực tiếp `index.html` qua `file://` vì trình duyệt chặn tải WebAssembly theo chính sách bảo mật).
 
-Mở DevTools, sang tab Network và Console. Bốn file loader, framework, wasm và data phải tải về với status 200 và đúng kiểu nội dung. Chỗ bẫy là một server cấu hình sai vẫn trả 200 kèm một trang HTML báo lỗi thay vì file thật, nên hãy nhìn cả cột Type và kích thước chứ không chỉ nhìn con số 200.
+Mở **DevTools** → tab **Network** và **Console**:
 
-Khi game vào tới màn hình, click vào canvas rồi mới thử điều khiển. Âm thanh có thể im cho tới lần tương tác đầu tiên do [chính sách autoplay của trình duyệt mà Unity mô tả](https://docs.unity3d.com/6000.0/Documentation/Manual/webgl-audio.html) — đó là hành vi của trình duyệt, không phải lỗi của bạn.
+- Xác nhận 4 file `loader`, `framework`, `wasm`, `data` trả status `200` với đúng **Type** và kích thước (tránh bẫy server trả `200` nhưng nội dung là trang HTML lỗi).
+- Click vào canvas trước khi bấm phím. Âm thanh bị im tới lần tương tác đầu tiên là [chính sách autoplay mặc định của trình duyệt mà Unity ghi nhận](https://docs.unity3d.com/6000.0/Documentation/Manual/webgl-audio.html), không phải lỗi game.
+- Kiểm tra cả lần tải mới lẫn reload: di chuyển tới 4 mép, nhặt buff, chơi tới Game Over và Restart.
 
-Thử cả lần tải mới lẫn lần reload. Đi tới bốn mép màn hình, nhặt buff, chơi tới Game Over rồi Restart. Thanh loading chạy tới 100% chưa chứng minh được gì ngoài việc file tải xong.
+## Cổng 4: Hosting và HTTP Header
 
-## Cửa 4: hosting và header
+Upload nguyên thư mục build lên static host (giữ nguyên cấu trúc tương đối), dùng HTTPS và kiểm tra URL `index.html` trực tiếp trước khi nhúng iframe.
 
-Upload nguyên thư mục build lên static host bạn dùng, giữ đúng cấu trúc thư mục tương đối. Thử URL `index.html` trực tiếp trước khi nhúng nó vào một trang khác. Dùng HTTPS cho bản chia sẻ.
+Khi chuyển sang bản release có nén (gzip hoặc Brotli), cấu hình đúng hai header trên server:
 
-Khi bật gzip hoặc Brotli ở bản release, server phải trả header phù hợp chứ không chỉ là chuyện đổi đuôi file:
-
-| Dạng | Content-Encoding | Content-Type |
+| Tệp | `Content-Encoding` | `Content-Type` |
 |---|---|---|
-| .wasm không nén | Không gắn gzip/br | application/wasm |
-| .wasm.gz | gzip | application/wasm |
-| .wasm.br | br | application/wasm |
+| `.wasm` không nén | Không gắn `gzip`/`br` | `application/wasm` |
+| `.wasm.gz` | `gzip` | `application/wasm` |
+| `.wasm.br` | `br` | `application/wasm` |
 
-Không kiểm soát được header của host thì dùng Decompression Fallback: Unity kèm phần giải nén phía JavaScript, đổi lại thời gian khởi động chậm hơn. Đọc [hướng dẫn triển khai Web của Unity](https://docs.unity3d.com/6000.0/Documentation/Manual/webgl-deploying.html) trước khi cấu hình một host cụ thể.
+Nếu host không cho tùy chỉnh header, bật **Decompression Fallback** trong Player Settings (giải nén bằng JS phía client, đánh đổi thời gian khởi động chậm hơn). Xem thêm [hướng dẫn triển khai Web của Unity](https://docs.unity3d.com/6000.0/Documentation/Manual/webgl-deploying.html). Nếu nhúng game khác origin với nơi lưu build, cần cấu hình thêm CORS; gặp `404` thì sửa đúng đường dẫn file thay vì thêm header hàng loạt.
 
-Nếu bạn nhúng game ở một origin nhưng tải build từ origin khác thì phải xử lý thêm CORS. Gặp lỗi 404 thì tìm đúng đường dẫn sai, đừng bật hàng loạt header cho tới khi may mắn hết lỗi.
+## Cổng 5: Đo đạc trước khi tối ưu
 
-## Cửa 5: đo rồi mới gọi là tối ưu
-
-| Phép đo | Cách ghi |
+| Chỉ số | Cách đo |
 |---|---|
-| Dung lượng output | Tổng byte các file trên ổ đĩa |
-| Dữ liệu truyền | Tab Network, cold cache, cột Transfer Size |
-| Thời gian vào game | Từ lúc mở URL tới lúc nhận được điều khiển |
-| Độ đúng | Chạy lại cùng kịch bản sau mỗi thay đổi |
+| Dung lượng output | Tổng byte các file trong thư mục build |
+| Dữ liệu truyền tải | DevTools → Network, cold cache, cột Transfer Size |
+| Thời gian vào game | Từ lúc mở URL tới khi điều khiển được tàu |
+| Tính đúng đắn | Chạy lại kịch bản test đầy đủ sau mỗi thay đổi |
 
-Quy tắc là thay đúng một yếu tố mỗi lần: hoặc stripping, hoặc compression, hoặc texture. Stripping mạnh hơn giảm được kích thước code nhưng buộc phải kiểm tra lại các đường khởi tạo và những chỗ dùng reflection.
-
-Mọi con số phải đi kèm điều kiện đo: trình duyệt nào, thiết bị nào, mạng ra sao, cache nóng hay nguội. Bản warm-cache tải nhanh hơn cold-cache khá nhiều, nên một con số đứng trơ không so sánh được với gì cả. Và đừng lấy dung lượng build trên máy mình làm mục tiêu bắt buộc cho project khác, vì phần lớn dung lượng nằm ở asset chứ không ở code.
+Thay đổi đúng một yếu tố mỗi lần (stripping, compression hoặc nén texture) và luôn ghi kèm điều kiện đo (trình duyệt, thiết bị, mạng, cold hay warm cache). Nếu tăng mức Managed Stripping, nhớ kiểm tra kỹ các đoạn khởi tạo và reflection.
 
 <details><summary>Case study: nhúng vào mục Arcade của trang này</summary>
 
-Trang này giữ một registry ở `public/webgl-games/registry.json`. Mỗi entry mô tả URL thư mục Build, `buildName`, kiểu compression và tỉ lệ khung hình. Component `UnityPlayer` dùng entry đó để dựng URL cho loader, framework, wasm và data. Đây là cách tích hợp riêng của website, không phải bước bắt buộc của Unity.
-
-Nếu host build trên CDN hoặc R2, upload trước, mở thử từng URL thật, rồi mới cập nhật registry theo tên file thực tế.
+Trang này quản lý danh sách game tại `public/webgl-games/registry.json`. Mỗi entry khai báo URL thư mục `Build`, `buildName`, kiểu compression và tỉ lệ khung hình; component `UnityPlayer` đọc entry để dựng URL cho `loader`, `framework`, `wasm` và `data`. Khi host build trên CDN hoặc R2, upload trước, mở thử từng URL file thật rồi mới cập nhật registry.
 
 </details>
 
-## Checklist trước khi gửi link
+## Checklist trước khi chia sẻ
 
-Một người khác mở URL trong cửa sổ mới, hiểu cách điều khiển, và chơi trọn được một ván. Không thiếu file nào, có âm thanh sau tương tác đầu tiên, khung đúng tỉ lệ, restart không nhân đôi event, và Console không có lỗi gameplay. Ghi rõ giới hạn bàn phím với gamepad ngay cạnh game.
-
-Tới đây bạn đã nối xong một chuỗi hoàn chỉnh: scene → input → đạn → pool → va chạm → data → wave → ván chơi → pickup → phản hồi → bản Web. Muốn đi tiếp thì đạn địch, drone bay theo, hay màn hình pause đều là bài tập tốt. Mỗi thứ đó cần một bảng luật và một bài thử riêng, đúng như cách mười một chặng vừa rồi đã làm.
+- Mở link ở cửa sổ ẩn danh mới: không thiếu file, không lỗi đỏ trong Console.
+- Âm thanh hoạt động sau lần click đầu tiên, khung hình giữ đúng tỉ lệ 9:16.
+- Chơi trọn một ván, Restart không nhân đôi điểm hay event.
+- Có ghi chú rõ yêu cầu bàn phím hoặc gamepad ngay cạnh game.
 
 ## Mã nguồn chặng này
 
-[Tải script bài 11](/downloads/shmup/lesson-11.zip) — chỉ có code và assembly definition, không kèm scene, prefab hay bộ hình trong ảnh. Nâng từ bài trước thì chép đè file cùng đường dẫn.
+[Tải script bài 11](/downloads/shmup/lesson-11.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp từ bài trước thì chép đè file cùng đường dẫn.

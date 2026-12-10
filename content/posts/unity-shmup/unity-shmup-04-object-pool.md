@@ -1,12 +1,12 @@
 ---
-title: "Shmup #4: Hai vòng đời của viên đạn — học Object Pool bằng đối chiếu"
+title: "Shmup #4: Object Pool cho hệ thống bắn"
 date: "2026-09-17"
 updated: "2026-09-14"
 lang: vi
 translationKey: unity-shmup-04-object-pool
 series: "shmup"
 order: 4
-excerpt: "Đối chiếu tạo/hủy với lấy/trả, thiết lập hợp đồng reset và chuyển toàn bộ hệ bắn sang pool mà vẫn giữ hành vi."
+excerpt: "Tách PrefabPool vào assembly dùng chung, đặt hợp đồng reset trạng thái trong OnEnable và chuyển hệ bắn sang tái sử dụng object."
 coverImage: "/images/posts/unity-shmup/04/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,21 +14,20 @@ published: true
 featured: false
 ---
 
-<div class="lesson-compare"><div><strong>BÀI 3</strong><p>Instantiate → bay → Destroy</p><p>Mỗi phát có instance mới.</p></div><div><strong>BÀI 4</strong><p>Lấy → đặt vị trí → bật → bay → trả</p><p>Instance cũ bắt đầu một lượt sống mới.</p></div></div>
+## 360 lần Instantiate mỗi phút
 
-## 360 lần Instantiate cho mỗi phút giữ nút
+Ở nhịp 6 phát/giây, giữ nút bắn một phút sẽ tạo 360 lần `Instantiate` và 360 lần `Destroy`. Mỗi lần `Instantiate` cấp phát GameObject, từng component rồi copy dữ liệu từ prefab; mỗi lần `Destroy` dồn rác cho Garbage Collector và có thể gây khựng frame khi GC chạy.
 
-Cuối bài 3 bạn có một khẩu súng chạy được và một Hierarchy đầy clone nhấp nháy. Bắn 6 phát mỗi giây nghĩa là mỗi phút giữ nút có 360 lần `Instantiate` và 360 lần `Destroy`, chỉ tính riêng đạn của một người chơi. Bài này đổi cách làm: không xoá đạn nữa mà giữ lại để dùng tiếp.
+Bài này giữ nguyên hành vi bắn nhưng đổi vòng đời viên đạn. Lưu scene bài 3 thành `SEU_04_Pool`.
 
-Mỗi lần `Instantiate` là một lần Unity cấp phát GameObject, cấp phát từng component trên đó, rồi copy dữ liệu từ prefab sang. Mỗi lần `Destroy` để lại rác cho Garbage Collector. GC không dọn đều đặn mà dồn lại rồi chạy một lần, và lần đó là một frame dài bất thường.
+| Phiên bản | Vòng đời viên đạn | Kết quả |
+|---|---|---|
+| Bài 3 | `Instantiate` → bay → `Destroy` | Mỗi phát tạo một instance mới |
+| Bài 4 | `Get` → đặt vị trí → bật → bay → `Release` | Tái sử dụng instance cũ |
 
-Hành vi bắn ở bài này giữ nguyên hệt bài 3, chỉ đổi cách quản lý tài nguyên. Lưu scene thành `SEU_04_Pool`.
+## Cơ chế và đánh đổi của Object Pool
 
-## Pool là gì
-
-Ý tưởng đơn giản hơn cái tên của nó. Thay vì mỗi lần bắn lại chế một viên đạn mới rồi vứt đi, ta chuẩn bị sẵn một khay đạn. Cần thì lấy ra, dùng xong trả lại khay.
-
-Điểm khác biệt so với cách nghĩ thông thường là object trong pool **không có trạng thái chết**. Nó chỉ đi qua lại giữa hai trạng thái, và cả hai đều là đang tồn tại trong bộ nhớ:
+Object trong pool không bị hủy mà chỉ luân chuyển giữa hai trạng thái đang tồn tại sẵn trong bộ nhớ:
 
 ```text
 Inactive (nằm trong pool)
@@ -40,58 +39,41 @@ Inactive (nằm trong pool)
 Inactive (nằm trong pool)
 ```
 
-Pool giữ sẵn các bản không hoạt động để dùng lại, và khi hết bản rảnh thì nó tạo thêm. Pattern này không sinh ra trong game và cũng không riêng của Unity: connection pool của database hay thread pool của web server đều cùng một ý tưởng, chỉ khác loại tài nguyên.
+Pool chuẩn bị sẵn một số bản không hoạt động và tự tạo thêm nếu thiếu (tương tự connection pool hay thread pool). Pool không mặc nhiên nhanh hơn trong mọi trường hợp; lợi ích chính là kiểm soát thời điểm cấp phát và hạn chế GC spike khi tải cao.
 
-Nói cho sòng phẳng, pool không mặc nhiên nhanh hơn trong mọi trường hợp. Cái ta mua được ở đây là quyền kiểm soát việc tạo và huỷ object, còn chuyện nhanh hơn bao nhiêu thì phải đo khi tải đủ lớn.
+Cái giá phải trả gồm hai điểm:
 
-## Pool lấy đi của bạn thứ gì
+1. **Tốn bộ nhớ thường trực**: 20 viên đạn nằm sẵn trong RAM kể cả lúc không bắn.
+2. **Trạng thái không tự sạch**: instance tái sử dụng mang theo toàn bộ dữ liệu của lượt sống trước (vị trí, máu, vận tốc, coroutine đang dở). Mọi thứ cần sạch ở đầu mỗi lượt sống bắt buộc phải reset lại trong `OnEnable`.
 
-Hai cái giá, và cả hai đều có thật.
+**Khi nào nên pool:** object tạo/hủy liên tục theo đợt và cùng cấu trúc (đạn, địch, thiên thạch, hiệu ứng nổ, damage text, `AudioSource` chồng âm, item danh sách UI). Không cần pool các đối tượng duy nhất hoặc xuất hiện rất ít (Player, Camera, GameManager, cửa, rương, boss đơn lẻ).
 
-Thứ nhất là bộ nhớ bị giữ thường trực. Hai mươi viên đạn nằm sẵn từ lúc vào game tới lúc thoát, kể cả màn nào bạn không bắn phát nào.
+## Bốn callback của `UnityEngine.Pool.ObjectPool<T>`
 
-Thứ hai quan trọng hơn nhiều: **trạng thái không tự sạch.** Một object mới `Instantiate` luôn mang giá trị mặc định của prefab. Một object lấy từ pool thì mang theo trạng thái của lần sống trước: vị trí cũ, máu còn lại, velocity, coroutine đang chạy dở. Đây là nguồn bug lớn nhất khi mới dùng pool, và nó là lý do của toàn bộ phần `OnEnable` ở dưới. Một viên mới có lifetime mới, thì một viên tái sử dụng cũng phải có lifetime mới, hướng mới và vị trí mới.
+Unity cung cấp sẵn `ObjectPool<T>` cho mọi kiểu C#. Để quản lý GameObject, ta truyền bốn callback:
 
-## Khi nào nên pool
-
-Pool có lợi khi cả hai điều sau cùng đúng: object được tạo rồi huỷ lặp đi lặp lại, thường theo từng đợt; và chi phí tạo đủ đáng kể so với chi phí giữ nó nằm không trong bộ nhớ.
-
-Trong game, danh sách thứ đáng pool khá ổn định: đạn, kẻ địch, thiên thạch, hiệu ứng nổ, số damage bay lên, `AudioSource` cho tiếng chồng nhau, và item trong list UI cuộn dài. Điểm chung của chúng là số lượng lớn, vòng đời ngắn, hình dạng giống nhau.
-
-Ngược lại, đừng pool thứ chỉ có một bản trong cả game như Player, Camera hay GameManager, cũng đừng pool thứ chỉ tạo vài lần mỗi ván như cửa, rương hay một con boss duy nhất. Pool một thứ không cần pool thì bạn trả cả bộ nhớ lẫn rủi ro quên reset mà không nhận lại gì.
-
-## Bốn callback của ObjectPool
-
-Unity có sẵn `ObjectPool<T>` trong namespace `UnityEngine.Pool`, dùng được cho bất kỳ kiểu C# nào chứ không riêng GameObject. Nó không tự biết GameObject là gì nên hỏi bạn bốn việc:
-
-| Callback | Chạy khi | Ta làm gì |
+| Callback | Thời điểm chạy | Hành động |
 |---|---|---|
 | `createFunc` | Pool hết bản rảnh | `Instantiate` prefab |
-| `actionOnGet` | Có người gọi `Get()` | Đặt vị trí rồi bật object |
-| `actionOnRelease` | Có người gọi `Release()` | Tắt object |
-| `actionOnDestroy` | Pool giữ quá nhiều bản rảnh | `Destroy` |
+| `actionOnGet` | Gọi `Get()` | Đặt vị trí rồi bật object |
+| `actionOnRelease` | Gọi `Release()` | Tắt object |
+| `actionOnDestroy` | Số bản rảnh vượt `maxSize` | `Destroy` |
 
-Nhìn bảng này là thấy trước phần còn lại của bài. Phần tiết kiệm nằm gọn ở hai dòng giữa: lấy ra và trả về chỉ bật tắt, không cấp phát gì cả.
-
-## Ba vai trò và một hợp đồng
+## Phân tách ba trách nhiệm
 
 | Thành phần | Chịu trách nhiệm | Không chịu trách nhiệm |
 |---|---|---|
-| PrefabPool | Tạo, giữ object rảnh, đặt vị trí trước khi bật | Biết luật sát thương |
-| PooledObject | Biết nơi trả về; chặn trả trùng | Quyết định khi nào hết hạn |
-| Projectile | Di chuyển và quyết định hết lifetime | Quản lý danh sách object rảnh |
+| `PrefabPool` | Tạo, giữ object rảnh, đặt vị trí trước khi bật | Biết luật sát thương |
+| `PooledObject` | Giữ tham chiếu pool; chặn trả trùng | Quyết định lúc hết hạn |
+| `Projectile` | Di chuyển và kiểm tra hết `lifetime` | Quản lý danh sách object rảnh |
 
-Chi tiết đáng chú ý: `Projectile` gọi `PooledObject`, không gọi thẳng `PrefabPool`. Viên đạn không cần biết pool nào đang giữ mình, thậm chí không cần biết có pool hay không. Nhờ vậy cùng một prefab vừa dùng được trong pool, vừa kéo tay vào scene để test được.
+`Projectile` chỉ gọi `PooledObject.Release()`, không phụ thuộc trực tiếp vào `PrefabPool`. Nhờ đó cùng một prefab vừa dùng được trong pool, vừa kéo tay vào scene để test được.
 
-## Xây pool trong assembly dùng chung
+## Đặt Object Pool trong assembly dùng chung
 
-Pool là script đầu tiên trong series không phục vụ riêng game bắn tàu, nên nó không nằm trong `_ShootEmUp` mà ở `_Common`. Đây là lúc folder trống từ bài 0 có việc làm.
+Pool không thuộc riêng game bắn tàu nên đặt trong `_Common`. Tạo `_Common/Scripts/BillLab.Common.asmdef` tên **BillLab.Common**, rồi thêm reference **BillLab.Common** vào `ShootEmUp.asmdef`. Phụ thuộc chỉ đi một chiều (`ShootEmUp` → `BillLab.Common`) để tránh circular reference và giữ `_Common` tái sử dụng được.
 
-Tạo `_Common/Scripts/BillLab.Common.asmdef`, tên **BillLab.Common**. Rồi chọn `ShootEmUp.asmdef` và thêm reference **BillLab.Common**.
-
-Hướng phụ thuộc là một chiều: game tham chiếu Common, Common không biết gì về ShootEmUp. Lỡ để `_Common` gọi ngược sang `ShootEmUp` thì Unity báo circular reference và cả hai assembly cùng không compile, chưa kể lúc đó Common hết dùng chung được vì đã dính vào một game cụ thể.
-
-Tạo hai file dưới `_Common/Scripts/Pooling`. Đọc `PooledObject` trước vì nó nhỏ hơn: nó chỉ giữ nơi trả về và trạng thái đã trả.
+Tạo hai file dưới `_Common/Scripts/Pooling`:
 
 **Assets/_Common/Scripts/Pooling/PooledObject.cs**
 
@@ -116,11 +98,7 @@ namespace BillLab.Common.Pooling
 }
 ```
 
-`OnEnable` reset cờ cho lượt sống mới. Lần `Release` thứ hai trong cùng một lượt bị bỏ qua, nên hai nơi cùng gọi trả về sẽ không làm hỏng pool. Nhưng đó chỉ là lưới an toàn cho việc trả object: nơi gây sát thương vẫn phải tự chặn để không trừ máu hai lần, vì trả pool và gây sát thương là hai trách nhiệm khác nhau.
-
-Nhánh `else Destroy` lo cho object đặt tay trong scene, loại không đến từ pool nào. Nhờ nó, một viên đạn bạn kéo vào scene để test vẫn biến mất đúng như mong đợi.
-
-Giờ tới pool.
+Cờ `released` reset trong `OnEnable` giúp chặn lỗi trả một object hai lần trong cùng lượt sống (lưu ý logic sát thương vẫn phải tự chặn trừ máu hai lần riêng). Nhánh `else Destroy` cho phép prefab đặt tay trong scene tự dọn bình thường khi không có pool sở hữu.
 
 **Assets/_Common/Scripts/Pooling/PrefabPool.cs**
 
@@ -183,19 +161,17 @@ namespace BillLab.Common.Pooling
 }
 ```
 
-Ba chỗ trong file này đáng giải thích.
+Ba chi tiết kỹ thuật cần lưu ý trong `PrefabPool`:
 
-**`Inactive factory` là chỗ đi xa hơn tutorial thường.** Hướng dẫn pool phổ thông chỉ `Instantiate` rồi `SetActive(false)` ngay sau đó. Vấn đề là giữa hai lệnh ấy, object đã kịp chạy `Awake` và `OnEnable` như một lần spawn thật, nên hiệu ứng nổ có thể phát ra, timer có thể bắt đầu đếm. Tạo object dưới một parent đang tắt sẵn thì nó sinh ra trong trạng thái inactive ngay từ đầu, và cả 20 lần prewarm không kích hoạt gì cả.
+- **`Inactive factory`**: nếu `Instantiate` rồi mới gọi `SetActive(false)`, object đã kịp kích hoạt `Awake`/`OnEnable` ngay lúc prewarm (làm chạy nhầm timer hoặc particle). Sinh object dưới một parent đang tắt sẵn đảm bảo bản prewarm hoàn toàn inactive ngay từ đầu.
+- **Vòng lặp prewarm tách hai bước**: `defaultCapacity` chỉ cấp phát dung lượng mảng bên trong `ObjectPool<T>`, không tự sinh object. Phải `Get` đủ N bản vào mảng tạm rồi mới `Release` cả N; nếu `Get` và `Release` trong cùng một vòng lặp, pool sẽ trả đi trả lại đúng 1 bản duy nhất.
+- **`maxSize`**: giới hạn số bản *rảnh* được giữ lại (phần vượt quá bị `Destroy`), không giới hạn số bản đang active (xem [tài liệu ObjectPool của Unity](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Pool.ObjectPool_1.html)).
 
-**Vòng lặp prewarm phải lấy đủ N rồi mới trả cả N.** `ObjectPool<T>` chỉ tạo instance khi có người gọi `Get`, còn `defaultCapacity` chỉ là dung lượng kho chứa bên trong chứ không tự tạo object. Nếu bạn `Get` rồi `Release` ngay trong cùng một vòng lặp, pool sẽ đưa lại đúng viên vừa trả và cuối cùng bạn chỉ có một object dùng đi dùng lại.
+Lưu ý nhỏ: `scale ?? prefab.transform.localScale` dùng an toàn cho kiểu nullable struct `Vector3?`, còn với `UnityEngine.Object` vẫn phải kiểm tra `if (pooled == null)` vì object đã bị `Destroy` không phải `null` theo nghĩa C# thuần.
 
-**Max Size giới hạn số bản rảnh được giữ**, không phải số đạn tối đa được phép bay. Pool rảnh quá nhiều thì phần thừa bị `Destroy`. Chi tiết này ghi rõ trong [tài liệu ObjectPool của Unity](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Pool.ObjectPool_1.html).
+## Cập nhật Projectile và PlayerShooting
 
-Trong `Get`, `scale ?? prefab.transform.localScale` là toán tử null-coalescing trên `Vector3?`, tức nullable struct của C#. Nó không liên quan tới phép kiểm tra vòng đời của `UnityEngine.Object` — chỗ đó vẫn phải viết `if (pooled == null)` như trong `Create`, vì object Unity đã bị `Destroy` không phải `null` thật với C#.
-
-## Chuyển cả người bắn lẫn viên đạn
-
-Thay toàn bộ `Projectile` bằng phiên bản sau. Đừng giữ lại `Destroy(gameObject, lifetime)` của bài 3.
+Thay toàn bộ `Projectile.cs` bằng bản dưới đây (xóa hẳn `Destroy(gameObject, lifetime)` của bài 3):
 
 **Assets/_ShootEmUp/Scripts/Combat/Projectile.cs**
 
@@ -245,66 +221,53 @@ namespace ShootEmUp.Combat
 }
 ```
 
-Đây là chỗ cái giá ở trên phải trả. `despawnTime` được tính lại trong `OnEnable` chứ không phải `Start`, vì instance được tái sử dụng. `Start` và `Awake` chỉ chạy lần đầu tiên trong đời object, còn `OnEnable` chạy lại mỗi lần nó bật lên.
+`despawnTime` tính lại trong `OnEnable` để mỗi lượt tái sử dụng có đủ thời gian sống mới. Kiểm tra hết hạn trong `Update` an toàn vì object inactive sẽ không chạy `Update`.
 
-Luật rút ra, áp dụng cho mọi object đi qua pool từ đây về sau: **cái gì cần đúng ở đầu mỗi lần sống thì đặt trong `OnEnable`.** Bài 5 có địch mang máu, quên luật này là con địch vừa spawn đã mang sẵn 0 HP của lần chết trước rồi chết lại ngay lập tức.
+Trong `PlayerShooting.cs`, đổi field `GameObject projectilePrefab` thành `PrefabPool projectilePool`, và thay `Instantiate(...)` bằng `projectilePool.Get(muzzle.position, muzzle.rotation)`. File đầy đủ nằm trong [gói source bài 4](/downloads/shmup/lesson-04.zip).
 
-Timer viết trong `Update` an toàn vì `Update` không chạy khi object đang inactive, nên một viên đã trả về pool không tiếp tục đếm để trả thêm lần nữa.
+## Ráp scene theo 5 bước
 
-`PlayerShooting` đổi ít hơn: field `projectilePrefab` kiểu `GameObject` thành `projectilePool` kiểu `PrefabPool`, và lời gọi `Instantiate(...)` thành `projectilePool.Get(muzzle.position, muzzle.rotation)`. File đầy đủ có trong [gói source bài 4](/downloads/shmup/lesson-04.zip), gồm cả phần input giữ nguyên.
-
-## Ráp scene theo năm bước
-
-Làm đúng thứ tự này, vì prefab phải xong trước khi pool trỏ vào nó.
-
-**Bước 1.** Mở prefab `Bullet_Player` và kiểm tra nó có đủ Rigidbody 2D, `Projectile` và **`PooledObject`**. Thuộc tính `[RequireComponent]` thường tự thêm component khi bạn sửa code, nhưng với prefab đã tồn tại từ trước thì không chắc, nên đây là thứ phải nhìn bằng mắt:
+1. Mở prefab `Bullet_Player`, kiểm tra đã có đủ Rigidbody 2D, `Projectile` và **`PooledObject`** (nếu `[RequireComponent]` chưa tự thêm lên prefab cũ thì Add Component thủ công):
 
 ![Prefab Bullet_Player với component PooledObject](/images/posts/unity-shmup/04/pool_02_prefab-with-pooledobject.webp)
 
-Không thấy dòng `Pooled Object` thì Add Component tay.
-
-**Bước 2.** Trong Hierarchy, Create Empty và đặt tên `BulletPool`.
-
-**Bước 3.** Add Component `PrefabPool` lên nó, rồi điền: Prefab kéo `Bullet_Player` từ Project, Prewarm `20`, Max Size `100`.
+2. Trong Hierarchy, tạo Empty đặt tên `BulletPool`.
+3. Gắn `PrefabPool` lên `BulletPool`, điền `Prefab = Bullet_Player`, `Prewarm = 20`, `Max Size = 100`:
 
 ![PrefabPool trên BulletPool đã điền đủ ba field](/images/posts/unity-shmup/04/pool_01_bulletpool-inspector.webp)
 
-**Bước 4.** Chọn `Player` và nhìn component `PlayerShooting`. Ô `Projectile Prefab` cũ đã biến mất, thay bằng ô **Projectile Pool** đang để None. Đổi kiểu field nghĩa là Unity bỏ luôn reference cũ chứ không tự chuyển được:
+4. Chọn `Player`, xem `PlayerShooting`: do đổi kiểu field nên ô **Projectile Pool** hiện đang `None`:
 
 ![PlayerShooting với ô Projectile Pool chưa nối](/images/posts/unity-shmup/04/pool_03_player-inspector-before-wire.webp)
 
-**Bước 5.** Kéo `BulletPool` **từ Hierarchy** vào ô đó. Ô kiểu `PrefabPool` chỉ nhận component đang có trong scene, không nhận asset trong Project. Nối xong thì kiểm tra lại `Controls` và `Muzzle` vẫn còn nguyên:
+5. Kéo `BulletPool` từ **Hierarchy** vào ô `Projectile Pool`, xác nhận `Controls` và `Muzzle` vẫn còn nguyên:
 
 ![PlayerShooting sau khi nối Projectile Pool](/images/posts/unity-shmup/04/pool_04_player-inspector-after-wire.webp)
 
-## Bài thử lấy, trả, rồi lấy lại
+## Kiểm tra vòng tái sử dụng
 
-Bấm Play và mở rộng `BulletPool` trong Hierarchy **trước khi** bắn:
+Bấm Play và mở rộng `BulletPool` trong Hierarchy trước khi bắn:
 
 ![20 viên đạn inactive nằm dưới BulletPool](/images/posts/unity-shmup/04/pool_05_hierarchy-in-play.webp)
 
-Bạn thấy 20 viên `Bullet_Player` màu xám vì đang inactive, cộng một object tên `Inactive factory`. Cái đó là chỗ tạo an toàn ở phần trên chứ không phải viên đạn thứ 21.
-
-Giờ giữ Space: từng viên sáng lên, bay, rồi xám lại. Không dòng nào mới xuất hiện, không dòng nào biến mất.
+Bên dưới `BulletPool` có 20 `Bullet_Player` màu xám (inactive) cùng một object `Inactive factory`. Khi giữ Space, các dòng lần lượt sáng lên rồi xám lại, tổng số dòng không đổi:
 
 ![Bắn liên tục mà số dòng trong Hierarchy không đổi](/images/posts/unity-shmup/04/pool_06_firing.webp)
 
-Số mình đo được ở tốc độ 6 phát mỗi giây: pool giữ đúng **20 viên** từ đầu tới cuối, lúc cao nhất là **11 active / 9 inactive**, thả phím 2 giây sau thì còn 1 active. Không instance nào được tạo thêm sau `Awake`, nghĩa là prewarm 20 dư cho nhịp bắn này.
+Kiểm tra thêm ba tình huống:
 
-Thử tiếp vòng tái sử dụng: bắn, thả, chờ quá Lifetime, rồi bắn lại. Những viên cũ phải xuất hiện lại ở Muzzle với lifetime đầy đủ chứ không biến mất ngay.
+- Ở 6 phát/giây, pool giữ nguyên 20 bản (cao điểm 11 active / 9 inactive), không tạo thêm bản nào sau `Awake`.
+- Bắn, thả phím, chờ quá `lifetime` rồi bắn lại: đạn tái sử dụng phải xuất hiện tại `Muzzle` và bay đủ 2 giây.
+- Hạ `Prewarm = 1` rồi chạy thử để xác nhận pool tự mở rộng khi thiếu, sau đó trả lại `20`.
 
-Sau đó hạ Prewarm xuống 1 và chạy lại để thấy pool tự tạo thêm khi thiếu, rồi trả về 20. Pool phình ra không phải là rò rỉ: tải vượt quá số bản có sẵn thì tạo thêm là hành vi đúng. Chỉ cần biết rằng lúc đó bạn đang cấp phát giữa trận, nên tăng Prewarm cho khớp thì tốt hơn.
+Nếu Console báo exception `already released`, tìm chỗ gọi `Release` thứ hai thay vì tắt `collectionCheck`.
 
-Nếu Console báo exception `already released`, có hai chỗ cùng gọi `Release` trên một object. Cờ `released` chặn được hậu quả nhưng bạn vẫn nên tìm ra chỗ thứ hai, đừng tắt `collectionCheck` để che.
+## Cách đo hiệu năng đúng
 
-## Muốn so hiệu năng thì đo thế nào
-
-Mở **Window → Analysis → Profiler**, chuyển sang CPU Usage và nhìn cột **GC Alloc** trong lúc giữ Space. So scene bài 3 với scene bài 4 theo đúng một kịch bản: cùng thời lượng, cùng tốc độ bắn, cùng máy, và chờ prewarm xong mới bắt đầu ghi.
-
-Đừng dùng số lượng object con trong Hierarchy làm bằng chứng fps tốt hơn — nó chỉ cho biết pool đang hoạt động, không nói gì về thời gian mỗi frame. Kết quả bắt buộc của chặng này là vòng tái sử dụng chạy đúng. Bài 5 sẽ thêm một lý do trả đạn về pool sớm hơn lifetime: đạn trúng mục tiêu.
+Mở **Window → Analysis → Profiler** → CPU Usage, theo dõi cột **GC Alloc** khi giữ Space. So sánh scene bài 3 và bài 4 trên cùng thời lượng, tốc độ bắn, cấu hình máy và chỉ bắt đầu ghi sau khi prewarm xong. Đừng lấy số lượng object trong Hierarchy làm thước đo fps; nó chỉ xác nhận pool đang chạy đúng vòng tái sử dụng.
 
 ## Mã nguồn chặng này
 
-[Tải script bài 4](/downloads/shmup/lesson-04.zip) — chỉ có code và assembly definition, không kèm scene, prefab hay bộ hình trong ảnh. Nâng từ bài trước thì chép đè file cùng đường dẫn.
+[Tải script bài 4](/downloads/shmup/lesson-04.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp từ bài trước thì chép đè file cùng đường dẫn.
 
 Tiếp theo: [Shmup #5](/lab/unity-shmup-05-enemies-collision).

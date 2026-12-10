@@ -1,12 +1,12 @@
 ---
-title: "Shmup #1: Giải phẫu màn hình 2D — camera, lớp vẽ và nền sao"
+title: "Shmup #1: Camera 2D, Sorting Layer và nền sao cuộn"
 date: "2026-09-14"
 updated: "2026-09-14"
 lang: vi
 translationKey: unity-shmup-01-scene-2d
 series: "shmup"
 order: 1
-excerpt: "Dựng màn hình tĩnh trước, rồi thêm chuyển động: hiểu world units, khung camera, sorting và chu kỳ nền sao."
+excerpt: "Cấu hình camera orthographic 9:16, phân lớp hiển thị bằng Sorting Layer và viết script cuộn nền sao liền mạch."
 coverImage: "/images/posts/unity-shmup/01/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,25 +14,26 @@ published: true
 featured: true
 ---
 
-<div class="lesson-stack"><div>FX / UI · thông tin và phản hồi</div><div>Player · tàu và lửa</div><div>Projectiles / Enemies · vật thể chơi</div><div>Stars-Near → Stars-Far → BG · nền</div></div>
+## Bốn lớp hiển thị
 
-## Bốn lớp chồng lên nhau
+Màn hình game gồm bốn lớp sprite xếp chồng từ dưới lên trên:
 
-Màn hình game bắn máy bay nhìn qua thì đơn giản: có tàu, có sao, có nền. Thực ra đó là bốn lớp sprite xếp chồng lên nhau, và thứ quyết định lớp nào được vẽ đè lên lớp nào không phải toạ độ Z như nhiều người mới vẫn nghĩ.
+- **Background**: `BG` → `Stars-Far` → `Stars-Near`
+- **Projectiles / Enemies**: đạn và kẻ địch
+- **Player**: tàu và lửa động cơ
+- **FX / UI**: hiệu ứng nổ và giao diện
 
-Đây là thứ bạn sẽ có ở cuối bài:
+Thứ tự vẽ đè do **Sorting Layer** quyết định, không phụ thuộc tọa độ Z. Đây là kết quả cuối bài:
 
 ![Tàu đứng giữa khung dọc, hai lớp sao trôi phía sau](/images/posts/unity-shmup/01/scene_08_scrolling-stars.webp)
 
-Ta dựng từ dưới lên: nền trước, tàu sau, rồi mới cho nền trôi. Hình tĩnh phải đúng trước khi viết dòng script nào, vì lỗi bố cục mà đem chạy thì rất khó tách khỏi lỗi chuyển động.
+Dựng xong toàn bộ bố cục tĩnh rồi mới gắn script di chuyển, tránh chồng chéo giữa lỗi bố cục và lỗi code. Từ project bài 0, tạo scene mới bằng template **Basic (URP)** và lưu thành `_ShootEmUp/Scenes/SEU_01_Scene.unity`.
 
-Bắt đầu từ project bài 0. Tạo scene mới bằng template **Basic (URP)** và lưu thành `_ShootEmUp/Scenes/SEU_01_Scene.unity`.
+## Camera orthographic 9 × 16 units
 
-## Camera nhìn thấy đúng 9 × 16 units
+Trong Game view, thêm Fixed Resolution **1080 × 1920**. Xóa Directional Light vì sprite dùng material **Sprite-Unlit-Default** không cần ánh sáng.
 
-Trong Game view, thêm một Fixed Resolution **1080 × 1920** để khung hình đúng tỉ lệ dọc ngay từ đầu. Xoá Directional Light đi, vì sprite dùng material **Sprite-Unlit-Default** nên không cần đèn.
-
-Chọn Main Camera và đặt bốn thứ:
+Cấu hình Main Camera:
 
 | Main Camera | Giá trị |
 |---|---|
@@ -43,75 +44,65 @@ Chọn Main Camera và đặt bốn thứ:
 
 ![Bốn field cần đổi trên camera orthographic](/images/posts/unity-shmup/01/scene_02_camera-inspector.webp)
 
-Size là **nửa** chiều cao chứ không phải cả chiều cao, nên Size 8 nghĩa là camera nhìn thấy 16 units theo chiều dọc. Tỉ lệ 9:16 kéo theo chiều rộng bằng `16 × 9/16 = 9`. Camera đứng ở gốc toạ độ nên vùng nhìn thấy là X từ −4.5 đến 4.5 và Y từ −8 đến 8. Bốn con số này sẽ quay lại ở bài 2 khi chặn tàu trong màn hình, và ở bài 7 khi tính chỗ thả địch.
+`Size` là **nửa** chiều cao camera. Với Size 8, khung nhìn cao 16 units; ở tỉ lệ 9:16, chiều rộng là `16 × 9/16 = 9` units. Camera đặt tại gốc nên vùng hiển thị là X ∈ `[−4.5, 4.5]` và Y ∈ `[−8, 8]`. Bốn giới hạn này dùng lại ở bài 2 (chặn biên tàu) và bài 7 (vị trí spawn địch).
 
-Đây là world units, không phải pixel. Một hình 200 px ở PPU 100 rộng đúng 2 units, tức chiếm hơn một phần năm bề ngang màn hình.
+## Đặt tàu tại Y = −5.5
 
-## Đặt tàu ở Y = −5.5
+Kéo sprite tàu vào scene, đặt tên `Player`, Position `(0, −5.5, 0)`.
 
-Kéo sprite tàu vào scene tại (0, 0, 0) và kiểm tra nó nằm giữa Game view. Sau đó đổi Position thành (0, −5.5, 0) và đặt tên object là `Player`.
-
-Con số −5.5 không phải tuỳ tiện. Camera nhìn thấy tới Y = −8, tàu cao khoảng 2 units nên tâm ở −5.5 đẩy đáy tàu xuống −6.5, còn chừa khoảng 1.5 units tới mép dưới. Khoảng đó là chỗ cho lửa động cơ và cho ngón tay người chơi ở bản mobile sau này. Sprite tàu của bạn cao khác thì tính lại theo cùng cách, đừng chép cứng −5.5.
+Mép dưới camera nằm ở Y = −8. Tàu cao khoảng 2 units nên đặt tâm tại −5.5 sẽ đưa đáy tàu tới −6.5, chừa 1.5 units cho lửa động cơ và khoảng trống thao tác. Nếu sprite của bạn cao khác, tính lại theo cùng công thức.
 
 ![Transform và Sprite Renderer của Player](/images/posts/unity-shmup/01/scene_07_player-inspector.webp)
 
-## Thứ tự vẽ nằm ở Sorting Layer
+## Cấu hình Sorting Layer
 
-Vào **Project Settings → Tags and Layers → Sorting Layers** và thêm lần lượt: Background, Default, Enemies, Projectiles, Player, FX, UI.
+Vào **Project Settings → Tags and Layers → Sorting Layers**, thêm lần lượt: `Background`, `Default`, `Enemies`, `Projectiles`, `Player`, `FX`, `UI`.
 
 ![Danh sách Sorting Layer theo đúng thứ tự vẽ](/images/posts/unity-shmup/01/scene_03_sorting-layers.webp)
 
-Lớp nằm càng dưới trong danh sách thì vẽ càng sau, tức là đè lên các lớp phía trên. Trong cùng một lớp, Order in Layer lớn hơn thì vẽ sau.
+Lớp nằm dưới trong danh sách được vẽ sau (đè lên lớp trên). Trong cùng lớp, `Order in Layer` lớn hơn vẽ sau.
 
-Chỗ này người mới rất hay nhầm **Sorting Layer** với **Layer**. Sorting Layer là danh sách bạn vừa tạo trong Tags and Layers, và nó chỉ quyết định thứ tự vẽ. Layer là ô dropdown ở góc trên bên phải Inspector của GameObject, và nó dành cho physics với camera culling. Đạn nằm sau thân tàu là luật vẽ, thuộc Sorting Layer. Đạn của bạn không gây sát thương cho chính tàu là luật va chạm, thuộc Layer, và bài 5 mới dùng tới.
+Đừng nhầm **Sorting Layer** với **Layer** ở góc trên bên phải Inspector: Sorting Layer chỉ kiểm soát thứ tự vẽ 2D, còn Layer phục vụ va chạm physics (bài 5) và camera culling.
 
-Đặt Player vào Sorting Layer **Player**, Order 0.
+Đặt `Player` vào Sorting Layer **Player**, Order `0`.
 
-## Lửa động cơ là object con
+## Lửa động cơ làm object con
 
-Tạo một Empty làm con của `Player`, đặt tên `EngineFire`, gắn Sprite Renderer với sprite lửa. Local position khoảng (0, −1.02, 0), Order in Layer **−1**.
-
-Order −1 đẩy lửa ra sau thân tàu trong cùng Sorting Layer Player, nên nó trông như phụt ra từ bên dưới đuôi chứ không dán đè lên. Vị trí chính xác phụ thuộc hình của bạn, cứ kéo trong Scene view cho khớp đuôi tàu.
+Tạo Empty con của `Player` tên `EngineFire`, gắn Sprite Renderer với sprite lửa, Local Position khoảng `(0, −1.02, 0)`, Sorting Layer **Player**, Order in Layer **−1** để lửa nằm dưới thân tàu. Vì là object con, `EngineFire` sẽ tự bám theo khi tàu di chuyển ở bài 2.
 
 ![Cây Hierarchy với EngineFire là con của Player](/images/posts/unity-shmup/01/scene_01_hierarchy.webp)
 
-Để `EngineFire` làm con là quyết định có hậu quả: tới bài 2 khi tàu chạy, lửa tự đi theo mà không cần một dòng code nào.
+## Dựng ba lớp nền
 
-## Ba lớp nền phủ kín khung
+Tạo Empty `Background` tại gốc tọa độ với ba object con:
 
-Tạo một Empty tên `Background` ở gốc toạ độ, rồi dựng ba object con bên trong theo thứ tự sau.
-
-**BG** là lớp dưới cùng: một Sprite Renderer với hình nền phủ ít nhất 9 × 16 units, Sorting Layer Background, Order 0. Với hình 1000 × 1000 px ở PPU 100, scale (1, 1.7, 1) cho ra nền 10 × 17 units, dư một chút mỗi bên là vừa. Hình cỡ khác thì tính `pixel ÷ PPU × scale`.
-
-**Stars-Far** nằm trên BG: Sprite Renderer để Draw Mode **Tiled**, Size (10, 40), alpha 0.45, Sorting Layer Background, Order 1. Texture sao cần bật Full Rect và có mép trên dưới lặp khớp nhau, nếu không lúc trôi sẽ thấy đường nối.
-
-**Stars-Near** nằm trên cùng của nhóm nền: cấu hình y hệt Stars-Far nhưng alpha 0.8 và Order 2. Đậm hơn để lát nữa khi hai lớp chạy khác tốc độ, mắt tự hiểu lớp đậm nằm gần hơn.
+- **BG**: Sprite Renderer phủ tối thiểu 9 × 16 units, Sorting Layer `Background`, Order `0`. Với ảnh 1000 × 1000 px ở PPU 100, đặt scale `(1, 1.7, 1)` để được 10 × 17 units.
+- **Stars-Far**: Sprite Renderer, Draw Mode **Tiled**, Size `(10, 40)`, alpha `0.45`, Sorting Layer `Background`, Order `1`. Texture sao phải bật Full Rect và lặp liền mép trên/dưới.
+- **Stars-Near**: cấu hình như Stars-Far nhưng alpha `0.8` và Order `2` để tách lớp tiền cảnh.
 
 ![Sprite Renderer của Stars-Near ở chế độ Tiled](/images/posts/unity-shmup/01/scene_06_stars-near-inspector.webp)
 
-<details><summary>Không có texture sao lặp thì làm sao</summary>
+<details><summary>Phương án thay thế nếu không có texture sao lặp</summary>
 
-Với mỗi lớp, tạo một Empty rồi rải khoảng 12 sprite Circle nhỏ trong khoảng X từ −4.5 đến 4.5 và Y từ −5 đến 5, scale mỗi hình còn 0.03–0.06. Sau đó nhân đôi cả nhóm con lên Y +10 và xuống Y −10. Hoa văn khi đó lặp lại mỗi 10 units, khớp với Wrap Distance ở phần dưới. Phương án này dùng nhóm object nên bỏ qua các field Tiled.
+Với mỗi lớp, tạo Empty rồi rải khoảng 12 sprite Circle nhỏ trong vùng X ∈ `[−4.5, 4.5]`, Y ∈ `[−5, 5]`, scale `0.03–0.06`. Nhân đôi nhóm con đó lên Y `+10` và xuống Y `−10`. Hoa văn lặp mỗi 10 units, khớp `wrapDistance` bên dưới (bỏ qua các field Tiled).
 
 </details>
 
-## Scene view và Game view không hiện cùng một thứ
+## Đối chiếu Scene view và Game view
 
-Dựng xong nền, bạn sẽ thấy hai cửa sổ này khác hẳn nhau, và đó là bình thường.
+Scene view hiển thị toàn bộ phần nền tràn ra ngoài khung camera (phần sẽ trôi vào khi chạy), còn Game view chỉ cắt đúng vùng nhìn thấy.
 
 ![Scene view nhìn thấy cả phần nền tràn ra ngoài khung](/images/posts/unity-shmup/01/scene_04_scene-view.webp)
 
 ![Game view chỉ hiện đúng vùng camera cắt ra](/images/posts/unity-shmup/01/scene_05_game-view.webp)
 
-Scene view cho bạn nhìn khắp nơi, kể cả phần nền tràn ra ngoài. Game view chỉ hiện đúng vùng camera chọn, tức là những gì người chơi thấy. Phần nền thừa trong Scene view chính là phần sẽ trôi vào khung ở phần sau, nên thấy nó tràn ra là đúng.
+Kiểm tra bố cục tĩnh trước khi viết code: nền kín mép Game view, lửa nằm sau đuôi tàu, sao xa mờ hơn sao gần.
 
-Kiểm tra hình tĩnh trước khi đi tiếp: nền phủ kín Game view không hở mép, lửa nằm sau đuôi tàu, sao xa mờ hơn sao gần. Sai chỗ nào thì sửa ngay, đừng chạy script đè lên một bố cục đang lỗi.
+## Script cuộn nền liên tục
 
-## Cho nền trôi rồi quay lại đúng một chu kỳ
+Trong `_ShootEmUp/Scripts`, tạo Assembly Definition tên **ShootEmUp**, Root Namespace `ShootEmUp` (nếu chép `.asmdef` từ gói source thì bỏ qua bước tạo mới).
 
-Trong `_ShootEmUp/Scripts`, tạo một Assembly Definition tên **ShootEmUp**, Root Namespace `ShootEmUp`. Nó gom script trong thư mục thành một assembly riêng, và bài 2 sẽ thêm reference Input System vào đây. Nếu bạn chép asmdef từ gói source thì đừng tạo thêm bản thứ hai.
-
-Tạo `Scripts/Background/ScrollingLayer.cs`. Script chỉ làm một việc: đẩy object xuống với tốc độ cho trước, và mỗi khi đi hết một chu kỳ thì kéo nó về chỗ cũ.
+Tạo `Scripts/Background/ScrollingLayer.cs`:
 
 **Assets/_ShootEmUp/Scripts/Background/ScrollingLayer.cs**
 
@@ -135,30 +126,22 @@ namespace ShootEmUp.Background
 }
 ```
 
-Chỗ đáng chú ý là `Mathf.Repeat`. Nó giữ phần dư thay vì đặt `distance` về 0, nên lúc hoa văn nhảy về vị trí đầu, nó nhảy đúng bằng một chu kỳ và mắt không bắt được cú nhảy. Nếu thay bằng `if (distance > wrapDistance) distance = 0` thì mỗi vòng sẽ mất một đoạn nhỏ và bạn thấy giật.
+`Mathf.Repeat` giữ lại phần dư thay vì đặt `distance = 0`, nhờ vậy vị trí nhảy lại đúng một chu kỳ mà không khựng. Nếu dùng `if (distance > wrapDistance) distance = 0`, mỗi vòng lặp sẽ hụt một đoạn nhỏ gây giật hình.
 
-Chờ compile xong rồi Add Component lên hai lớp sao. Far để Speed 0.6, Near để Speed 1.8, cả hai Wrap Distance 10.
+Gắn `ScrollingLayer` lên hai lớp sao với `Wrap Distance = 10`: **Stars-Far** Speed `0.6`, **Stars-Near** Speed `1.8`. Tốc độ chênh nhau gấp 3 tạo chiều sâu parallax. Lưu ý `Wrap Distance` phải bằng đúng chu kỳ hoa văn (1000 px / 100 PPU = 10 units).
 
-Wrap Distance phải bằng đúng chu kỳ hoa văn của bạn. Với texture cao 1000 px ở PPU 100 thì chu kỳ là 10 units. Với phương án rải sprite Circle ở trên, chu kỳ cũng là 10 vì đó là khoảng cách giữa hai bản sao. Hoa văn có chu kỳ khác thì đổi con số này theo.
+## Kiểm tra điểm lặp
 
-Near chạy nhanh gấp ba Far là cố ý. Hai lớp cùng tốc độ thì trông như một tấm ảnh trôi; chênh tốc độ mới tạo ra cảm giác chiều sâu.
+Bấm Play và quan sát ít nhất 30 giây. Lớp xa mất `10 / 0.6 = 16.67` giây cho một chu kỳ (lớp gần là `5.6` giây), nên chỉ chạy vài giây sẽ không thấy lỗi đường nối.
 
-## Chạy đủ lâu để thấy đường nối
+Lỗi thường gặp:
 
-Bấm Play và để chạy 30 giây, đừng dừng sau vài giây.
-
-Lớp xa cần `10 ÷ 0.6 = 16.67` giây mới lặp lại một lần, nên chạy 5 giây rồi kết luận nền mượt là chưa kiểm tra gì cả. Lớp gần nhanh hơn, `10 ÷ 1.8 = 5.6` giây một vòng.
-
-Ba triệu chứng hay gặp và chỗ cần xem:
-
-- Giật đúng tại mỗi đường nối: chu kỳ hoa văn không khớp Wrap Distance, hoặc texture chưa lặp khớp mép.
-- Hở một dải trống khi trôi: nhóm hình chưa đủ cao, tăng Size của Tiled hoặc thêm bản sao.
-- Không chuyển động gì: xem script đã gắn chưa, component có đang bật không, và Play Mode có thực sự đang chạy không.
-
-Tới đây bạn đã tách được ba vai trò khác nhau: camera chọn vùng nhìn thấy, Sorting Layer chọn thứ tự vẽ, script đổi vị trí theo thời gian. Bài sau thêm người chơi vào chuỗi đó, để chính họ là người đổi vị trí tàu.
+- **Giật tại đường nối**: `Wrap Distance` không khớp chu kỳ texture, hoặc mép ảnh không liền.
+- **Hở dải trống khi trôi**: chiều cao `Tiled Size` chưa đủ, tăng Y lên.
+- **Nền đứng yên**: kiểm tra đã gắn script, bật component và đang ở Play Mode chưa.
 
 ## Mã nguồn chặng này
 
-[Tải script bài 1](/downloads/shmup/lesson-01.zip) — chỉ có code và assembly definition, không kèm scene, prefab hay bộ hình trong ảnh. Nâng từ bài trước thì chép đè file cùng đường dẫn.
+[Tải script bài 1](/downloads/shmup/lesson-01.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp từ bài trước thì chép đè file cùng đường dẫn.
 
 Tiếp theo: [Shmup #2](/lab/unity-shmup-02-player-movement).

@@ -1,12 +1,12 @@
 ---
-title: "Shmup #4: Two projectile lifetimes — understand object pooling by comparison"
+title: "Shmup #4: Object Pooling for Projectiles"
 date: "2026-09-17"
 updated: "2026-09-19"
 lang: en
 translationKey: unity-shmup-04-object-pool
 series: "shmup"
 order: 4
-excerpt: "Compare create/destroy with rent/return, define reset responsibilities, and migrate the complete shooting system without changing its behavior."
+excerpt: "Replace Instantiate/Destroy with Unity ObjectPool<T>, define OnEnable reset rules, and migrate shooting to pooled bullets."
 coverImage: "/images/posts/unity-shmup/04/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,21 +14,20 @@ published: true
 featured: false
 ---
 
-<div class="lesson-compare"><div><strong>LESSON 3</strong><p>Instantiate → travel → Destroy</p><p>Every shot gets a new instance.</p></div><div><strong>LESSON 4</strong><p>Rent → position → enable → travel → return</p><p>An existing instance begins a new lifetime.</p></div></div>
+## 360 Instantiate calls per minute
 
-## 360 Instantiate calls per minute of holding the button
+At 6 shots/sec, holding Fire triggers 360 `Instantiate` and 360 `Destroy` calls per minute from the player alone. Each `Instantiate` allocates a GameObject and its components; each `Destroy` creates garbage that eventually triggers a GC collection spike.
 
-Lesson 3 left you with a working gun and a Hierarchy flickering with clones. Six shots per second means 360 `Instantiate` calls and 360 `Destroy` calls for every minute you hold the button, counting only one player's bullets.
+| Approach | Lifecycle | Allocation |
+|---|---|---|
+| **Lesson 3** | `Instantiate → travel → Destroy` | New instance every shot |
+| **Lesson 4** | `Rent → position → enable → travel → return` | Reuses prewarmed instances |
 
-Each `Instantiate` makes Unity allocate a GameObject, allocate every component on it, and copy the prefab's data across. Each `Destroy` leaves garbage for the collector. The collector does not tidy up steadily — it lets work pile up and then runs once, and that run is an unusually long frame.
+Gameplay behavior stays identical to lesson 3; only object ownership changes. Save the scene as `SEU_04_Pool`.
 
-The shooting behavior in this lesson stays exactly as it was in lesson 3. Only resource ownership changes. Save the scene as `SEU_04_Pool`.
+## How an object pool works
 
-## What a pool is
-
-The idea is simpler than its name. Instead of manufacturing a new bullet for every shot and throwing it away, you prepare a tray of bullets up front. Take one when you need it, put it back when you are done.
-
-What makes it different from normal thinking is that an object in a pool **has no dead state**. It moves back and forth between two states, and both of them mean "alive in memory":
+A pool pre-allocates inactive instances and cycles them between two live states instead of destroying them:
 
 ```text
 Inactive (in the pool)
@@ -40,58 +39,47 @@ Inactive (in the pool)
 Inactive (in the pool)
 ```
 
-A pool keeps inactive copies ready for reuse, and creates more when it runs out. The pattern did not come from games and is not specific to Unity: a database connection pool and a web server's thread pool are the same idea applied to different resources.
+If the pool runs empty, it allocates a new copy on demand. Pooling buys predictable allocation timing; actual frame-time gains always depend on profiling.
 
-To be straight about it, pooling is not automatically faster in every situation. What you buy is control over when objects get created and destroyed; how much faster it actually runs is a question for measurement.
+## Trade-offs and when to pool
 
-## What a pool costs you
+Pooling introduces two real costs:
 
-Two costs, both real.
+1. **Permanent memory footprint**: prewarmed instances stay allocated for the entire scene lifetime, even when idle.
+2. **Manual state reset**: a rented instance keeps stale fields from its previous lifetime (position, velocity, HP, running coroutines). Forgetting to reset state in `OnEnable` is the #1 source of pooling bugs.
 
-The first is memory held permanently. Twenty bullets exist from the moment the game starts until it quits, including levels where you never fire a shot.
+Pool objects with **high count, short lifetime, and identical structure**: bullets, enemies, asteroids, VFX bursts, floating damage numbers, one-shot `AudioSource`s, and virtualized UI rows. Never pool singletons or low-count entities (`Player`, `Camera`, `GameManager`, a boss).
 
-The second matters far more: **state does not clean itself.** A freshly instantiated object always carries the prefab's defaults. An object taken from a pool carries the state of its previous life — old position, leftover health, velocity, a coroutine still running. This is the single biggest source of bugs when you start pooling, and it is the reason for the whole `OnEnable` discussion below. A new bullet gets a fresh lifetime, so a reused bullet needs a fresh lifetime, direction, and position too.
+## Unity's ObjectPool callbacks
 
-## When pooling is worth it
+`UnityEngine.Pool.ObjectPool<T>` is generic and knows nothing about `GameObject`, so we supply four callbacks:
 
-Pooling pays off when both of these hold: the object is created and destroyed repeatedly, usually in bursts; and the cost of creating it is significant compared to the cost of letting it sit idle in memory.
-
-In games the list of good candidates is fairly stable: bullets, enemies, asteroids, explosion effects, floating damage numbers, `AudioSource` objects for overlapping sounds, and item rows in a long scrolling UI list. What they share is high count, short life, and identical shape.
-
-On the other side, do not pool something that exists once per game such as the Player, the Camera, or a GameManager, and do not pool things created a handful of times per run such as doors, chests, or a single boss. Pooling something that does not need it costs you memory plus the risk of forgetting a reset, and buys you nothing.
-
-## The four ObjectPool callbacks
-
-Unity ships `ObjectPool<T>` in the `UnityEngine.Pool` namespace, and it works for any C# type rather than GameObjects specifically. It knows nothing about GameObjects, so it asks you for four things:
-
-| Callback | Runs when | What we do |
+| Callback | Trigger | Implementation |
 |---|---|---|
-| `createFunc` | The pool has no spare copies | `Instantiate` the prefab |
-| `actionOnGet` | Someone calls `Get()` | Position it, then enable it |
-| `actionOnRelease` | Someone calls `Release()` | Disable it |
-| `actionOnDestroy` | The pool holds too many spares | `Destroy` it |
+| `createFunc` | Pool has no inactive spares | `Instantiate` prefab |
+| `actionOnGet` | Caller invokes `Get()` | Position, reset physics, enable |
+| `actionOnRelease` | Caller invokes `Release()` | Disable (`SetActive(false)`) |
+| `actionOnDestroy` | Inactive count exceeds `maxSize` | `Destroy` |
 
-That table more or less predicts the rest of the lesson. The saving lives entirely in the two middle rows: renting and returning only toggle a flag, allocating nothing.
+Renting and returning toggle `SetActive` with zero heap allocations.
 
-## Three roles and one contract
+## Responsibility split
 
 | Component | Owns | Does not own |
 |---|---|---|
-| PrefabPool | Creating, holding spares, positioning before enabling | Damage rules |
-| PooledObject | Knowing where to return; blocking double returns | Deciding when a lifetime ends |
-| Projectile | Moving and deciding its lifetime is over | Managing the list of spares |
+| `PrefabPool` | Creation, prewarming, transform/body reset, enabling | Damage rules |
+| `PooledObject` | Owning pool reference; idempotent `Release()` guard | Lifetime timers |
+| `Projectile` | Flight and expiration timing | Pool storage |
 
-Worth noticing: `Projectile` calls `PooledObject`, never `PrefabPool` directly. The bullet does not need to know which pool holds it, or even whether a pool is involved at all. That is what lets the same prefab work inside a pool and also work when you drag one into the scene by hand to test.
+`Projectile` talks to `PooledObject`, never `PrefabPool`, so the same prefab works both inside a pool and when dropped manually into a scene for testing.
 
 ## Build the pool in a shared assembly
 
-This is the first script in the series that does not serve the space shooter specifically, so it does not live in `_ShootEmUp` but in `_Common`. The folder that has been empty since lesson 0 finally has a job.
+Because pooling is not shmup-specific, put it in `_Common`. Create `_Common/Scripts/BillLab.Common.asmdef` (**Name = BillLab.Common**), then add **BillLab.Common** to `ShootEmUp.asmdef` under **Assembly Definition References**.
 
-Create `_Common/Scripts/BillLab.Common.asmdef`, named **BillLab.Common**. Then select `ShootEmUp.asmdef` and add a reference to **BillLab.Common**.
+Keep dependencies strictly one-way (`ShootEmUp → BillLab.Common`). Referencing `ShootEmUp` from `Common` breaks compilation with a circular dependency.
 
-The dependency runs one way only: the game references Common, Common knows nothing about ShootEmUp. Let `_Common` call back into `ShootEmUp` and Unity reports a circular reference and neither assembly compiles — quite apart from the fact that Common would stop being shared, having bound itself to one specific game.
-
-Create two files under `_Common/Scripts/Pooling`. Read `PooledObject` first because it is the smaller one: it only stores where to return, and whether it already has.
+Create `_Common/Scripts/Pooling/PooledObject.cs`:
 
 **Assets/_Common/Scripts/Pooling/PooledObject.cs**
 
@@ -116,11 +104,9 @@ namespace BillLab.Common.Pooling
 }
 ```
 
-`OnEnable` resets the flag for the new lifetime. A second `Release` within the same lifetime is ignored, so two callers returning the same object cannot corrupt the pool. But that is only a safety net for returning the object: whatever deals damage still has to guard itself against applying damage twice, because returning to a pool and dealing damage are two separate responsibilities.
+`OnEnable` clears `released` on every reuse, preventing duplicate returns from corrupting the pool (combat code still guards against applying damage twice). The `else Destroy(gameObject)` fallback keeps unpooled test instances working normally.
 
-The `else Destroy` branch covers objects placed in the scene by hand, the ones no pool owns. Thanks to it, a bullet you drag into a scene to test still disappears the way you expect.
-
-Now the pool itself.
+Next, create `_Common/Scripts/Pooling/PrefabPool.cs`:
 
 **Assets/_Common/Scripts/Pooling/PrefabPool.cs**
 
@@ -183,19 +169,16 @@ namespace BillLab.Common.Pooling
 }
 ```
 
-Three parts of this file deserve explanation.
+Key implementation details in `PrefabPool`:
 
-**`Inactive factory` is where this lesson goes past the usual tutorial.** Common pooling guides just `Instantiate` and then `SetActive(false)` on the next line. The problem is that between those two statements the object has already run `Awake` and `OnEnable` exactly like a real spawn, so an explosion effect can fire and a timer can start counting. Creating the object under a parent that is already disabled means it is born inactive, and all twenty prewarm rounds trigger nothing at all.
+- **Inactive staging parent (`Inactive factory`)**: calling `Instantiate` and then `SetActive(false)` still fires `Awake` and `OnEnable` before deactivation (triggering timers or VFX during prewarm). Instantiating under a disabled parent creates objects inactive from birth.
+- **Batch prewarm**: `ObjectPool<T>` only invokes `Create` on `Get()`; `defaultCapacity` only sizes the internal array. Renting all `N` instances before releasing them forces `N` distinct copies instead of recycling one copy `N` times.
+- **`maxSize` caps stored spares**, not live active instances. Excess returns are destroyed (see [Unity's ObjectPool documentation](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Pool.ObjectPool_1.html)).
+- **Nullable struct vs UnityEngine.Object**: `scale ?? prefab.transform.localScale` works because `Vector3?` is a C# nullable struct. For Unity components (`pooled == null`), keep explicit `== null` checks because Unity overrides equality for destroyed objects.
 
-**The prewarm loop must rent all N before returning any of them.** `ObjectPool<T>` only creates an instance when somebody calls `Get`, and `defaultCapacity` merely sizes the internal store rather than creating objects. Rent and release inside the same loop iteration and the pool keeps handing back the copy you just returned, leaving you with one object reused twenty times.
+## Migrate Projectile and PlayerShooting
 
-**Max Size caps how many spares are kept**, not how many bullets may be in flight. Surplus spares get destroyed. This is spelled out in [Unity's ObjectPool documentation](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Pool.ObjectPool_1.html).
-
-Inside `Get`, `scale ?? prefab.transform.localScale` is C#'s null-coalescing operator on a `Vector3?`, a nullable struct. It has nothing to do with the lifetime check on `UnityEngine.Object` — that still has to be written `if (pooled == null)` as it is in `Create`, because a destroyed Unity object is not truly `null` to C#.
-
-## Migrate both the shooter and the bullet
-
-Replace `Projectile` entirely with the version below. Do not keep lesson 3's `Destroy(gameObject, lifetime)`.
+Replace `Projectile.cs` completely (remove lesson 3's `Destroy(gameObject, lifetime)`):
 
 **Assets/_ShootEmUp/Scripts/Combat/Projectile.cs**
 
@@ -245,66 +228,50 @@ namespace ShootEmUp.Combat
 }
 ```
 
-This is where the cost described above has to be paid. `despawnTime` is recalculated in `OnEnable` rather than `Start`, because the instance is reused. `Start` and `Awake` run once in an object's entire life, while `OnEnable` runs every time it is switched on.
+`despawnTime` resets in `OnEnable` so every rented bullet gets a full lifetime. Follow this rule across all pooled components: **any per-life state must reset in `OnEnable`**. Because `Update` stops running while a GameObject is inactive, a returned bullet never double-releases.
 
-The rule that falls out of this, and applies to every pooled object from here on: **anything that must be correct at the start of each lifetime belongs in `OnEnable`.** Lesson 5 adds enemies with health, and forgetting this rule means a freshly spawned enemy arrives carrying 0 HP from its previous death and dies again immediately.
+In `PlayerShooting`, change `GameObject projectilePrefab` to `PrefabPool projectilePool`, and replace `Instantiate(...)` with `projectilePool.Get(muzzle.position, muzzle.rotation)`. The full script is in the [lesson 4 source package](/downloads/shmup/lesson-04.zip).
 
-The timer sits in `Update` safely because `Update` does not run while an object is inactive, so a bullet already returned to the pool cannot keep counting and return itself a second time.
+## Wire the pool in five steps
 
-`PlayerShooting` changes less: the `projectilePrefab` field of type `GameObject` becomes `projectilePool` of type `PrefabPool`, and the `Instantiate(...)` call becomes `projectilePool.Get(muzzle.position, muzzle.rotation)`. The complete file is in the [lesson 4 source package](/downloads/shmup/lesson-04.zip), input handling included and unchanged.
-
-## Assemble the scene in five steps
-
-Follow this order, because the prefab has to be finished before the pool points at it.
-
-**Step 1.** Open the `Bullet_Player` prefab and confirm it has a Rigidbody 2D, `Projectile`, and **`PooledObject`**. The `[RequireComponent]` attribute usually adds components when you edit the code, but not reliably for a prefab that already existed, so this is something to verify with your eyes:
+1. Open `Bullet_Player.prefab` and verify **Rigidbody 2D**, `Projectile`, and **`PooledObject`** are present (`[RequireComponent]` does not always backfill existing prefabs; add `PooledObject` manually if missing):
 
 ![The Bullet_Player prefab showing the PooledObject component](/images/posts/unity-shmup/04/pool_02_prefab-with-pooledobject.webp)
 
-If there is no `Pooled Object` row, add the component manually.
-
-**Step 2.** In the Hierarchy, create an Empty named `BulletPool`.
-
-**Step 3.** Add the `PrefabPool` component to it and fill in: Prefab dragged from the Project window as `Bullet_Player`, Prewarm `20`, Max Size `100`.
+2. Create an Empty in the Hierarchy named `BulletPool`.
+3. Attach `PrefabPool` with **Prefab = `Bullet_Player`**, **Prewarm = 20**, **Max Size = 100**:
 
 ![PrefabPool on BulletPool with all three fields filled](/images/posts/unity-shmup/04/pool_01_bulletpool-inspector.webp)
 
-**Step 4.** Select `Player` and look at the `PlayerShooting` component. The old `Projectile Prefab` field is gone, replaced by **Projectile Pool** reading None. Changing a field's type means Unity drops the old reference rather than converting it:
+4. Select `Player`. Changing the field type cleared the old reference, leaving **Projectile Pool = None**:
 
 ![PlayerShooting with the Projectile Pool field unwired](/images/posts/unity-shmup/04/pool_03_player-inspector-before-wire.webp)
 
-**Step 5.** Drag `BulletPool` **from the Hierarchy** into that field. A `PrefabPool` field only accepts a component that exists in the scene, not an asset from Project. Once it is wired, confirm `Controls` and `Muzzle` are still intact:
+5. Drag `BulletPool` **from the Hierarchy** into **Projectile Pool** and verify `Controls` and `Muzzle` remain wired:
 
 ![PlayerShooting after wiring Projectile Pool](/images/posts/unity-shmup/04/pool_04_player-inspector-after-wire.webp)
 
-## The rent, return, rent-again test
+## Verify reuse and profile GC allocations
 
-Press Play and expand `BulletPool` in the Hierarchy **before** you fire:
+Press Play and expand `BulletPool` before firing:
 
 ![Twenty inactive bullets parented under BulletPool](/images/posts/unity-shmup/04/pool_05_hierarchy-in-play.webp)
 
-You see 20 greyed-out `Bullet_Player` objects, inactive, plus one object named `Inactive factory`. That is the safe creation parent described above, not a twenty-first bullet.
-
-Now hold Space: bullets light up one at a time, fly, and grey out again. No new rows appear and none disappear.
+You should see 20 inactive `Bullet_Player` instances plus `Inactive factory`. Hold Fire and confirm instances toggle active/inactive without new rows appearing:
 
 ![Firing continuously without the row count changing](/images/posts/unity-shmup/04/pool_06_firing.webp)
 
-The numbers I measured at 6 shots per second: the pool holds exactly **20 bullets** from start to finish, peaks at **11 active / 9 inactive**, and two seconds after releasing the key one is still active. No instance was created after `Awake`, which means a prewarm of 20 is more than enough for this cadence.
+At 6 shots/sec, the pool holds 20 instances total, peaking around **11 active / 9 inactive**, with zero runtime allocations after `Awake`.
 
-Test the reuse cycle next: fire, release, wait longer than Lifetime, then fire again. The old bullets must reappear at the Muzzle with a full lifetime rather than vanishing instantly.
+Run three quick checks:
+- **Reuse cycle**: fire, release, wait >2 seconds, fire again. Recycled bullets must fly a full lifetime instead of expiring immediately.
+- **On-demand growth**: temporarily set **Prewarm = 1** to confirm the pool expands cleanly under load, then restore to `20`.
+- **Double-release check**: if the Console logs `already released`, find the duplicate caller instead of disabling `collectionCheck`.
 
-After that, drop Prewarm to 1 and run again to watch the pool grow on demand, then set it back to 20. A growing pool is not a leak: when demand exceeds the available spares, creating more is the correct behavior. Just be aware you are allocating mid-match at that point, so matching Prewarm to real demand is better.
-
-If the Console throws an `already released` exception, two places are calling `Release` on the same object. The `released` flag contains the damage, but find the second caller anyway rather than disabling `collectionCheck` to hide it.
-
-## How to actually compare performance
-
-Open **Window → Analysis → Profiler**, switch to CPU Usage, and watch the **GC Alloc** column while holding Space. Compare the lesson 3 scene against the lesson 4 scene using one identical scenario: same duration, same fire rate, same machine, and start recording only after prewarm has finished.
-
-Do not treat the number of child objects in the Hierarchy as evidence of better frame rates — it only tells you the pool is working, and says nothing about per-frame time. The required outcome of this stage is a correct reuse cycle. Lesson 5 adds one more reason for a bullet to return early: hitting something.
+To measure real impact, open **Window → Analysis → Profiler** (CPU Usage → **GC Alloc**) and compare lessons 3 and 4 under identical fire rate and duration after prewarm completes. Hierarchy stability confirms pooling works; the Profiler measures the actual allocation drop.
 
 ## Source for this stage
 
-[Download the lesson 4 scripts](/downloads/shmup/lesson-04.zip) — code and assembly definitions only, no scenes, prefabs, or the pictured artwork. When upgrading from an earlier lesson, overwrite files at the same paths.
+[Download the lesson 4 scripts](/downloads/shmup/lesson-04.zip) (code and assembly definitions only; no scenes, prefabs, or artwork). When upgrading from an earlier lesson, overwrite files at the same paths.
 
 Next: [Shmup #5](/lab/unity-shmup-05-enemies-collision-en).

@@ -23,8 +23,6 @@ Bài này đi qua từng lỗi đó, trên con chuột chũi Burrow. Đây là p
 3. **Phần 3:** tan đến đâu đẩy mesh đến đó, và kéo mesh như bị hút vào một điểm.
 4. **Phần 4:** transition bằng nhiều hình dạng cùng lúc, dùng để nhìn xuyên tường và làm X-ray.
 
-<div class="lesson-map"><strong>LỘ TRÌNH</strong><div class="lesson-flow"><span>Noise theo UV</span><span>Noise triplanar</span><span>Remap noise</span><span>Viền cháy</span><span>Mặt trong</span><span>Bóng đổ</span></div></div>
-
 **Môi trường:** Unity 6 (6000.3), URP 17.3. Cần một Volume có **Bloom** (Threshold khoảng 1) để viền cháy tỏa sáng.
 
 **Nền tảng:** phần chiếu sáng dùng lại hàm `ToonLighting` trong [bài toon shader](/lab/shader-toon-urp). Bài này chỉ nói phần dissolve.
@@ -156,7 +154,8 @@ return saturate((noise - _NoiseRemap.x) / max(_NoiseRemap.y - _NoiseRemap.x, 1e-
 `_NoiseRemap` là một Vector trên material, mình để (0.36, 0.64).
 
 ![Inspector của material Dissolve_Burrow, mục Dissolve: Amount 0.45, Noise là Perlin_02, Noise Tiles per Meter 1.6, Noise Range 0.36 và 0.64, Edge Width 0.1, Edge Color HDR màu cam](/images/lab/dissolve/dissolve-p1-inspector-material.webp)
- Đổi noise khác thì đo lại. Có thể dùng Unity để đo: render riêng giá trị noise ra màn hình rồi đọc pixel. Mình thì đo thẳng file ảnh bằng một đoạn Python.
+
+Đổi noise khác thì đo lại. Có thể dùng Unity để đo: render riêng giá trị noise ra màn hình rồi đọc pixel. Mình thì đo thẳng file ảnh bằng một đoạn Python.
 
 ## Bước 4: viền cháy
 
@@ -306,38 +305,19 @@ Một điều nữa: đừng để shader dissolve trên vật thể suốt cả
 
 **[bill-dissolve-urp.zip](/downloads/shaders/bill-dissolve-urp.zip)** (83 KB). Giải nén rồi chép nguyên thư mục `BillShaderLab` vào `Assets`. Gói có cả thư mục `Shaders/Toon`, vì dissolve dùng lại hàm chiếu sáng của toon. Material `Dissolve_Demo` mang đúng thông số dùng trong bài, trừ texture của Burrow.
 
-Từng file lẻ ở dưới. Chữ nghiêng là thư mục cần đặt file vào, tính từ `BillShaderLab`: các shader include nhau bằng đường dẫn tương đối, đặt sai thư mục là Unity báo không tìm thấy file.
+Từng file lẻ ở dưới. Đường dẫn trong ngoặc đơn là thư mục cần đặt file vào, tính từ `BillShaderLab`: các shader include nhau bằng đường dẫn tương đối, đặt sai thư mục là Unity báo không tìm thấy file.
 
-<div class="lesson-files"><strong>Shader hoàn chỉnh</strong><em>Shaders/Dissolve</em>
-<a href="/downloads/shaders/files/dissolve/BillDissolve.shader" download>BillDissolve.shader<small>6 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/BillDissolveInput.hlsl" download>BillDissolveInput.hlsl<small>1 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/BillDissolveCore.hlsl" download>BillDissolveCore.hlsl<small>6 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/BillDissolveForwardPass.hlsl" download>BillDissolveForwardPass.hlsl<small>4 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/BillDissolvePasses.hlsl" download>BillDissolvePasses.hlsl<small>5 KB</small></a>
-</div>
-<div class="lesson-files"><strong>Phần chiếu sáng dùng lại từ bài toon</strong><em>Shaders/Toon và Shaders/Common</em>
-<a href="/downloads/shaders/files/toon/BillToonForwardPass.hlsl" download>BillToonForwardPass.hlsl<small>4 KB</small></a>
-<a href="/downloads/shaders/files/toon/BillUtilityPasses.hlsl" download>BillUtilityPasses.hlsl<small>3 KB</small></a>
-</div>
-<div class="lesson-files"><strong>Shader từng bước</strong><em>Shaders/Tutorial/Dissolve</em>
-<a href="/downloads/shaders/files/dissolve/DissolveTutorialPass.hlsl" download>DissolveTutorialPass.hlsl<small>3 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/Dissolve_01_UVNoise.shader" download>Dissolve_01_UVNoise.shader<small>5 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/Dissolve_02_Triplanar.shader" download>Dissolve_02_Triplanar.shader<small>5 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/Dissolve_03_Remap.shader" download>Dissolve_03_Remap.shader<small>5 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/Dissolve_04_EdgeNaive.shader" download>Dissolve_04_EdgeNaive.shader<small>5 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/Dissolve_05_Edge.shader" download>Dissolve_05_Edge.shader<small>5 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/Dissolve_06_Inside.shader" download>Dissolve_06_Inside.shader<small>5 KB</small></a>
-</div>
-<div class="lesson-files"><strong>Script</strong><em>Scripts</em>
-<a href="/downloads/shaders/files/dissolve/PropertyPingPong.cs" download>PropertyPingPong.cs<small>1 KB</small></a>
-</div>
+- **Shader hoàn chỉnh** (`Shaders/Dissolve`): [BillDissolve.shader](/downloads/shaders/files/dissolve/BillDissolve.shader) (6 KB), [BillDissolveInput.hlsl](/downloads/shaders/files/dissolve/BillDissolveInput.hlsl) (1 KB), [BillDissolveCore.hlsl](/downloads/shaders/files/dissolve/BillDissolveCore.hlsl) (6 KB), [BillDissolveForwardPass.hlsl](/downloads/shaders/files/dissolve/BillDissolveForwardPass.hlsl) (4 KB), [BillDissolvePasses.hlsl](/downloads/shaders/files/dissolve/BillDissolvePasses.hlsl) (5 KB)
+- **Phần chiếu sáng dùng lại từ bài toon** (`Shaders/Toon` và `Shaders/Common`): [BillToonForwardPass.hlsl](/downloads/shaders/files/toon/BillToonForwardPass.hlsl) (4 KB), [BillUtilityPasses.hlsl](/downloads/shaders/files/toon/BillUtilityPasses.hlsl) (3 KB)
+- **Shader từng bước** (`Shaders/Tutorial/Dissolve`): [DissolveTutorialPass.hlsl](/downloads/shaders/files/dissolve/DissolveTutorialPass.hlsl) (3 KB), [Dissolve_01_UVNoise.shader](/downloads/shaders/files/dissolve/Dissolve_01_UVNoise.shader) (5 KB), [Dissolve_02_Triplanar.shader](/downloads/shaders/files/dissolve/Dissolve_02_Triplanar.shader) (5 KB), [Dissolve_03_Remap.shader](/downloads/shaders/files/dissolve/Dissolve_03_Remap.shader) (5 KB), [Dissolve_04_EdgeNaive.shader](/downloads/shaders/files/dissolve/Dissolve_04_EdgeNaive.shader) (5 KB), [Dissolve_05_Edge.shader](/downloads/shaders/files/dissolve/Dissolve_05_Edge.shader) (5 KB), [Dissolve_06_Inside.shader](/downloads/shaders/files/dissolve/Dissolve_06_Inside.shader) (5 KB)
+- **Script** (`Scripts`): [PropertyPingPong.cs](/downloads/shaders/files/dissolve/PropertyPingPong.cs) (1 KB)
 
-Texture dùng trong bài (bấm vào để tải ảnh gốc):
+Texture dùng trong bài (bấm vào tên để tải ảnh gốc):
 
-<div class="lesson-assets">
-<a href="/downloads/shaders/textures/dissolve/Perlin_02-128x128.png"><img src="/downloads/shaders/textures/dissolve/Perlin_02-128x128.png" alt="Perlin 02"><strong>Perlin_02</strong><span>Noise của dissolve, remap từ 0.36 tới 0.64</span></a>
-<a href="/downloads/shaders/textures/toon/Ramp_TwoTone.png"><img class="strip" src="/downloads/shaders/textures/toon/Ramp_TwoTone.png" alt="Ramp hai tông"><strong>Ramp_TwoTone</strong><span>Ramp của phần chiếu sáng toon</span></a>
-</div>
+| Preview | Texture | Mô tả |
+| --- | --- | --- |
+| ![Perlin 02](/downloads/shaders/textures/dissolve/Perlin_02-128x128.png) | [Perlin_02](/downloads/shaders/textures/dissolve/Perlin_02-128x128.png) | Noise của dissolve, remap từ 0.36 tới 0.64 |
+| ![Ramp hai tông](/downloads/shaders/textures/toon/Ramp_TwoTone.png) | [Ramp_TwoTone](/downloads/shaders/textures/toon/Ramp_TwoTone.png) | Ramp của phần chiếu sáng toon |
 
 Perlin_02 import với **Texture Type: Single Channel**, **Channel: Red**, **Wrap Mode: Repeat** (ảnh import settings ở bước 1).
 

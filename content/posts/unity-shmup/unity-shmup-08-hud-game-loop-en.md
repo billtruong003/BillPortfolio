@@ -1,12 +1,12 @@
 ---
-title: "Shmup #8: A run's lifecycle — score, health, Game Over, and Restart"
+title: "Shmup #8: Game Loop, Score, HUD, and Clean Restart"
 date: "2026-09-21"
 updated: "2026-09-19"
 lang: en
 translationKey: unity-shmup-08-hud-game-loop
 series: "shmup"
 order: 8
-excerpt: "Begin with run states, divide Health, GameSession, and HUD responsibilities, then connect events and restart without broken references."
+excerpt: "Implement GameSession state transitions, event-driven TMP HUD, Game Over flow, and leak-free scene restarts."
 coverImage: "/images/posts/unity-shmup/08/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,35 +14,37 @@ published: true
 featured: false
 ---
 
-<div class="lesson-state"><strong>Playing → Game Over → Restart → Playing</strong><p>Playing: accept input, spawn enemies, award score.<br/>Game Over: lock controls, disable the ship's collider, stop the spawner, show the result.<br/>Restart: reload the scene and begin a new run.</p></div>
+## Define the run state machine first
 
-## Decide how a run ends before drawing a HUD
+Save the scene as `SEU_08_HUD`. A run cycles through three states without touching `Time.timeScale`:
 
-The game currently runs forever: enemies keep coming, and the ship keeps flying after its health hits zero. This lesson gives a run a beginning and an end. The first decision is that Game Over is not a pause, so we never touch `timeScale`.
+| State | Behavior |
+|---|---|
+| **Playing** | Accept input, spawn waves, accumulate score |
+| **Game Over** | Disable player controls, collider, and spawner; lock score; show panel |
+| **Restart** | Reload the active scene for a clean reset |
 
-Save the scene as `SEU_08_HUD`. A new run starts at 0 points and 3 HP. When the ship reaches 0 HP it stays on screen but cannot be controlled, takes no collisions, and no new enemies spawn. Bullets and enemies already in flight finish their journey, and the score is locked.
+Leaving `Time.timeScale` at `1` keeps the starfield and in-flight objects moving smoothly behind the Game Over overlay instead of freezing the screen.
 
-Why not set `Time.timeScale = 0`: that freezes everything including the star field and effects, leaving a dead screen at exactly the moment the player wants to read their result. We only switch off the things that change state, and the decorative parts keep running.
+## State ownership and one-way event flow
 
-## Who owns state, who only displays it
-
-| Component | Owns | Emits |
+| Component | Owns | Emits / Updates |
 |---|---|---|
-| Health | Current, Max, IsDead | Changed, Damaged, Died |
-| Enemy | Its instance's Data | Killed, carrying the Enemy itself |
-| GameSession | Score, IsOver | ScoreChanged, GameOver |
-| HudView | References to widgets | Text and panels |
-| RestartButton | One UI action | Calls GameSession.Restart |
+| `Health` | `Current`, `Max`, `IsDead` | `Changed`, `Damaged`, `Died` |
+| `Enemy` | Instance `EnemyData` | Static `Killed(Enemy)` |
+| `GameSession` | `Score`, `IsOver` | `ScoreChanged`, `GameOver` |
+| `HudView` | UI references | Score text, HP text, Game Over panel |
+| `RestartButton` | Click event | Calls `HudView.OnRestartClicked()` |
 
-<div class="lesson-flow"><span>Enemy.Health.Died</span><span>Enemy.Killed</span><span>GameSession.Score</span><span>HudView</span></div>
+Event flow stays strictly one-way:
 
-That chain runs one way only, which is the whole point. `Health` does not know a score exists. `GameSession` does not know anything is on screen. `HudView` only listens and draws, deciding nothing. Remove the HUD and the run still obeys every rule.
+`Enemy.Health.Died → Enemy.Killed → GameSession.Score → HudView`
 
-The `Killed` event carries the whole `Enemy` object rather than just a score value. That lets a listener read both its `Data` and the position where it died, and lessons 9 and 10 reuse this exact event without changing its signature. The event fires **before** the enemy returns to the pool, so the position you read is where it actually died.
+`Health` knows nothing about scoring, `GameSession` knows nothing about UI, and `HudView` only subscribes and renders. Passing the `Enemy` instance in `Enemy.Killed` exposes both `Data` and death position before pool return (reused by lessons 9 and 10).
 
-Replace `Enemy` with the complete file from the lesson 8 package. It subscribes to `Health.Died`, republishes it as a static `Killed` event, and unsubscribes when destroyed. Static so one session can hear every enemy without hunting for them; the trade is that every listener absolutely must unsubscribe, or it keeps a reference to an object from the old scene after a restart.
+Overwrite `Enemy.cs` with the lesson 8 version, which subscribes to `Health.Died` and raises static `Enemy.Killed`. Because `Killed` is static, every subscriber must unsubscribe in `OnDisable` to avoid leaking references across scene reloads.
 
-## GameSession first, UI second
+## Implement GameSession
 
 **Assets/_ShootEmUp/Scripts/Core/GameSession.cs**
 
@@ -105,60 +107,52 @@ namespace ShootEmUp.Core
 }
 ```
 
-`IsOver` appears in both handlers and does two jobs: it stops the run being ended twice if two sources report the ship dead, and it stops score being added after the run is over. Without it, bullets still in flight at the moment of death would keep writing into a scoreboard that is supposed to be final.
+Checking `IsOver` in both handlers prevents duplicate Game Over triggers and stops stray in-flight bullets from incrementing the final score. Typing `disableOnGameOver` as `Behaviour[]` disables individual components while keeping the ship GameObject visible.
 
-`disableOnGameOver` is typed `Behaviour[]` rather than `GameObject[]`, and that choice is deliberate. Disabling a `Behaviour` switches off only that component, so the ship remains visible while losing its controls. Disabling the whole GameObject makes the ship vanish, and the Game Over screen then looks like the player was never there.
-
-Create an Empty named **GameSession**, add the script, then wire it:
+Create an Empty named **GameSession**, attach `GameSession`, and wire its references:
 
 ![GameSession before wiring](/images/posts/unity-shmup/08/hud_03_gamesession-before-wire.webp)
 
 | Field | Reference |
 |---|---|
-| Player | The Player's Health |
-| Disable On Game Over [0] | PlayerMovement |
-| [1] | PlayerShooting |
-| [2] | WaveSpawner |
-| [3] | The Player's PolygonCollider2D |
+| `Player` | `Player` (`Health`) |
+| `Disable On Game Over [0]` | `PlayerMovement` |
+| `[1]` | `PlayerShooting` |
+| `[2]` | `WaveSpawner` |
+| `[3]` | `Player` (`PolygonCollider2D`) |
 
 ![GameSession wired with four elements](/images/posts/unity-shmup/08/hud_05_gamesession-after-wire.webp)
 
-The fourth element is the ship's collider, and it is in the list for a concrete reason: leave it enabled after death and enemies keep ramming the ship while `Health` keeps firing events. If your ship has several child colliders, add all of them.
+Disabling the ship's collider (and any child colliders) prevents dead-ship collisions after Game Over. Confirm `Player.Health` still has **Remove On Death = false** so references never break.
 
-Double-check that the Player's `Health` still has **Remove On Death = false** from lesson 5. If it gets destroyed on death, every reference pointing at it turns into Missing.
-
-## Build the HUD
-
-This is what you are building:
+## Build the HUD Canvas
 
 ![The HUD with score at the top left and health at the top right](/images/posts/unity-shmup/08/hud_08_game-view-hud.webp)
 
-Create GameObject → UI → Canvas and name it `HUD`. Leave Render Mode as **Screen Space Overlay**. Set Canvas Scaler to **Scale With Screen Size**, Reference Resolution **1080 × 1920**, Match 0.5. The first time you create a TMP Text, Unity offers to import TMP Essentials — accept.
+Create **GameObject → UI → Canvas** named `HUD` (**Screen Space - Overlay**). Set **Canvas Scaler** to **Scale With Screen Size**, **Reference Resolution = 1080 × 1920**, **Match = 0.5**. Import TMP Essentials when creating your first TMP Text.
 
-The EventSystem must use **InputSystemUIInputModule**. If Unity created a `StandaloneInputModule`, its Inspector shows a Replace button; click it. That module brings its own default UI actions for clicking and navigating, so this lesson adds no UI map to `ShmupControls`.
+On `EventSystem`, ensure it uses **InputSystemUIInputModule** (click **Replace** if `StandaloneInputModule` was added). Its built-in UI actions handle mouse/gamepad clicks without adding a UI map to `ShmupControls`.
 
-The object tree to build:
+Build this hierarchy:
 
 ![The HUD Canvas tree in the Hierarchy](/images/posts/unity-shmup/08/hud_01_hierarchy.webp)
 
-| Object | Anchor / Pivot | Pos / Size | Text |
+| Object | Anchor / Pivot | Pos / Size | Style |
 |---|---|---|---|
-| ScoreText | (0,1) / (0,1) | (40,−40) / (600,70) | 48, left aligned |
-| HealthText | (1,1) / (1,1) | (−40,−40) / (400,70) | 48, right aligned |
-| GameOverPanel | stretch both axes | all four offsets = 0 | Black Image, alpha 0.75 |
-| Title, child of panel | centre / centre | (0,200) / (900,160) | GAME OVER, 120 |
-| FinalScoreText | centre / centre | (0,40) / (900,80) | 56 |
-| RestartButton | centre / centre | (0,−160) / (480,130) | TMP Label child, RESTART |
+| `ScoreText` | (0,1) / (0,1) | (40,−40) / (600,70) | 48 pt, left aligned |
+| `HealthText` | (1,1) / (1,1) | (−40,−40) / (400,70) | 48 pt, right aligned |
+| `GameOverPanel` | Stretch both | Offsets = 0 | Black Image, alpha 0.75 |
+| `Title` (panel child) | Center / Center | (0,200) / (900,160) | `GAME OVER`, 120 pt |
+| `FinalScoreText` | Center / Center | (0,40) / (900,80) | 56 pt |
+| `RestartButton` | Center / Center | (0,−160) / (480,130) | TMP Label child: `RESTART` |
 
-Anchor and Pivot sound similar but are different things. The anchor is the point on the parent that the widget attaches to. The pivot is the widget's own origin, and also the centre it rotates and scales around. `ScoreText` has both in the top left corner, so when the frame aspect changes it stays glued to that corner instead of drifting toward the middle.
-
-Create `GameOverPanel` and then **switch it off** immediately, since it only appears after death. Disable the panel, not the HUD Canvas.
+Anchor attaches a widget to its parent; pivot sets the widget's local origin. Keep `GameOverPanel` disabled by default (leave the `HUD` Canvas enabled):
 
 ![GameOverPanel with its three children](/images/posts/unity-shmup/08/hud_06_gameoverpanel.webp)
 
-## Wire HudView
+## Wire HudView and RestartButton
 
-`ShootEmUp.asmdef` needs references to **Unity.TextMeshPro** and **UnityEngine.UI** alongside Input System and Common. The lesson 8 package already has that configuration.
+Ensure `ShootEmUp.asmdef` references **Unity.TextMeshPro** and **UnityEngine.UI** (already set in the lesson 8 package).
 
 **Assets/_ShootEmUp/Scripts/UI/HudView.cs**
 
@@ -230,46 +224,36 @@ namespace ShootEmUp.UI
 }
 ```
 
-The notable part is that `HudView` both subscribes to events and reads current state directly inside `OnEnable`, then reads it again in `Start`. That sounds redundant, but events only report *changes*, so a HUD that only listens would sit blank until the first change happens. A player entering a new run has to see 0 points and three health bars immediately, not after taking a hit.
+`HudView` syncs initial values in `OnEnable` and `Start` (in addition to subscribing to events) so `SCORE 000000` and full HP display immediately on frame 1.
 
-Attach `HudView` to the `HUD` object. Six reference fields start empty:
+Attach `HudView` to `HUD` and wire all six references:
 
 ![HudView before wiring its six references](/images/posts/unity-shmup/08/hud_02_hudview-before-wire.webp)
 
-Wire Session and Player Health from the Hierarchy, and the four widgets from the HUD tree itself:
-
 ![HudView fully wired](/images/posts/unity-shmup/08/hud_04_hudview-after-wire.webp)
 
-Finally the Restart button. Select `RestartButton`, find **On Click ()** on the Button component, press `+`, drag the `HUD` object into the object slot, then open the dropdown and choose **HudView → OnRestartClicked**.
+On `RestartButton`, add an **On Click ()** entry, drag `HUD` into the target slot, and select **HudView → OnRestartClicked**:
 
 ![The RestartButton's On Click pointing at HudView.OnRestartClicked](/images/posts/unity-shmup/08/hud_07_restart-button-onclick.webp)
 
-This is the single most common mistake when building UI, because getting it wrong produces no error at all: the button presses down, springs back, and nothing happens. The two usual errors are leaving the object slot empty, and picking a function from the Dynamic group instead of `OnRestartClicked` in the group below.
+Open **File → Build Profiles → Scene List** and add `SEU_08_HUD` so `SceneManager.LoadScene` resolves its build index cleanly.
 
-Open **File → Build Profiles → Scene List** and add the currently open `SEU_08_HUD`. `Restart` reloads the scene by build index, so an unregistered scene makes that call throw.
+## Verify all three states
 
-## Run all three states
-
-A new run must show `SCORE 000000` and three full health bars before the first hit lands.
-
-Killing an InsectBasic awards 10 points. Letting one drift off the bottom awards 0, because it goes through `Release` rather than `TakeDamage`, exactly as separated in lesson 5.
+1. **Playing**: `SCORE 000000` and full HP render immediately; killing `InsectBasic` adds 10 points; enemies escaping off-screen add 0.
 
 ![Score climbing during play](/images/posts/unity-shmup/08/hud_10_score-to-gameover.webp)
 
-Take three hits: the panel appears, the keys stop working, enemies ramming the ship do nothing because its collider is off, and the spawner stops producing.
+2. **Game Over**: after 3 hits, controls lock, `WaveSpawner` stops, `Player`'s collider disables, `GameOverPanel` displays the final score, and `Player` stays in the Hierarchy.
 
 ![The Game Over screen with the final score](/images/posts/unity-shmup/08/hud_09_game-over.webp)
 
-The ship is still there rather than gone:
-
 ![The ship still present in the Hierarchy after death](/images/posts/unity-shmup/08/hud_11_player-health-keep.webp)
 
-Press Restart three times and play three full runs. The score has to return to 0 each time, health refills, and each kill scores exactly once. If the score doubles after a restart, a listener failed to unsubscribe — check `OnDisable`. If references to the ship turn into Missing, check Remove On Death.
-
-The run lifecycle is now closed. The next lesson adds something that drops when an enemy dies.
+3. **Restart**: restart three consecutive times. Score must reset to 0, HP must refill, and kills must never double-score (double-scoring means a static event listener was not unsubscribed in `OnDisable`).
 
 ## Source for this stage
 
-[Download the lesson 8 scripts](/downloads/shmup/lesson-08.zip) — code and assembly definitions only, no scenes, prefabs, or the pictured artwork. When upgrading from an earlier lesson, overwrite files at the same paths.
+[Download the lesson 8 scripts](/downloads/shmup/lesson-08.zip) (code and assembly definitions only; no scenes, prefabs, or artwork). When upgrading from an earlier lesson, overwrite files at the same paths.
 
 Next: [Shmup #9](/lab/unity-shmup-09-pickups-shield-en).

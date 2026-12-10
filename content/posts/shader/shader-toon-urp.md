@@ -18,8 +18,6 @@ Toàn bộ cảnh trên dùng đúng một shader: sàn, tường, khối protot
 
 Mỗi phần thêm đúng một ý vào shader, và đi kèm một ảnh chụp từ Unity của đúng đoạn code đó. Bạn gõ tới đâu thì so với ảnh tới đó. Nếu màn hình của bạn khác ảnh, lỗi nằm ở phần vừa gõ chứ không phải ở chỗ khác.
 
-<div class="lesson-map"><strong>LỘ TRÌNH</strong><div class="lesson-flow"><span>Màu phẳng</span><span>Lambert</span><span>Hai tông</span><span>Ramp</span><span>Bóng đổ</span><span>Ambient</span><span>Specular</span><span>Rim</span><span>Viền</span></div></div>
-
 **Môi trường:** Unity 6 (6000.3), URP 17.3, Forward+. Cần bật **Depth Texture** trên URP Asset nếu bạn định dùng shader này cạnh các hiệu ứng đọc depth như nước hay fog.
 
 **Tải mã nguồn:** [bill-toon-urp.zip](/downloads/shaders/bill-toon-urp.zip), gồm shader hoàn chỉnh, shader của từng bước, texture, material và script bake normal cho phần viền. Danh sách chi tiết ở [cuối bài](#file-và-texture-trong-bài).
@@ -499,47 +497,25 @@ Map dùng texture prototype dạng lưới, mỗi ô lớn là 1 mét. Để lư
 | `Editor` | `SmoothNormalBaker.cs`, bake normal cho viền vào UV3 lúc import model |
 | `Materials` | `Toon_Studio` của quả cầu và năm material prototype của map |
 
-Từng file lẻ ở dưới. Chữ nghiêng là thư mục cần đặt file vào, tính từ `BillShaderLab`: các shader include nhau bằng đường dẫn tương đối, đặt sai thư mục là Unity báo không tìm thấy file.
+Từng file lẻ ở dưới. Đường dẫn trong ngoặc đơn là thư mục cần đặt file vào, tính từ `BillShaderLab`: các shader include nhau bằng đường dẫn tương đối, đặt sai thư mục là Unity báo không tìm thấy file.
 
-<div class="lesson-files"><strong>Shader hoàn chỉnh</strong><em>Shaders/Toon</em>
-<a href="/downloads/shaders/files/toon/BillToon.shader" download>BillToon.shader<small>5 KB</small></a>
-<a href="/downloads/shaders/files/toon/BillToonInput.hlsl" download>BillToonInput.hlsl<small>1 KB</small></a>
-<a href="/downloads/shaders/files/toon/BillToonForwardPass.hlsl" download>BillToonForwardPass.hlsl<small>4 KB</small></a>
-<a href="/downloads/shaders/files/toon/BillToonOutlinePass.hlsl" download>BillToonOutlinePass.hlsl<small>2 KB</small></a>
-</div>
-<div class="lesson-files"><strong>Pass dùng chung</strong><em>Shaders/Common</em>
-<a href="/downloads/shaders/files/toon/BillUtilityPasses.hlsl" download>BillUtilityPasses.hlsl<small>3 KB</small></a>
-</div>
-<div class="lesson-files"><strong>Script editor</strong><em>Editor</em>
-<a href="/downloads/shaders/files/toon/SmoothNormalBaker.cs" download>SmoothNormalBaker.cs<small>1 KB</small></a>
-</div>
-<div class="lesson-files"><strong>Shader từng bước</strong><em>Shaders/Tutorial/Toon</em>
-<a href="/downloads/shaders/files/toon/ToonTutorialPass.hlsl" download>ToonTutorialPass.hlsl<small>3 KB</small></a>
-<a href="/downloads/shaders/files/toon/ToonTutorialOutline.hlsl" download>ToonTutorialOutline.hlsl<small>1 KB</small></a>
-<a href="/downloads/shaders/files/toon/Toon_01_Unlit.shader" download>Toon_01_Unlit.shader<small>2 KB</small></a>
-<a href="/downloads/shaders/files/toon/Toon_02_Lambert.shader" download>Toon_02_Lambert.shader<small>2 KB</small></a>
-<a href="/downloads/shaders/files/toon/Toon_03_TwoTone.shader" download>Toon_03_TwoTone.shader<small>2 KB</small></a>
-<a href="/downloads/shaders/files/toon/Toon_04_Ramp.shader" download>Toon_04_Ramp.shader<small>2 KB</small></a>
-<a href="/downloads/shaders/files/toon/Toon_05_Shadows.shader" download>Toon_05_Shadows.shader<small>3 KB</small></a>
-<a href="/downloads/shaders/files/toon/Toon_06_Ambient.shader" download>Toon_06_Ambient.shader<small>3 KB</small></a>
-<a href="/downloads/shaders/files/toon/Toon_07_Specular.shader" download>Toon_07_Specular.shader<small>3 KB</small></a>
-<a href="/downloads/shaders/files/toon/Toon_08_Rim.shader" download>Toon_08_Rim.shader<small>3 KB</small></a>
-<a href="/downloads/shaders/files/toon/Toon_09a_OutlineMeshNormals.shader" download>Toon_09a_OutlineMeshNormals.shader<small>3 KB</small></a>
-<a href="/downloads/shaders/files/toon/Toon_09b_OutlineSmoothNormals.shader" download>Toon_09b_OutlineSmoothNormals.shader<small>3 KB</small></a>
-</div>
+- **Shader hoàn chỉnh** (`Shaders/Toon`): [BillToon.shader](/downloads/shaders/files/toon/BillToon.shader) (5 KB), [BillToonInput.hlsl](/downloads/shaders/files/toon/BillToonInput.hlsl) (1 KB), [BillToonForwardPass.hlsl](/downloads/shaders/files/toon/BillToonForwardPass.hlsl) (4 KB), [BillToonOutlinePass.hlsl](/downloads/shaders/files/toon/BillToonOutlinePass.hlsl) (2 KB)
+- **Pass dùng chung** (`Shaders/Common`): [BillUtilityPasses.hlsl](/downloads/shaders/files/toon/BillUtilityPasses.hlsl) (3 KB)
+- **Script editor** (`Editor`): [SmoothNormalBaker.cs](/downloads/shaders/files/toon/SmoothNormalBaker.cs) (1 KB)
+- **Shader từng bước** (`Shaders/Tutorial/Toon`): [ToonTutorialPass.hlsl](/downloads/shaders/files/toon/ToonTutorialPass.hlsl) (3 KB), [ToonTutorialOutline.hlsl](/downloads/shaders/files/toon/ToonTutorialOutline.hlsl) (1 KB), [Toon_01_Unlit.shader](/downloads/shaders/files/toon/Toon_01_Unlit.shader) (2 KB), [Toon_02_Lambert.shader](/downloads/shaders/files/toon/Toon_02_Lambert.shader) (2 KB), [Toon_03_TwoTone.shader](/downloads/shaders/files/toon/Toon_03_TwoTone.shader) (2 KB), [Toon_04_Ramp.shader](/downloads/shaders/files/toon/Toon_04_Ramp.shader) (2 KB), [Toon_05_Shadows.shader](/downloads/shaders/files/toon/Toon_05_Shadows.shader) (3 KB), [Toon_06_Ambient.shader](/downloads/shaders/files/toon/Toon_06_Ambient.shader) (3 KB), [Toon_07_Specular.shader](/downloads/shaders/files/toon/Toon_07_Specular.shader) (3 KB), [Toon_08_Rim.shader](/downloads/shaders/files/toon/Toon_08_Rim.shader) (3 KB), [Toon_09a_OutlineMeshNormals.shader](/downloads/shaders/files/toon/Toon_09a_OutlineMeshNormals.shader) (3 KB), [Toon_09b_OutlineSmoothNormals.shader](/downloads/shaders/files/toon/Toon_09b_OutlineSmoothNormals.shader) (3 KB)
 
-Texture dùng trong bài (bấm vào để tải ảnh gốc):
+Texture dùng trong bài (bấm vào tên để tải ảnh gốc):
 
-<div class="lesson-assets">
-<a href="/downloads/shaders/textures/toon/Ramp_TwoTone.png"><img class="strip" src="/downloads/shaders/textures/toon/Ramp_TwoTone.png" alt="Ramp hai tông"><strong>Ramp_TwoTone</strong><span>Ramp của quả cầu và map: vùng tối tím nhạt, vùng sáng trắng</span></a>
-<a href="/downloads/shaders/textures/toon/Ramp_ThreeTone.png"><img class="strip" src="/downloads/shaders/textures/toon/Ramp_ThreeTone.png" alt="Ramp ba tông"><strong>Ramp_ThreeTone</strong><span>Thêm một dải trung gian giữa tối và sáng</span></a>
-<a href="/downloads/shaders/textures/toon/Ramp_Warm.png"><img class="strip" src="/downloads/shaders/textures/toon/Ramp_Warm.png" alt="Ramp tông ấm"><strong>Ramp_Warm</strong><span>Vùng tối hồng đất, vùng sáng kem ấm</span></a>
-<a href="/downloads/shaders/textures/toon/Proto_Dark.png"><img src="/downloads/shaders/textures/toon/Proto_Dark.png" alt="Prototype tối"><strong>Proto_Dark</strong><span>Tường sau và tường bên</span></a>
-<a href="/downloads/shaders/textures/toon/Proto_Light.png"><img src="/downloads/shaders/textures/toon/Proto_Light.png" alt="Prototype sáng"><strong>Proto_Light</strong><span>Sàn map</span></a>
-<a href="/downloads/shaders/textures/toon/Proto_Orange.png"><img src="/downloads/shaders/textures/toon/Proto_Orange.png" alt="Prototype cam"><strong>Proto_Orange</strong><span>Bậc thang và hai thùng gỗ</span></a>
-<a href="/downloads/shaders/textures/toon/Proto_Teal.png"><img src="/downloads/shaders/textures/toon/Proto_Teal.png" alt="Prototype xanh ngọc"><strong>Proto_Teal</strong><span>Bệ đứng và dốc</span></a>
-<a href="/downloads/shaders/textures/toon/Proto_Purple.png"><img src="/downloads/shaders/textures/toon/Proto_Purple.png" alt="Prototype tím"><strong>Proto_Purple</strong><span>Cột</span></a>
-</div>
+| Preview | Texture | Mô tả |
+| --- | --- | --- |
+| ![Ramp hai tông](/downloads/shaders/textures/toon/Ramp_TwoTone.png) | [Ramp_TwoTone](/downloads/shaders/textures/toon/Ramp_TwoTone.png) | Ramp của quả cầu và map: vùng tối tím nhạt, vùng sáng trắng |
+| ![Ramp ba tông](/downloads/shaders/textures/toon/Ramp_ThreeTone.png) | [Ramp_ThreeTone](/downloads/shaders/textures/toon/Ramp_ThreeTone.png) | Thêm một dải trung gian giữa tối và sáng |
+| ![Ramp tông ấm](/downloads/shaders/textures/toon/Ramp_Warm.png) | [Ramp_Warm](/downloads/shaders/textures/toon/Ramp_Warm.png) | Vùng tối hồng đất, vùng sáng kem ấm |
+| ![Prototype tối](/downloads/shaders/textures/toon/Proto_Dark.png) | [Proto_Dark](/downloads/shaders/textures/toon/Proto_Dark.png) | Tường sau và tường bên |
+| ![Prototype sáng](/downloads/shaders/textures/toon/Proto_Light.png) | [Proto_Light](/downloads/shaders/textures/toon/Proto_Light.png) | Sàn map |
+| ![Prototype cam](/downloads/shaders/textures/toon/Proto_Orange.png) | [Proto_Orange](/downloads/shaders/textures/toon/Proto_Orange.png) | Bậc thang và hai thùng gỗ |
+| ![Prototype xanh ngọc](/downloads/shaders/textures/toon/Proto_Teal.png) | [Proto_Teal](/downloads/shaders/textures/toon/Proto_Teal.png) | Bệ đứng và dốc |
+| ![Prototype tím](/downloads/shaders/textures/toon/Proto_Purple.png) | [Proto_Purple](/downloads/shaders/textures/toon/Proto_Purple.png) | Cột |
 
 Ramp import với **Wrap Mode: Clamp**, tắt **Generate Mip Maps**, **Compression: None**. Prototype import với **Wrap Mode: Repeat** để lưới lặp liền mạch trên các khối lớn.
 

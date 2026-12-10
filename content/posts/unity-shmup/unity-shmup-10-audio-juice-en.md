@@ -1,12 +1,12 @@
 ---
-title: "Shmup #10: Designing feedback — hear and see each event"
+title: "Shmup #10: Event-Driven SFX, Hit Flash Shader, Particles, and Camera Shake"
 date: "2026-09-23"
 updated: "2026-09-19"
 lang: en
 translationKey: unity-shmup-10-audio-juice
 series: "shmup"
 order: 10
-excerpt: "Map gameplay events to sound, sprite flashes, particles, and camera shake, finishing each response before combining them."
+excerpt: "Wire gameplay events to 2D SFX, a URP SpriteFlash shader with MaterialPropertyBlock, pooled explosions, and CameraRig shake."
 coverImage: "/images/posts/unity-shmup/10/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,30 +14,26 @@ published: true
 featured: false
 ---
 
-<div class="lesson-compare"><div><strong>LOGIC ONLY</strong><p>HP drops, enemies vanish, score climbs.</p></div><div><strong>WITH FEEDBACK</strong><p>Hear the shot, see the hit, register the kill, feel the ship take damage.</p></div></div>
+## Map events to feedback without changing gameplay logic
 
-## Start from what the player needs to notice
-
-The run already obeys every rule. But firing makes no sound, taking a hit shows nothing, and enemies die in silence. This lesson changes not one damage number. It only makes the rules that already exist visible to the player.
-
-Save the scene as `SEU_10_Juice`. The lesson splits into four independent stages — audio, flash, explosions, shake — and each one works on its own. Finish and verify a stage before moving to the next, because four overlapping effects are very hard to debug together.
+Save the scene as `SEU_10_Juice`. No damage or wave numbers change here: we add four decoupled presentation layers (audio, hit flash, pooled explosions, and camera shake) so players hear shots, see impacts, register kills, and feel ship hits. Build and verify one stage at a time.
 
 | Event | Sound | Visual | Camera |
 |---|---|---|---|
-| Fired | Small laser | Bullet already exists | None |
-| Enemy.Damaged | Optional | Brief flash | None |
-| Enemy.Killed | Explosion | Burst at the death position | Light shake |
-| Player.Damaged | Distinct hit | Ship flash | Stronger shake |
-| Collected | Pickup | Shield if applicable | None |
-| GameOver | Ending sound | Panel already exists | None |
+| `Fired` | Soft laser | Projectile | None |
+| `Enemy.Damaged` | Optional | 0.08 s white flash | None |
+| `Enemy.Killed` | Explosion | Pooled particle burst | Light shake |
+| `Player.Damaged` | Impact hit | Ship flash | Stronger shake |
+| `Collected` | Pickup chime | Shield visual if applicable | None |
+| `GameOver` | Ending sting | Game Over panel | None |
 
-The principle throughout: gameplay only announces events, and listeners turn events into feedback. One kill should not have to call `AudioSource`, a particle system, and the camera itself. The test is that disabling every listener leaves the run obeying all its rules, having lost only the sight and sound.
+Gameplay scripts only raise events; listeners drive presentation. Disabling every listener leaves gameplay rules 100% intact.
 
-## Stage 1: audio
+## Stage 1: 2D audio via GameSfx
 
-Use short clips you have, or grab [Kenney Sci-fi Sounds](https://kenney.nl/assets/sci-fi-sounds). Pick five and name them by role inside `Audio/SFX`: Laser, Explosion, Hit, Pickup, GameOver.
+Add five clips under `Audio/SFX` (`Laser`, `Explosion`, `Hit`, `Pickup`, `GameOver`) from your own library or [Kenney Sci-fi Sounds](https://kenney.nl/assets/sci-fi-sounds).
 
-Replace `PlayerShooting` and `PlayerPowerups` with the lesson 10 versions, which add the `Fired` and `Collected` events. `Health` already has its own `Damaged` event from lesson 5, and this is where that decision pays off: `Damaged` fires only on a genuine hit, so healing never triggers an impact sound.
+Overwrite `PlayerShooting` and `PlayerPowerups` with the lesson 10 versions (adding `Fired` and `Collected`). `Health.Damaged` already fires only on damage, so heals never play hit SFX.
 
 **Assets/_ShootEmUp/Scripts/Audio/GameSfx.cs**
 
@@ -117,29 +113,21 @@ namespace ShootEmUp.Audio
 }
 ```
 
-The whole class is a table mapping events to clips, and the entire `OnDisable` exists to unhook exactly what `OnEnable` hooked up. `PlayOneShot` lets short clips overlap on one `AudioSource`, unlike `Play` which cuts off whatever is already running.
+`PlayOneShot` overlaps rapid SFX on a single `AudioSource` without cutting off active clips. Lowering `laserVolume` to `0.35` keeps rapid fire from masking damage warnings.
 
-The `laserVolume` default of 0.35 is a mixing decision rather than an arbitrary number. At six shots per second, a laser at full volume drowns out the sound warning you that the ship is taking damage, which is the one sound the player most needs to hear.
-
-Create an Empty named `GameSfx` and add an `AudioSource` with **Play On Awake off** and **Spatial Blend = 0**. Spatial Blend 0 means 2D audio that plays evenly regardless of position, which is what interface SFX want.
+Create an Empty named **`GameSfx`**, add an `AudioSource` (**Play On Awake = false**, **Spatial Blend = 0** for 2D audio), and wire the five sources and clips (leave `Camera Shake` empty until stage 4):
 
 ![GameSfx before wiring five sources and five clips](/images/posts/unity-shmup/10/juice_01_gamesfx-before.webp)
 
-Wire the five event sources and five clips. Leave Camera Shake empty for now; the final stage fills it:
-
 ![GameSfx fully wired](/images/posts/unity-shmup/10/juice_02_gamesfx-after.webp)
 
-Main Camera must have exactly one active `AudioListener`; more than one makes Unity warn you and the audio behave strangely.
+Verify `Main Camera` has the only active `AudioListener` in the scene. Test every event in Play Mode; doubled audio means a duplicate `GameSfx` instance or double subscription.
 
-Press Play and try each action: fire, collect, take damage, kill, die. If one keypress produces two sounds, a listener is subscribed twice — check whether two `GameSfx` objects exist in the scene. Fix that before moving to the visuals.
+## Stage 2: SpriteFlash shader and MaterialPropertyBlock
 
-## Stage 2: flash
+`SpriteFlash.shader` blends RGB toward `_FlashColor` via `_FlashAmount` while preserving alpha so the silhouette stays crisp. Create `Art/Shaders/SpriteFlash.shader`:
 
-A flash changes a sprite's RGB for a very short moment and then restores it, while keeping alpha so the silhouette does not break. The shader takes a `_FlashAmount` parameter: 0 is the normal colour, 1 is the flash colour.
-
-Create `Art/Shaders/SpriteFlash.shader`. It is a minimal unlit shader matching this series' URP setup, not a full replacement for every Sprite Renderer feature.
-
-<details><summary>Full shader — open when creating the file</summary>
+<details><summary>Full shader (open when creating the file)</summary>
 
 **Assets/_ShootEmUp/Art/Shaders/SpriteFlash.shader**
 
@@ -222,13 +210,11 @@ Shader "ShootEmUp/SpriteFlash"
 
 </details>
 
-The easiest thing to get wrong sits in the last two lines of `frag`. The fragment blends the colour first and multiplies by alpha **exactly once**, because the blend mode is `One OneMinusSrcAlpha`, which is premultiplied alpha. Multiply alpha into both the flash colour and the result and the sprite's semi-transparent edges darken in a way that is hard to explain.
+In `frag`, blend RGB first and premultiply by `tex.a` **once** to match `Blend One OneMinusSrcAlpha` without darkening semi-transparent sprite edges.
 
-Create a **Mat_SpriteFlash** material using the `ShootEmUp/SpriteFlash` shader with Flash Amount 0:
+Create **`Mat_SpriteFlash`** using `ShootEmUp/SpriteFlash` (**Flash Amount = 0**), assign it to `Player` and the enemy prefab's `SpriteRenderer`, and attach `HitFlash` to both:
 
 ![The Mat_SpriteFlash material](/images/posts/unity-shmup/10/juice_03_material.webp)
-
-Assign that material to the Sprite Renderer on `Player` and on the enemy prefab, then add `HitFlash` to both.
 
 **Assets/_ShootEmUp/Scripts/FX/HitFlash.cs**
 
@@ -302,38 +288,34 @@ namespace ShootEmUp.FX
 }
 ```
 
-`MaterialPropertyBlock` is where this lesson goes past the usual tutorial. The common approach is `spriteRenderer.material.SetFloat(...)`, but touching `.material` makes Unity clone a separate material for that renderer, so ten enemies become ten materials. A property block writes a per-renderer value while every renderer keeps sharing one material asset.
-
-Calling `SetFlash(0f)` in `OnEnable` is the lesson 4 pooling rule applied to effects: an enemy killed mid-flash returns to the pool with `_FlashAmount` still at 1, and comes back pure white next spawn unless it is reset.
+Using `MaterialPropertyBlock` instead of `spriteRenderer.material` sets `_FlashAmount` per renderer without cloning the material per enemy. Resetting `SetFlash(0f)` in `OnEnable` and `OnDisable` prevents pooled enemies killed mid-flash from respawning solid white.
 
 ![A flash frame on an enemy that just took a hit](/images/posts/unity-shmup/10/juice_04_enemy-prefab-hitflash.webp)
 
 ![The white flash lasting 0.08 seconds](/images/posts/unity-shmup/10/juice_05_flash-frame.webp)
 
-Test on a 2 HP enemy: the first hit leaves it alive so you see the flash, while the second removes it immediately, which is why the explosion in the next stage is what signals a kill. A shielded ship receives no `Damaged` event so it does not flash when a hit is blocked — correct, because no damage occurred.
+Verify on a 2 HP enemy: hit 1 flashes white; hit 2 kills it (signaled by stage 3's explosion). Blocked hits under a shield emit no `Damaged` event and do not flash.
 
-## Stage 3: explosions
+## Stage 3: pooled particle explosions
 
-Create an Empty named **FX_Explosion** and add a `ParticleSystem`:
+Create **`FX_Explosion`** with a `ParticleSystem`:
 
-| Module | Starting configuration |
+| Module | Configuration |
 |---|---|
-| Main | Duration 0.5, Looping off, Play On Awake off |
-| Main | Lifetime 0.35–0.7, Speed 2.5–6, Size 0.25–0.55 |
-| Main | Simulation Space World, Stop Action Callback |
-| Emission | Rate 0, Burst at 0, Count 22 |
-| Shape | Circle, Radius 0.15 |
-| Size over Lifetime | Falling from 1 to 0 |
-| Color over Lifetime | Yellow/orange, alpha falling to 0 |
-| Renderer | Sorting FX, transparent unlit particle material |
+| Main | Duration `0.5`, Looping `false`, Play On Awake `false` |
+| Main | Lifetime `0.35–0.7`, Speed `2.5–6`, Size `0.25–0.55` |
+| Main | Simulation Space `World`, Stop Action `Callback` |
+| Emission | Rate `0`, Burst at `0`, Count `22` |
+| Shape | Circle, Radius `0.15` |
+| Size over Lifetime | Ramp `1 → 0` |
+| Color over Lifetime | Yellow/orange, alpha `1 → 0` |
+| Renderer | Sorting Layer `FX`, Transparent Unlit particle material |
 
 ![The FX_Explosion ParticleSystem](/images/posts/unity-shmup/10/juice_06_particle-inspector.webp)
 
-Two rows matter especially. **Simulation Space World** leaves the particles where the explosion happened rather than dragging them along with the object; set to Local, the explosion follows the pooled object when it gets reused. **Stop Action Callback** is what makes `OnParticleSystemStopped` fire at all, and forgetting it means the object never returns to the pool.
+Set **Simulation Space = World** so particles stay at the kill site rather than tracking a recycled pool object, and **Stop Action = Callback** so `OnParticleSystemStopped` triggers pool release. Build the material with **Universal Render Pipeline/Particles/Unlit** (Transparent) and preview it in Scene view before scripting.
 
-Build the particle material from **Universal Render Pipeline/Particles/Unlit** with Surface Type Transparent and a soft particle texture. Preview the ParticleSystem in Scene view to confirm particles actually appear before wiring any code, because no amount of code rescues an invisible material.
-
-Add `PooledObject` and `PooledParticle`, then save it as a prefab.
+Attach `PooledObject` and `PooledParticle`, then save as a prefab:
 
 **Assets/_ShootEmUp/Scripts/FX/PooledParticle.cs**
 
@@ -368,21 +350,17 @@ namespace ShootEmUp.FX
 }
 ```
 
-Create an `ExplosionPool` with the `FX_Explosion` prefab, Prewarm 8, Max Size 30. Add `ExplosionOnKill` to a scene object and wire the pool in; the complete file is in the source package. It calls `Get` with the position and scale **before** the particle system is enabled, so the first burst never appears where the previous explosion happened.
+Create **`ExplosionPool`** (`Prefab = FX_Explosion`, `Prewarm = 8`, `Max Size = 30`), attach `ExplosionOnKill` (from the lesson 10 package) to a scene object, and wire the pool. Because `PrefabPool.Get` positions the GameObject before enabling it, bursts always spawn at the new death position.
 
 ![An explosion at the position of a dead enemy](/images/posts/unity-shmup/10/juice_07_explosion-frame.webp)
 
-Verify: after the explosion the object returns to inactive in the Hierarchy, and killing the next enemy explodes again. If a new explosion carries leftover particles from the previous one, revisit the ParticleSystem's clear behavior.
+Confirm each explosion returns to inactive after playing and replays cleanly on subsequent kills.
 
-## Stage 4: camera shake
+## Stage 4: CameraRig and CameraShake
 
-Shaking the Main Camera's position directly is the quietest mistake in this lesson. `ScreenBounds` reads the camera position to compute spawn regions and the ship's movement bounds, so a shaking camera shakes both of those, and the ship gets nudged with every explosion.
+Shaking `Main Camera` directly shifts `ScreenBounds`, causing player clamp bounds and spawn bounds to jitter on every hit. Instead, create an Empty named **`CameraRig`** at `(0, 0, 0)`, parent `Main Camera` under it at local `(0, 0, −10)`, and overwrite `PlayerMovement` and `ScreenBounds` with the lesson 10 package versions so gameplay coordinates read from `CameraRig`.
 
-The fix is to separate them: create an Empty named **CameraRig** at (0,0,0), make Main Camera its child, and keep the camera's local position at (0,0,−10). The camera stays orthographic at Size 8 with local rotation 0. The rig stays still as the gameplay frame, and the child camera is what is allowed to shake.
-
-Replace `PlayerMovement` and `ScreenBounds` with the lesson 10 versions from the source package: they take the gameplay centre from the `CameraRig` parent when one exists. Do not put the camera under some other parent with an offset outside this convention.
-
-Attach `CameraShake` to **Main Camera**, not to the rig.
+Attach `CameraShake` to **`Main Camera`** (not the rig):
 
 **Assets/_ShootEmUp/Scripts/FX/CameraShake.cs**
 
@@ -436,24 +414,25 @@ namespace ShootEmUp.FX
 }
 ```
 
-`falloff` decays from 1 to 0, so the shake hits hard and dies away, which is how a real impact behaves. A constant-amplitude shake reads as an earthquake rather than an explosion.
+Linear `falloff` (`1 → 0`) gives a punchy impact decay, `StopCoroutine` prevents overlapping shakes from stacking, and `OnDisable` always restores `restPosition`.
 
-A new request arriving mid-shake replaces the current one rather than stacking, thanks to the `StopCoroutine` at the top of `Shake`. And `restPosition` is always restored when the component is disabled, so the camera never gets stuck off-centre.
+Wire `CameraShake` into `GameSfx`. Enemy kills trigger a light shake `(0.12, 0.15)`, while player damage uses the stronger default `(0.25, 0.2)`.
 
-Drag this component into the Camera Shake field on `GameSfx`. A kill uses a light 0.12 shake over 0.15 seconds, while the ship taking damage uses the stronger default — the player can tell the two events apart by feel alone.
+## Full verification pass
 
-## Combine everything and check the reuse points
-
-Play a full run and work through this list: fire a long burst, kill several enemies close together, let a shield block a hit, let the shield expire, take a hit, reach Game Over, then Restart.
-
-Five things must hold. No hit sound when collecting a health pickup. A recycled enemy does not flash just because its new type has less health. Explosions appear exactly where enemies died. The camera returns to its rest position after every shake. And the ship's movement bounds do not drift while the camera shakes.
+Play a complete run through Game Over and Restart and confirm five invariants:
+1. Healing pickups never trigger hit SFX or flash.
+2. Recycled enemies never spawn mid-flash.
+3. Explosions spawn at each enemy's exact death position.
+4. `Main Camera` returns cleanly to `(0, 0, −10)` after every shake.
+5. Player movement bounds stay rock-steady during screen shake.
 
 ![A run with sound, flash, explosions, and shake all active](/images/posts/unity-shmup/10/juice_08_juice.webp)
 
-The feedback layer now hangs off clearly defined events. The shader and particles are presentation only: disable `GameSfx`, `HitFlash`, and `ExplosionOnKill` and the run behaves exactly as it did in lesson 9.
+Disabling `GameSfx`, `HitFlash`, and `ExplosionOnKill` should revert presentation to lesson 9 with zero gameplay regressions.
 
 ## Source for this stage
 
-[Download the lesson 10 scripts](/downloads/shmup/lesson-10.zip) — code and assembly definitions only, no scenes, prefabs, or the pictured artwork. When upgrading from an earlier lesson, overwrite files at the same paths.
+[Download the lesson 10 scripts](/downloads/shmup/lesson-10.zip) (code and assembly definitions only; no scenes, prefabs, or artwork). When upgrading from an earlier lesson, overwrite files at the same paths.
 
 Next: [Shmup #11](/lab/unity-shmup-11-build-webgl-en).

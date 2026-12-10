@@ -1,12 +1,12 @@
 ---
-title: "Shmup #7: Draw the schedule, then build the wave spawner"
+title: "Shmup #7: Coroutine Wave Spawner and Data-Driven Asteroids"
 date: "2026-09-20"
 updated: "2026-09-19"
 lang: en
 translationKey: unity-shmup-07-waves-asteroids
 series: "shmup"
 order: 7
-excerpt: "Use a timeline to understand coroutines, count, interval, and delayAfter, then spawn different enemy types from one pool."
+excerpt: "Build a ScriptableObject WaveSet, coroutine WaveSpawner, and pooled asteroids sharing one generic enemy prefab."
 coverImage: "/images/posts/unity-shmup/07/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,29 +14,30 @@ published: true
 featured: false
 ---
 
-<div class="lesson-timeline"><p><strong>1.0 s</strong> · Spawn #1</p><p><strong>1.8 s</strong> · Spawn #2</p><p><strong>2.6 s</strong> · Spawn #3</p><p><strong>4.6 s</strong> · Next wave, after a 2 second rest</p></div>
+## Define the wave schedule first
 
-## A wave is a schedule, not a pile of objects
+Replace the three hand-placed enemies with a timed schedule. Save the scene as `SEU_07_Waves`.
 
-Three enemies placed by hand in the scene can be played exactly once. This lesson replaces them with a schedule: wait 1 second, release 3 enemies 0.8 seconds apart, rest 2 seconds, move to the next wave.
+Example single-wave timeline (`initialDelay = 1.0`, `count = 3`, `interval = 0.8`, `delayAfter = 2.0`):
 
-Save the scene as `SEU_07_Waves`.
+| Time | Event |
+|---|---|
+| `1.0 s` | Spawn #1 |
+| `1.8 s` | Spawn #2 |
+| `2.6 s` | Spawn #3 |
+| `4.6 s` | Next wave starts (after `2.0 s` `delayAfter`) |
 
-Read the timeline above carefully, because it contains the part people get wrong. The first enemy arrives at 1.0 seconds, the second at 1.8, the third at 2.6 — so `interval` sits **between spawns only**. After the last one we wait just `delayAfter`, which is 2 seconds, giving 4.6. The common mistake is waiting one more `interval` after the final spawn, which pushes the next wave 0.8 seconds later than intended.
+`interval` applies **between spawns only**, never after the last spawn; adding an extra `interval` after Spawn #3 would silently push the next wave to `5.4 s`. Waves advance once all enemies have spawned (clearing all live enemies first would require an active-enemy counter). Coroutine waits align to frame boundaries, so slight millisecond jitter is expected.
 
-One more condition to settle up front: a wave counts as finished once it has spawned its full count, not once every enemy is dead. A "clear them all before the next wave" rule needs a separate counter tracking live enemies, and that is a different design.
+## Create the WaveSet asset
 
-The times above are the target schedule. Real timings are rounded to whatever frame the coroutine resumes on, so a few milliseconds of drift is normal.
-
-## From a schedule on paper to a WaveSet
-
-| Field | Meaning | Example |
+| Field | Purpose | Test value |
 |---|---|---|
-| enemy | Enemy type for this wave | InsectBasic |
-| count | How many to spawn | 3 |
-| interval | Seconds between two spawns | 0.8 |
-| delayAfter | Seconds after the final spawn | 2 |
-| loop | Replay the whole list | Off while testing one pass |
+| `enemy` | Enemy type for this wave | `Enemy_InsectBasic` |
+| `count` | Number to spawn | `3` |
+| `interval` | Seconds between spawns | `0.8` |
+| `delayAfter` | Pause after final spawn | `2` |
+| `loop` | Repeat list from wave 0 | `false` while testing |
 
 **Assets/_ShootEmUp/Scripts/Data/WaveSet.cs**
 
@@ -68,19 +69,13 @@ namespace ShootEmUp.Data
 }
 ```
 
-`[Serializable]` on the `Wave` struct is what lets Unity draw each wave row in the Inspector. Without it the code still compiles but the array shows up empty.
-
-The division of labour matches lesson 6: the ScriptableObject holds the schedule, the spawner performs it. Create a **Waves_Level1** asset in `ScriptableObjects/Waves`, enter just the single wave from the example for now, and leave Loop off.
+`[Serializable]` exposes the `Wave` struct array in the Inspector. Create **`Waves_Level1`** in `ScriptableObjects/Waves` with the single test wave above and `loop = false`:
 
 ![A WaveSet holding a single wave](/images/posts/unity-shmup/07/waves_02_waveset-inspector.webp)
 
-## A coroutine is a function with pause points
+## Run the schedule with a coroutine
 
-An ordinary function runs start to finish and hands control back, all inside one frame. You cannot put "wait 0.8 seconds" in the middle of it without freezing the whole game.
-
-A coroutine is a function allowed to stop partway. At a `yield` it hands control back to Unity, and Unity resumes it from that exact point on a later frame. The timeline at the top of this lesson is the shape of a coroutine as it runs: each mark is a moment where it wakes, does a job, and sleeps again.
-
-`WaitForSeconds` counts game time, and a coroutine is not a new thread — it still runs on the main thread, interleaved between frames.
+Coroutines execute on the main thread and yield control back to Unity between frames using `WaitForSeconds` (game time). That matches wave scheduling without blocking frames or spinning up background threads.
 
 **Assets/_ShootEmUp/Scripts/Enemies/WaveSpawner.cs**
 
@@ -158,81 +153,69 @@ namespace ShootEmUp.Enemies
 }
 ```
 
-The line `if (i + 1 < wave.count)` is the interval rule from the top of the lesson written as code: only wait when another enemy is still coming. Drop that condition and you get one extra `interval` after the final spawn.
+Key guards in `WaveSpawner`:
 
-`OnDisable` stops the coroutine when the component is switched off. That is what lets lesson 8 stop the spawner with `enabled = false` and write nothing extra. Note this version restarts the schedule from the beginning when re-enabled rather than resuming.
+- **`if (i + 1 < wave.count)`**: waits `interval` only between spawns, skipping it after the final spawn.
+- **`OnDisable`**: stops the active coroutine so lesson 8 can halt spawning cleanly via `enabled = false` (re-enabling restarts from wave 0).
+- **Empty `waveSet` guard + `yield return null`**: prevents an infinite synchronous loop if `loop` is enabled on an empty or zero-count `WaveSet`.
 
-The two guard lines at the top of `Run` handle an empty `waveSet`. Without them the `do…while(loop)` spins forever without ever hitting a `yield` and freezes the Editor the moment you press Play.
+## Reuse PrefabPool for enemies
 
-## The pool written for bullets now runs enemies
-
-Delete the three hand-placed enemies from lesson 5. Create an Empty named **EnemyPool**, add the `PrefabPool` component, and set Prefab to `Enemy_Insect`, Prewarm 15, Max Size 60.
+Delete the three hand-placed enemies. Create an Empty named **EnemyPool**, attach `PrefabPool` from `_Common`, and set **Prefab = `Enemy_Insect`**, **Prewarm = 15**, **Max Size = 60**. Because `PrefabPool` has zero game-specific dependencies, it handles enemies with zero code edits.
 
 ![PrefabPool configured for enemies](/images/posts/unity-shmup/07/waves_05_enemypool-inspector.webp)
 
-This is the first time `_Common` pays off. `PrefabPool` was written in lesson 4 for bullets and now runs enemies without a single edit, because it never knew anything about bullets — it only knows about one prefab and two operations, rent and return. That is also exactly why that folder is not allowed to reference `ShootEmUp`.
-
-Next create an Empty named **WaveSpawner** and add the component of the same name. Two reference fields start empty:
+Create an Empty named **WaveSpawner** and attach `WaveSpawner`:
 
 ![WaveSpawner before wiring](/images/posts/unity-shmup/07/waves_03_spawner-before-wire.webp)
 
-Drag `EnemyPool` from the Hierarchy into Enemy Pool, and `Waves_Level1` from Project into Wave Set. Set Initial Delay 1, Spawn Margin 1.5, Horizontal Padding 1.
+Assign `EnemyPool` (from Hierarchy) and `Waves_Level1` (from Project), with **Initial Delay = 1**, **Spawn Margin = 1.5**, and **Horizontal Padding = 1**:
 
 ![WaveSpawner fully wired](/images/posts/unity-shmup/07/waves_04_spawner-after-wire.webp)
 
-Spawn positions come from `ScreenBounds`: a random X within the horizontal bounds minus the padding, and a Y of the camera's top edge plus `spawnMargin` so enemies enter from outside the frame. The padding exists so the large asteroids in the next section do not appear half off the side of the screen.
+`ScreenBounds.Get()` spawns enemies above `yMax + spawnMargin` and keeps X inside `horizontalPadding` so wide asteroids never spawn clipped by screen borders.
 
-## Count three enemies before adding anything else
+## Verify exact counts first
 
-Press Play and count. Exactly three appear and then it stops, because Loop is off.
+Press Play and verify exactly three enemies spawn and then stop:
 
 ![Enemies in the Hierarchy while a wave runs](/images/posts/unity-shmup/07/waves_06_hierarchy-in-play.webp)
 
-Next test: while the wave is running, untick the `WaveSpawner` component in the Inspector. No new enemies may appear, while the ones already in flight carry on. That is `OnDisable` stopping the coroutine.
+While spawning is active, uncheck `WaveSpawner` in the Inspector: active enemies should continue descending while no further spawns occur.
 
-Finish this countable test before adding more enemy types, because once the count goes up, counting gets much harder.
+## Add asteroids as pure EnemyData assets
 
-## Asteroids are just more data
+Overwrite `EnemyData`, `Enemy`, and `EnemyMover` with the lesson 7 package versions (adding `colliderRadius` and `rotationSpeed`). No `Asteroid` subclass is needed; asteroids are just `EnemyData` assets with spin and larger radii:
 
-Replace `EnemyData`, `Enemy`, and `EnemyMover` with the lesson 7 versions from the source package. Those three files add `colliderRadius` and `rotationSpeed`, and `Apply` writes them onto the CircleCollider2D and the mover.
-
-The thing to notice is that we write no `Asteroid` class at all. An asteroid differs from a bug in health, speed, collider size, and spin rate — all of which are numbers, so they belong to data rather than to code. This is lesson 6 paying dividends.
-
-Create three new `EnemyData` assets:
-
-| Asset | HP | Speed | Radius at scale 1 | Rotation °/s | Score |
+| Asset | HP | Speed | Radius (scale 1) | Rotation °/s | Score |
 |---|---|---|---|---|---|
-| Asteroid_Small | 1 | 4 | 0.4 | 90 | 5 |
-| Asteroid_Medium | 3 | 2.5 | 0.55 | 45 | 15 |
-| Asteroid_Large | 6 | 1.5 | 0.85 | 20 | 40 |
+| `Asteroid_Small` | 1 | 4 | 0.4 | 90 | 5 |
+| `Asteroid_Medium` | 3 | 2.5 | 0.55 | 45 | 15 |
+| `Asteroid_Large` | 6 | 1.5 | 0.85 | 20 | 40 |
 
 ![The asteroid EnemyData assets](/images/posts/unity-shmup/07/waves_01_asteroid-data.webp)
 
-Radius is in local units and is affected by object scale, so a differently sized sprite needs the number adjusted against the collider you can see in Scene view. Keep Rotation Speed at 0 for the two bug types so they do not spin.
+Check collider radii against your sprites in Scene view, and keep `rotationSpeed = 0` on both insect assets. Optionally rename `Enemy_Insect.prefab` to `Enemy_Generic.prefab` (Unity preserves all GUID references).
 
-The `Enemy_Insect` prefab now serves bugs and asteroids alike, so its name no longer describes its role. Rename it to `Enemy_Generic` if you like — Unity keeps every reference intact.
+## Six-wave level schedule
 
-## A six-wave schedule you can copy
+Populate `Waves_Level1` with six waves, then enable **Loop** after verifying one full pass:
 
 | Wave | Enemy | Count | Interval | Delay After |
 |---|---|---|---|---|
-| 1 | InsectBasic | 4 | 0.8 | 2 |
-| 2 | Asteroid_Small | 6 | 0.5 | 2 |
-| 3 | InsectFast | 4 | 0.6 | 2 |
-| 4 | Asteroid_Medium | 3 | 1.0 | 2 |
-| 5 | InsectBasic | 5 | 0.5 | 0.5 |
-| 6 | Asteroid_Large | 1 | 0.8 | 3 |
+| 1 | `InsectBasic` | 4 | 0.8 | 2 |
+| 2 | `Asteroid_Small` | 6 | 0.5 | 2 |
+| 3 | `InsectFast` | 4 | 0.6 | 2 |
+| 4 | `Asteroid_Medium` | 3 | 1.0 | 2 |
+| 5 | `InsectBasic` | 5 | 0.5 | 0.5 |
+| 6 | `Asteroid_Large` | 1 | 0.8 | 3 |
 
-Each row carries exactly one `EnemyData`. For a wave mixing bugs and asteroids, use two consecutive rows with the first row's `delayAfter` set to 0; there is no field that blends two types into one wave.
-
-Wave 5 has a `delayAfter` of 0.5 so it runs almost straight into wave 6, building pressure ahead of the large asteroid. Turn Loop on once you have watched a full pass.
+To interleave two enemy types in one encounter, place two consecutive rows with `delayAfter = 0` on the first.
 
 ![The six-wave schedule running](/images/posts/unity-shmup/07/waves_07_waves.webp)
 
-This stage is done when counts and rest periods match the schedule, enemies leaving the frame get cleaned up, new types arrive with the right sprite and health and collider, and disabling the spawner blocks the next spawn. You now have a level that runs continuously. The next lesson gives it a beginning and an end.
-
 ## Source for this stage
 
-[Download the lesson 7 scripts](/downloads/shmup/lesson-07.zip) — code and assembly definitions only, no scenes, prefabs, or the pictured artwork. When upgrading from an earlier lesson, overwrite files at the same paths.
+[Download the lesson 7 scripts](/downloads/shmup/lesson-07.zip) (code and assembly definitions only; no scenes, prefabs, or artwork). When upgrading from an earlier lesson, overwrite files at the same paths.
 
 Next: [Shmup #8](/lab/unity-shmup-08-hud-game-loop-en).

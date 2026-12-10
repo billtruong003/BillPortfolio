@@ -1,12 +1,12 @@
 ---
-title: "Shmup #5: Collision rules — from overlap to damage and death"
+title: "Shmup #5: 2D Collision Rules, Health, and Enemy Movement"
 date: "2026-09-18"
 updated: "2026-09-19"
 lang: en
 translationKey: unity-shmup-05-enemies-collision
 series: "shmup"
 order: 5
-excerpt: "Define interactions before wiring colliders, then complete Health, DamageOnContact, and EnemyMover with repeatable checks."
+excerpt: "Configure Physics 2D layers and trigger colliders, then implement Health, DamageOnContact, and EnemyMover."
 coverImage: "/images/posts/unity-shmup/05/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,43 +14,43 @@ published: true
 featured: false
 ---
 
-<div class="lesson-rules"><strong>RULES FOR THIS STAGE</strong><p>Our bullet → enemy: 1 HP lost, bullet disappears.</p><p>Enemy → ship: 1 HP lost when the overlap begins, enemy keeps flying.</p><p>Our bullet → ship / enemy → enemy: ignored.</p></div>
+## Define collision rules first
 
-## Write the rules before choosing components
+Start from lesson 4's scene and save it as `SEU_05_Enemies`. We need three interaction rules:
 
-So far bullets pass straight through everything. This lesson defines a rule for each collision pair: our bullets damage enemies, enemies damage the ship on contact, and every other pair is ignored. The hard part is not the code — it is the checkbox grid in Physics 2D, because one wrong tick means bullets fly through enemies and the Console says nothing at all.
+- **Player bullet → Enemy**: deals 1 damage, bullet returns to pool.
+- **Enemy → Player**: deals 1 damage on overlap start, enemy continues flying.
+- **Player bullet → Player** and **Enemy → Enemy**: ignored.
 
-Start from the pooled shooting system and save the scene as `SEU_05_Enemies`. The result is three enemies descending with 2 HP each against a ship with 3 HP. There is no HUD yet, so you verify by watching objects get cleaned up, or by reading Health through the Inspector in Debug mode.
+The tricky part is the Physics 2D Layer Collision Matrix: one unchecked cell makes bullets pass straight through enemies with zero Console warnings.
 
-Four things cooperate here. **Collider2D** describes an object's contact area. **Trigger** reports that two areas overlap without pushing them apart. **Rigidbody2D** brings an object into the physics simulation. **Layer Collision Matrix** selects which pairs are worth testing. Only once all four are clear does ticking checkboxes mean anything.
+Four pieces work together: **Collider2D** (shape), **Is Trigger** (overlap without bounce), **Rigidbody2D** (physics participation), and the **Layer Collision Matrix** (pair filtering).
 
-## The rules table becomes a tick matrix
+## Configure Physics 2D layers and matrix
 
-Go to **Project Settings → Tags and Layers** and create the free user layers: Player, PlayerProjectile, Enemy, EnemyProjectile, Pickup. Their index numbers do not have to match my screenshot.
+Open **Project Settings → Tags and Layers** and add five user layers: `Player`, `PlayerProjectile`, `Enemy`, `EnemyProjectile`, and `Pickup` (exact slot indices do not matter).
 
 ![The user layer list after adding them](/images/posts/unity-shmup/05/enemy_01_layers.webp)
 
-Now open **Project Settings → Physics 2D → Layer Collision Matrix**. Among those five layers, enable exactly four pairs:
+Open **Project Settings → Physics 2D → Layer Collision Matrix**. Across those five layers, enable only four pairs:
 
-| Pair | Enabled | Why |
+| Pair | Enabled | Purpose |
 |---|---|---|
-| PlayerProjectile × Enemy | Yes | Our bullets hit enemies |
-| Player × Enemy | Yes | Enemies ram the ship |
-| Player × EnemyProjectile | Yes | For the enemy-fire exercise |
-| Player × Pickup | Yes | Used in lesson 9 |
-| Every other pair among these five | No | No interaction in this game |
+| `PlayerProjectile × Enemy` | Yes | Player shots damage enemies |
+| `Player × Enemy` | Yes | Enemy ramming damages player |
+| `Player × EnemyProjectile` | Yes | Enemy fire |
+| `Player × Pickup` | Yes | Pickups in lesson 9 |
+| All other pairs among these five | No | Ignored |
 
 ![The Layer Collision Matrix with four boxes ticked](/images/posts/unity-shmup/05/enemy_02_collision-matrix.webp)
 
-This is the screenshot to study closely. The matrix is a triangular grid with layer names running vertically, and a single cell sits at the intersection of a row and a column that can be far apart. Tick one cell off by a row and physics silently skips that pair — bullets pass through enemies, and the Console prints nothing. Compare the screenshot against your own screen before moving on.
+Double-check each intersection carefully against the screenshot. Remember that **Sorting Layer** controls render order while **Layer** controls physics filtering.
 
-Worth repeating the lesson 1 distinction now that both appear together: **Sorting Layer** decides which sprite draws over which, **Layer** decides which pairs physics considers. Get Sorting right and Layer wrong and the picture looks fine while no collisions happen.
+Per [Unity's RigidbodyType2D.Kinematic documentation](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/RigidbodyType2D.Kinematic.html), trigger overlaps are exempt from the Kinematic–Kinematic restriction: two Kinematic bodies still fire `OnTriggerEnter2D` without enabling `Use Full Kinematic Contacts`, provided both use 2D physics components.
 
-One thing about triggers before wiring anything: per [Unity's RigidbodyType2D.Kinematic documentation](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/RigidbodyType2D.Kinematic.html), triggers are the exception to the Kinematic–Kinematic restriction. Two kinematic objects do receive each other's triggers without enabling Full Kinematic Contacts. The remaining conditions: at least one side needs a Rigidbody2D, and both must use **2D** physics rather than mixing in 3D.
+## Implement Health and DamageOnContact
 
-## Health owns hit points, DamageOnContact owns the hit
-
-The flow we need: receive an overlap, find `Health`, subtract, announce the change, announce death if it reaches zero, then clean up according to each type's own policy. Enemies return to a pool or get destroyed. The ship stays, so lesson 8 can still read its HP to show a Game Over screen.
+`Health` tracks HP, resets on `OnEnable`, and emits distinct lifecycle events. Enemies release or destroy themselves at 0 HP; the player stays in the scene so lesson 8's HUD and Game Over state can still inspect it.
 
 **Assets/_ShootEmUp/Scripts/Combat/Health.cs**
 
@@ -118,13 +118,11 @@ namespace ShootEmUp.Combat
 }
 ```
 
-`Current` is per-instance state refilled in `OnEnable`, following the pooling rule from lesson 4. A recycled enemy therefore always starts at full health.
+`OnEnable` restores `Current` to `maxHealth` so pooled enemies always respawn at full HP. `[DefaultExecutionOrder(-100)]` ensures `Health` initializes before listeners that read `Current` during their own `OnEnable`.
 
-The three events serve three different purposes, and splitting them this way means lessons 8 and 10 need no changes here. `Changed` fires whenever the number moves, healing included, which suits a HUD. `Damaged` fires only on a real hit, so lesson 10 can drive a flash and an impact sound without flashing when you pick up a health drop. `Died` fires exactly once when HP reaches zero.
+Separating the three events keeps lessons 8 and 10 clean: `Changed` updates HUD on damage or heal, `Damaged` triggers hit flashes and SFX only on actual damage, and `Died` fires once at zero HP.
 
-`[DefaultExecutionOrder(-100)]` makes `Health` initialise ahead of ordinary components. Without it, a listener whose `OnEnable` runs earlier could read `Current` before it has been filled.
-
-Now the part that deals damage.
+Next, create `DamageOnContact.cs`:
 
 **Assets/_ShootEmUp/Scripts/Combat/DamageOnContact.cs**
 
@@ -157,15 +155,13 @@ namespace ShootEmUp.Combat
 }
 ```
 
-The ordering inside `OnTriggerEnter2D` is where this lesson goes past the usual tutorial. The `consumed` flag is set **before** `TakeDamage` is called, not after.
+Setting `consumed = true` **before** calling `health.TakeDamage(damage)` is critical. If a bullet overlaps two colliders in the same physics step, Unity invokes `OnTriggerEnter2D` twice before deactivation finishes. Setting `consumed` first blocks the second callback so one bullet cannot pierce two enemies.
 
-Here is why. One bullet can touch two enemies with overlapping colliders inside a single physics step, and Unity calls `OnTriggerEnter2D` twice in a row before the object has a chance to deactivate. Set the flag after subtracting health and the second call still gets through, so one bullet kills two enemies. Set it before and the second call is blocked on the first line. This is the finished rule for the lesson, not a stopgap waiting for the wave lesson to fix. The flag resets in `OnEnable` for the next lifetime.
+Using `GetComponentInParent<Health>()` supports colliders mounted on child objects.
 
-`GetComponentInParent<Health>()` rather than `GetComponent`, because the collider may live on a child object. On the ship, `Health` sits on the parent while a collider might be somewhere below it.
+## ScreenBounds and EnemyMover
 
-## Make enemies descend and leave the screen
-
-Create both files below before adding the `EnemyMover` component.
+Create `ScreenBounds.cs` and `EnemyMover.cs`:
 
 **Assets/_ShootEmUp/Scripts/Core/ScreenBounds.cs**
 
@@ -235,62 +231,48 @@ namespace ShootEmUp.Enemies
 }
 ```
 
-`ScreenBounds` packages the camera-region arithmetic in one place, because lessons 7 and 9 reuse it to pick spawn positions and cleanup thresholds.
+`ScreenBounds` centralizes orthographic viewport math for lessons 7 and 9. Off-screen enemies call `pooled.Release()` directly instead of `TakeDamage()`, so escaping enemies never trigger `Died` or award score in lesson 8. `despawnMargin` keeps them from popping out while still visible at the bottom edge.
 
-An enemy leaving the screen is returned via `Release` and never passes through `TakeDamage`. That distinction matters for lesson 8: an enemy that drifts off the bottom does not count as killed and scores nothing, while one you shoot does.
+## Configure the three prefabs and objects
 
-`despawnMargin` lets the enemy leave the frame completely before disappearing, so players never watch one evaporate on the bottom edge.
-
-## Configure the three object types
-
-Three objects, one rules table from the top of the lesson, three different setups.
-
-**The `Bullet_Player` prefab.** Set Layer to **PlayerProjectile**. Add a CapsuleCollider2D with **Is Trigger** enabled, roughly (0.35, 1.1) depending on your laser sprite. The Rigidbody 2D stays Kinematic from lesson 3. Add `DamageOnContact` with Damage 1 and Release Self On Hit **enabled**, because a bullet that hits should disappear.
+- **`Bullet_Player.prefab`**: Layer **PlayerProjectile**, **CapsuleCollider2D** (`Is Trigger = true`, ~`(0.35, 1.1)`), Kinematic Rigidbody 2D, and `DamageOnContact` (**Damage = 1**, **Release Self On Hit = true**).
 
 ![The trigger collider on the bullet prefab](/images/posts/unity-shmup/05/enemy_03_bullet-prefab-collider.webp)
 
-**The `Enemy_Insect` prefab.** Build it from your enemy sprite. Layer **Enemy**, a CircleCollider2D trigger with radius around 0.45. Rigidbody 2D Kinematic, plus `PooledObject`, `Health` with Max 2 and Remove On Death enabled, `EnemyMover` with Speed 3, and `DamageOnContact` with Damage 1 but Release Self On Hit **disabled** — an enemy that rams the ship keeps flying rather than vanishing.
+- **`Enemy_Insect.prefab`**: Layer **Enemy**, **CircleCollider2D** (`Is Trigger = true`, radius ~`0.45`), Kinematic Rigidbody 2D, `PooledObject`, `Health` (**Max = 2**, **Remove On Death = true**), `EnemyMover` (**Speed = 3**), and `DamageOnContact` (**Damage = 1**, **Release Self On Hit = false** so ramming enemies keep flying).
 
 ![The components on the Enemy_Insect prefab](/images/posts/unity-shmup/05/enemy_04_enemy-prefab.webp)
 
-**The `Player` object in the scene.** Layer **Player**, a PolygonCollider2D trigger fitted to the hull. The Kinematic Rigidbody 2D is already there from lesson 2. Add `Health` with Max 3 and **Remove On Death disabled**, because the ship must survive its own death.
+- **`Player` (in scene)**: Layer **Player**, **PolygonCollider2D** (`Is Trigger = true`, fitted to hull), Kinematic Rigidbody 2D, and `Health` (**Max = 3**, **Remove On Death = false**).
 
 ![The collider and Health on the ship](/images/posts/unity-shmup/05/enemy_05_player-collider-health.webp)
 
-Collider Size and Radius values are in local units and are affected by the object's scale. Turn on gizmos in Scene view to confirm the real hit area sits where you think it does, rather than trusting the numbers.
+Collider sizes scale with the object's Transform, so verify hitboxes visually with Gizmos enabled in Scene view. Scene-placed enemies have no owning `PrefabPool` yet and fall back to `Destroy` via `PooledObject` until lesson 7 pools them.
 
-Enemies at this stage already carry `PooledObject` but are still placed by hand with no pool owning them. When one calls `Release` without an owner it falls into the `else Destroy` branch written in lesson 4, so it still behaves correctly. Lesson 7 attaches them to a real pool.
+## Place three test enemies
 
-## Place three enemies
-
-Drag the enemy prefab into the scene three times, at (−2.2, 9.5), (0, 11), and (2.2, 12.5).
+Drag three `Enemy_Insect` instances into the scene above the top edge (`Y = 8`) at `(−2.2, 9.5)`, `(0, 11)`, and `(2.2, 12.5)` so they enter staggered:
 
 ![The three enemies in the Hierarchy](/images/posts/unity-shmup/05/enemy_06_hierarchy.webp)
 
-All three sit above Y = 8, the camera's top edge, so pressing Play brings them into frame from outside rather than popping them into the middle of the screen. Three different heights make them arrive one at a time, which makes each one easy to observe.
-
 ![Game view at the start, enemies not yet in frame](/images/posts/unity-shmup/05/enemy_07_game-view-start.webp)
 
-## A test matrix instead of one playthrough
+## Run the verification matrix
 
-Run one situation at a time, each checking exactly one rule.
+Test each rule in isolation (inspect `Health.Current` via Inspector Debug mode):
 
-Shoot a single enemy: the first bullet does not kill it because it has 2 HP, the second does. The enemy disappears, and so does the bullet the moment it connects rather than flying on.
-
-Let an enemy touch the ship: the ship's HP drops by exactly 1 at the moment the overlap begins. Leave the two objects overlapping and HP does not keep draining every frame, because `OnTriggerEnter2D` fires once per contact. Separate and touch again and it is a new contact, so HP drops again.
-
-Place two enemies on top of each other and fire one bullet into the overlap: only one takes damage. That is the `consumed` rule above, and the Console must stay clean with no `already released` lines.
-
-Fire nothing at all: all three drift to the bottom and get cleaned up. Check the Hierarchy has none left.
-
-Take three hits on the ship: it stays in the scene rather than disappearing, because Remove On Death is off. The HUD and stopping the run come in lesson 8.
+1. **Bullet vs enemy**: first hit leaves 1 HP; second hit removes the enemy. Each bullet returns to the pool immediately on contact.
+2. **Enemy vs player**: ship loses 1 HP on overlap entry only (`OnTriggerEnter2D` fires once per contact, not every frame).
+3. **Overlap penetration guard**: stack two enemies and shoot the overlap. Only one takes damage, with zero `already released` Console errors.
+4. **Off-screen cleanup**: do not shoot; confirm all three enemies despawn below the frame.
+5. **Zero HP survival**: take three hits on `Player`; ship reaches 0 HP without being destroyed.
 
 ![Shooting down enemies in Game view](/images/posts/unity-shmup/05/enemy_08_shooting-enemies.webp)
 
-If hits never register, work from the outside in: Layer Collision Matrix, then Is Trigger, then Rigidbody2D, then the collider shape, and only then position. If hits register but the health numbers are wrong, that is a different level entirely — check Damage and Max Health.
+If collisions fail completely, check in order: **Layer Collision Matrix → Is Trigger → Rigidbody2D → collider bounds → positions**. If hits fire with wrong numbers, inspect `Damage` and `Max Health`.
 
 ## Source for this stage
 
-[Download the lesson 5 scripts](/downloads/shmup/lesson-05.zip) — code and assembly definitions only, no scenes, prefabs, or the pictured artwork. When upgrading from an earlier lesson, overwrite files at the same paths.
+[Download the lesson 5 scripts](/downloads/shmup/lesson-05.zip) (code and assembly definitions only; no scenes, prefabs, or artwork). When upgrading from an earlier lesson, overwrite files at the same paths.
 
 Next: [Shmup #6](/lab/unity-shmup-06-scriptable-objects-en).

@@ -22,8 +22,6 @@ featured: false
 
 Cả ba chỉ khác nhau ở chỗ `t` lấy từ đâu. Phần cắt, viền cháy, mặt trong và bóng đổ của phần 1 giữ nguyên, không sửa dòng nào.
 
-<div class="lesson-map"><strong>LỘ TRÌNH</strong><div class="lesson-flow"><span>Cộng độ cao với noise</span><span>Gradient 0 tới 1</span><span>Trộn noise</span><span>Script đo khoảng</span><span>Từ tâm ra</span><span>Từ ngoài vào</span></div></div>
-
 **Tải mã nguồn:** vẫn là [bill-dissolve-urp.zip](/downloads/shaders/bill-dissolve-urp.zip) của phần 1. Gói đã có sẵn mọi thứ trong bài này.
 
 ## Bước 1: cộng độ cao với noise
@@ -61,7 +59,7 @@ Tạm thời dùng gradient không có noise để xem nó chạy đúng chưa:
 
 ![Bước 2: mép cắt phẳng như dao, kèm một dải sáng dày quanh ngực](/images/lab/dissolve/dissolve-p2-02-gradient.webp)
 
-Gradient đúng, Burrow mất đúng nửa dưới ở Amount 0.5. Có thêm một chuyện đáng để ý: viền sáng giờ là một cái đai dày. `_EdgeWidth` tính theo đơn vị của `t`, mà `t` giờ là độ cao chia cho chiều cao vật, nên độ rộng 0.1 thành 10% chiều cao. Với noise thì `t` đổi nhanh trên bề mặt và viền mỏng; với gradient trơn thì `t` đổi chậm và viền dày. Sang bước sau, trộn noise vào thì viền mỏng lại.
+Gradient đúng, Burrow mất đúng nửa dưới ở Amount 0.5. Viền sáng lúc này dày thành một cái đai: `_EdgeWidth` tính theo đơn vị của `t`, mà `t` giờ là độ cao chia cho chiều cao vật, nên độ rộng 0.1 thành 10% chiều cao. Với noise thì `t` đổi nhanh trên bề mặt và viền mỏng; với gradient trơn thì `t` đổi chậm và viền dày. Sang bước sau, trộn noise vào thì viền mỏng lại.
 
 ## Bước 3: trộn noise vào gradient
 
@@ -117,7 +115,8 @@ và trong mọi pass:
 `KeywordEnum` tạo một ô chọn trong Inspector và tự bật đúng keyword `_SHAPE_` tương ứng.
 
 ![Inspector của material Dissolve_Burrow_Direction: ô Shape đang chọn Direction, Noise Strength 0.3, viền màu xanh](/images/lab/dissolve/dissolve-p2-inspector-material.webp)
- Dùng keyword thay vì `if` theo một số thực, vì mỗi material chỉ dùng một hình dạng, và Unity sẽ biên dịch riêng một bản shader không chứa code của hai nhánh kia. `shader_feature` (khác `multi_compile`) chỉ build những bản có material thật sự dùng, nên không phình build.
+
+Dùng keyword thay vì `if` theo một số thực, vì mỗi material chỉ dùng một hình dạng, và Unity sẽ biên dịch riêng một bản shader không chứa code của hai nhánh kia. `shader_feature` (khác `multi_compile`) chỉ build những bản có material thật sự dùng, nên không phình build.
 
 Một chỗ dễ quên: phải khai báo keyword ở **mọi** pass, kể cả ShadowCaster và DepthOnly. Pass nào thiếu thì pass đó luôn chạy nhánh noise, và bóng lại tan một kiểu, thân tan một kiểu.
 
@@ -247,17 +246,9 @@ Viền tím, viền xanh, viền cam đều chỉ là `_EdgeColor` và `_InsideC
 
 Mọi file nằm trong [bill-dissolve-urp.zip](/downloads/shaders/bill-dissolve-urp.zip). Các file liên quan tới phần này:
 
-<div class="lesson-files"><strong>Shader</strong><em>Shaders/Dissolve</em>
-<a href="/downloads/shaders/files/dissolve/BillDissolveCore.hlsl" download>BillDissolveCore.hlsl<small>6 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/BillDissolve.shader" download>BillDissolve.shader<small>6 KB</small></a>
-</div>
-<div class="lesson-files"><strong>Shader từng bước</strong><em>Shaders/Tutorial/Dissolve</em>
-<a href="/downloads/shaders/files/dissolve/DissolveTutorialPass.hlsl" download>DissolveTutorialPass.hlsl<small>3 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/Dissolve_07_HeightNaive.shader" download>Dissolve_07_HeightNaive.shader<small>5 KB</small></a>
-</div>
-<div class="lesson-files"><strong>Script</strong><em>Scripts</em>
-<a href="/downloads/shaders/files/dissolve/DissolveShape.cs" download>DissolveShape.cs<small>5 KB</small></a>
-</div>
+- **Shader** (`Shaders/Dissolve`): [BillDissolveCore.hlsl](/downloads/shaders/files/dissolve/BillDissolveCore.hlsl) (6 KB), [BillDissolve.shader](/downloads/shaders/files/dissolve/BillDissolve.shader) (6 KB)
+- **Shader từng bước** (`Shaders/Tutorial/Dissolve`): [DissolveTutorialPass.hlsl](/downloads/shaders/files/dissolve/DissolveTutorialPass.hlsl) (3 KB), [Dissolve_07_HeightNaive.shader](/downloads/shaders/files/dissolve/Dissolve_07_HeightNaive.shader) (5 KB)
+- **Script** (`Scripts`): [DissolveShape.cs](/downloads/shaders/files/dissolve/DissolveShape.cs) (5 KB)
 
 Noise vẫn là Perlin_02, xem cách import ở [phần 1](/lab/shader-dissolve-urp#file-và-texture-trong-bài).
 

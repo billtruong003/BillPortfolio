@@ -1,12 +1,12 @@
 ---
-title: "Shmup #2: Từ phím bấm đến vị trí tàu"
+title: "Shmup #2: Điều khiển tàu bằng Input System và Rigidbody2D"
 date: "2026-09-15"
 updated: "2026-09-14"
 lang: vi
 translationKey: unity-shmup-02-player-movement
 series: "shmup"
 order: 2
-excerpt: "Theo dấu input qua Action, Vector2 và Rigidbody2D; tính biên camera để tàu di chuyển mà không rời màn hình."
+excerpt: "Cấu hình Input Actions, tham chiếu asmdef, di chuyển Rigidbody2D Kinematic trong FixedUpdate và kẹp tọa độ tàu trong biên camera."
 coverImage: "/images/posts/unity-shmup/02/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,39 +14,37 @@ published: true
 featured: false
 ---
 
-<div class="lesson-flow"><span>Thiết bị</span><span>Binding</span><span>Move Action</span><span>Vector2</span><span>Vị trí mới</span></div>
+## Luồng dữ liệu từ input tới vị trí
 
-## Bốn chặng giữa phím bấm và vị trí
+Input System tách thiết bị khỏi logic gameplay theo chuỗi: `Thiết bị` → `Binding` → `Move Action` → `Vector2` → `Rigidbody2D.MovePosition`. Code chỉ đọc `Vector2` từ Action `Move` nên bàn phím hay gamepad chạy chung một đoạn xử lý.
 
-Bấm phím D thì tàu chạy sang phải. Nghe hiển nhiên, nhưng từ lúc bạn bấm phím đến lúc tàu đổi vị trí, dữ liệu phải đi qua bốn chặng. Input System sinh ra để bạn không phải viết hai đoạn code khác nhau cho bàn phím và tay cầm.
+Mở scene bài 1 và lưu thành `SEU_02_PlayerMove`. Cuối bài, WASD, phím mũi tên và left stick đều lái được tàu, đồng thời tàu dừng lại ngay mép màn hình.
 
-Chuỗi đó thế này. Bàn phím báo rằng phím D đang được giữ. Một binding gắn phím đó với ý định `Move`. Action `Move` gộp mọi binding lại và trả về một `Vector2` giá trị (1, 0). Code lấy vector đó nhân với tốc độ và thời gian để tính ra vị trí mới. Nhờ lớp Action đứng giữa, code không cần biết người chơi đang bấm D hay đang đẩy stick.
+## Tạo Input Action Move
 
-Đầu vào là scene bài 1, lưu lại thành `SEU_02_PlayerMove`. Xong bài này: WASD, phím mũi tên hoặc stick đều lái được tàu, và tàu dừng lại ở mép khung thay vì bay ra ngoài.
+Trong `_ShootEmUp/Input`, chọn Create → Input Actions, đặt tên **ShmupControls**. Tạo Action Map **Gameplay**, thêm Action **Move** với Action Type **Value**, Control Type **Vector2**.
 
-## Tạo Move
+Thêm ba binding rồi bấm **Save Asset**:
 
-Trong `_ShootEmUp/Input`, chọn Create → Input Actions và đặt tên **ShmupControls**. Mở asset đó lên, tạo Action Map tên **Gameplay**, rồi thêm Action **Move** với Action Type **Value** và Control Type **Vector2**.
-
-Thêm một Up/Down/Left/Right Composite cho WASD, giữ chế độ **Digital Normalized**. Thêm composite tương tự cho bốn phím mũi tên, và một binding `<Gamepad>/leftStick`. Bấm Save Asset.
+- Up/Down/Left/Right Composite cho WASD (chế độ **Digital Normalized**).
+- Composite tương tự cho bốn phím mũi tên.
+- `<Gamepad>/leftStick`.
 
 ![Ba cột map, action và binding trong Input Actions editor](/images/posts/unity-shmup/02/move_01_input-actions-editor.webp)
 
-Chưa tạo `Fire` ở đây, nó thuộc bài 3. Control Schemes cũng chưa cần, vì bài này đọc Action trực tiếp chứ không nhóm theo thiết bị.
+Chế độ **Digital Normalized** chuẩn hóa vector về độ dài 1 để bấm chéo (W + D) không nhanh hơn đi thẳng `√2 ≈ 1.41` lần. `Fire` sẽ thêm ở bài 3; Control Schemes chưa cần dùng.
 
-Digital Normalized là lựa chọn đáng để ý. Nó chuẩn hoá vector về độ dài 1, nên giữ W và D cùng lúc không làm tàu đi chéo nhanh hơn đi thẳng. Bỏ chuẩn hoá thì đường chéo dài `√2 ≈ 1.41`, tức nhanh hơn 41%, và người chơi sẽ tự phát hiện ra mẹo đi chéo.
+## Thêm reference Input System vào asmdef
 
-## asmdef phải tham chiếu Input System
-
-Chọn `ShootEmUp.asmdef` trong Project window, tìm mục **Assembly Definition References**, bấm `+` và thêm **Unity.InputSystem**, rồi Apply.
+Chọn `ShootEmUp.asmdef`, trong mục **Assembly Definition References** bấm `+`, thêm **Unity.InputSystem** và bấm Apply.
 
 ![Unity.InputSystem trong danh sách reference của ShootEmUp.asmdef](/images/posts/unity-shmup/02/move_02_asmdef-inspector.webp)
 
-Bước này nhỏ nhưng bỏ qua là kẹt. Package đã cài rồi mà assembly chưa tham chiếu tới thì code vẫn không thấy namespace, và Console chỉ báo `namespace UnityEngine.InputSystem could not be found`. Câu đó đọc như chưa cài package, nên phản xạ thường là đi cài lại. Gặp lỗi này thì kiểm tra reference ở đây trước.
+Nếu quên bước này, Console báo `namespace UnityEngine.InputSystem could not be found` dù package đã cài xong.
 
-## Đọc input mỗi frame, dời tàu mỗi bước physics
+## Đọc input ở Update, di chuyển ở FixedUpdate
 
-Tạo file hoàn chỉnh rồi mới gắn component. Script làm ba việc: đọc input, tính vị trí tiếp theo, và kẹp vị trí đó lại trong biên camera.
+Tạo `Scripts/Player/PlayerMovement.cs`:
 
 **Assets/_ShootEmUp/Scripts/Player/PlayerMovement.cs**
 
@@ -119,74 +117,61 @@ namespace ShootEmUp.Player
 }
 ```
 
-Điểm đáng nói nhất là input được đọc trong `Update` còn Rigidbody chỉ được dời trong `FixedUpdate`, và hai hàm đó chạy theo hai nhịp khác nhau. `Update` chạy mỗi khung hình, `FixedUpdate` chạy theo bước physics cố định. Ở 144 fps thì có những frame không kèm bước physics nào, ở 30 fps thì ngược lại, một frame có thể kèm nhiều bước.
+`Update` chạy theo từng frame còn `FixedUpdate` chạy theo nhịp physics cố định. Ta đọc input trong `Update` và lưu vào `moveInput`, sau đó mới gọi `body.MovePosition` trong `FixedUpdate`:
 
-Vậy nên `moveInput` được giữ lại giữa hai nhịp. Nếu đọc input thẳng trong `FixedUpdate`, một cú gõ thật nhanh rơi vào khoảng giữa hai bước physics sẽ không được đọc lần nào và mất hẳn. Còn nếu gọi `MovePosition` trong `Update`, Rigidbody bị dời giữa chừng một bước physics và va chạm ở bài 5 sẽ tính sai.
+- Đọc input thẳng trong `FixedUpdate` dễ bỏ lọt cú bấm nhanh nằm giữa hai bước physics.
+- Gọi `MovePosition` trong `Update` làm lệch đồng bộ physics, dẫn tới sai va chạm ở bài 5.
 
-Riêng `Move` giữ được vector giữa hai nhịp vì nó là trạng thái đang giữ. Các thao tác kiểu nhấn một phát như `Fire` cần cách đọc khác, bài 3 sẽ dùng tới.
+## Tính biên di chuyển cho tâm tàu
 
-## Biên của tâm tàu khác biên của hình tàu
+Camera có nửa chiều rộng `4.5` và nửa chiều cao `8`. Nếu kẹp tâm tàu theo đúng biên camera, nửa thân tàu sẽ lòi ra ngoài màn hình. Do đó biên hợp lệ phải trừ đi `edgePadding` (nửa kích thước tàu).
 
-Camera bài 1 có nửa chiều rộng 4.5 và nửa chiều cao 8. Nếu để tâm tàu chạy tới X = 4.5 thì một nửa thân tàu đã nằm ngoài màn hình. Biên hợp lệ phải là biên camera trừ đi nửa kích thước tàu.
+Với tàu rộng `2.4` và cao `2` units, `edgePadding = (1.2, 1)` giới hạn tâm tàu trong X ∈ `[−3.3, 3.3]` và Y ∈ `[−7, 7]`. Nếu dùng sprite hoặc scale khác, đo lại nửa kích thước thật rồi điền vào.
 
-Với tàu rộng 2.4 và cao 2 units, Edge Padding (1.2, 1) cho ra vùng hợp lệ X từ −3.3 đến 3.3 và Y từ −7 đến 7. Hai dòng `Mathf.Clamp` giữ tâm tàu trong khoảng đó. Sprite hay scale khác thì đo lại nửa kích thước hiển thị thật rồi điền vào.
+`CacheCameraBounds` gọi mỗi bước physics để tỉ lệ khung hình thay đổi giữa chừng vẫn tính đúng biên (giả định camera orthographic không xoay; hiệu ứng rung ở bài 10 sẽ gắn trên object con để không làm lệch biên).
 
-`CacheCameraBounds` được gọi lại mỗi bước physics thay vì tính một lần, để khung hình đổi tỉ lệ giữa chừng thì biên vẫn đúng. Nó giả định camera orthographic và không xoay. Bài 10 có rung camera, nhưng rung bằng một object con để toạ độ gameplay vẫn dựa trên một khung đứng yên.
+## Gắn component và nối reference
 
-## Ráp reference
-
-Chọn `Player` và Add Component `PlayerMovement`. Vì script có `[RequireComponent(typeof(Rigidbody2D))]`, Unity tự thêm Rigidbody 2D luôn. Đặt **Body Type = Kinematic** và **Interpolate = Interpolate**.
-
-Kinematic nghĩa là vị trí do code quyết định chứ không do trọng lực, đúng thứ ta cần. Để Dynamic thì tàu rơi xuống ngay khi bấm Play. Interpolate làm mượt hình vẽ giữa hai bước physics, nên tàu không rung khi fps cao hơn tần số physics.
-
-Inspector lúc này có ô `Controls` đang để None:
+Chọn `Player` và Add Component `PlayerMovement`. `[RequireComponent]` tự thêm **Rigidbody 2D**; đặt **Body Type = Kinematic** (code tự điều khiển vị trí, không chịu trọng lực) và **Interpolate = Interpolate** (làm mượt hình giữa hai bước physics ở fps cao).
 
 ![PlayerMovement với ô Controls chưa nối](/images/posts/unity-shmup/02/move_03_player-inspector-before-wire.webp)
 
-Kéo **asset `ShmupControls` từ Project window** vào ô đó. Đây là asset nằm trong Project, khác với bài 3 khi bạn sẽ kéo một object từ Hierarchy vào ô `Muzzle`. Nối đúng thì chữ None đổi thành tên asset:
+Kéo asset `ShmupControls` từ **Project window** vào ô `Controls`, đặt `Speed = 8` và `Edge Padding` theo kích thước tàu.
 
 ![PlayerMovement sau khi nối Controls](/images/posts/unity-shmup/02/move_04_player-inspector-after-wire.webp)
 
-Đặt Speed 8 và Edge Padding theo kích thước tàu của bạn.
+## Kiểm tra theo từng đầu vào
 
-## Thử từng giá trị Vector2
+Bấm Play, click vào Game view để lấy focus rồi kiểm tra bảng sau:
 
-Bấm Play, click vào Game view một cái rồi thử lần lượt. Cột giữa là thứ Action đang trả về, và bạn đối chiếu với thứ tàu đang làm:
-
-| Thao tác | Vector2 mong đợi | Tàu phải làm gì |
+| Thao tác | Vector2 mong đợi | Hành vi của tàu |
 |---|---|---|
 | Không bấm gì | (0, 0) | Đứng yên |
 | D | (1, 0) | Chạy sang phải |
 | W | (0, 1) | Đi lên |
-| W + D | Vector chéo dài 1 | Đi chéo, không nhanh hơn đi thẳng |
-| Stick nghiêng nhẹ | Vector dài dưới 1 | Đi chậm hơn nghiêng hết |
-| Đẩy vào bốn mép | Bị `Clamp` chặn | Dừng lại, không nhô ra ngoài |
+| W + D | Vector chéo độ dài 1 | Đi chéo bằng tốc độ đi thẳng |
+| Stick nghiêng nhẹ | Độ dài < 1 | Chạy chậm hơn nghiêng hết |
+| Đẩy tới bốn mép | Bị `Clamp` chặn | Dừng sát mép, không nhô ra ngoài |
 
 ![Tàu di chuyển trong khung](/images/posts/unity-shmup/02/move_05_movement.webp)
 
-Thả phím là tàu phải dừng ngay, vì `ReadValue` trả về (0, 0).
+## Khắc phục lỗi không di chuyển
 
-## Tàu không nhúc nhích
+Kiểm tra theo thứ tự bốn nguyên nhân phổ biến:
 
-Lỗi này có bốn nguyên nhân, kiểm tra theo thứ tự vì chúng nằm ở bốn tầng khác nhau:
+1. **Game view chưa có focus**: click chuột vào Game view sau khi bấm Play.
+2. **Chưa Save Asset**: Input Actions editor không tự lưu binding mới tạo.
+3. **Ô `Controls` đang None**: chưa kéo asset `ShmupControls` vào Inspector.
+4. **Sai tên Action**: `FindAction("Gameplay/Move")` phân biệt hoa thường cả tên Map lẫn Action.
 
-1. **Chưa click vào Game view.** Khi Game view mất focus, Input System gửi phím cho Editor chứ không gửi cho game. Đây là nguyên nhân phổ biến nhất và cũng dễ sửa nhất.
-2. **Chưa Save Asset sau khi tạo binding.** Input Actions editor không tự lưu, binding chỉ nằm trong cửa sổ.
-3. **Ô Controls vẫn là None.** Script tìm Action trong một asset rỗng.
-4. **Sai tên Action.** `FindAction("Gameplay/Move")` phân biệt hoa thường và phải khớp cả tên map lẫn tên action.
-
-Nếu Console báo lỗi liên quan tới input backend, kiểm tra **Project Settings → Player → Active Input Handling**:
+Nếu Console báo lỗi input backend, kiểm tra **Project Settings → Player → Active Input Handling**:
 
 ![Active Input Handling trong Player Settings](/images/posts/unity-shmup/02/move_06_input-system-settings.webp)
 
-Còn nếu tàu chạy được nhưng bị cắt mất một phần hình ở mép, đó là lỗi khác hẳn: Edge Padding chưa khớp kích thước sprite. Hai triệu chứng này nằm ở hai tầng khác nhau nên đừng chữa bằng cùng một setting.
-
-Bạn có thể đổi Speed ngay trong Play Mode để thử, nhưng nhớ nhập lại sau khi Stop vì Unity trả giá trị về như cũ.
-
-Chuỗi từ input tới chuyển động đã nối xong. Bài sau dùng một Action mới để tạo ra object thay vì dời object.
+Nếu tàu chạy được nhưng bị cắt hình ở mép, tăng `Edge Padding` cho khớp nửa kích thước sprite. Lưu ý mọi chỉnh sửa `Speed` trong Play Mode sẽ bị hoàn tác khi Stop.
 
 ## Mã nguồn chặng này
 
-[Tải script bài 2](/downloads/shmup/lesson-02.zip) — chỉ có code và assembly definition, không kèm scene, prefab hay bộ hình trong ảnh. Nâng từ bài trước thì chép đè file cùng đường dẫn.
+[Tải script bài 2](/downloads/shmup/lesson-02.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp từ bài trước thì chép đè file cùng đường dẫn.
 
 Tiếp theo: [Shmup #3](/lab/unity-shmup-03-shooting).

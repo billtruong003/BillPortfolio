@@ -18,8 +18,6 @@ Nước là shader mình thích làm nhất, vì nó không có hình dạng ri�
 
 Cảnh minh họa là một hòn đảo nhỏ với vài tảng đá. Con chuột chũi Burrow đứng trên đảo chỉ để trang trí, nhân vật của bài này là mặt nước. Mỗi bước đều chụp lại cùng một góc máy, nên bạn sẽ thấy cả môi trường thay đổi thế nào khi shader biết thêm một điều.
 
-<div class="lesson-map"><strong>LỘ TRÌNH</strong><div class="lesson-flow"><span>Màu phẳng</span><span>Đo độ sâu</span><span>Nông và sâu</span><span>Nhìn xuyên</span><span>Khúc xạ</span><span>Bọt mặt nước</span><span>Bọt bờ</span><span>Specular</span><span>Sóng</span></div></div>
-
 **Môi trường:** Unity 6 (6000.3), URP 17.3. Bật **Depth Texture** và **Opaque Texture** trên URP Asset, hoặc bật riêng trên camera trong phần Rendering.
 
 **Tải mã nguồn:** [bill-stylized-water-urp.zip](/downloads/shaders/bill-stylized-water-urp.zip).
@@ -231,7 +229,7 @@ Normal map lưu theo tangent space, trục Z hướng ra khỏi mặt. Mặt nư
 
 ## Bước 10: sóng Gerstner
 
-Còn lại một điều: mặt nước vẫn phẳng. Cách dễ nhất là cộng `sin` vào độ cao của đỉnh, nhưng sóng `sin` đỉnh tròn, đáy tròn, lăn tăn như tấm vải. Sóng thật đỉnh nhọn và đáy thoải, vì mỗi điểm trên mặt nước chuyển động theo vòng tròn chứ không chỉ lên xuống. Sóng Gerstner mô tả đúng chuyển động đó.
+Mặt nước lúc này vẫn phẳng. Cộng `sin` vào độ cao đỉnh là cách dễ nhất, nhưng sóng `sin` đỉnh tròn, đáy tròn, nhìn như tấm vải. Sóng thật đỉnh nhọn và đáy thoải vì mỗi điểm nước chạy theo quỹ đạo tròn thay vì chỉ nhấp nhô lên xuống. Sóng Gerstner mô tả đúng chuyển động đó.
 
 ```hlsl
 float3 GerstnerWave(float4 wave, float3 positionWS, inout float3 tangent, inout float3 binormal)
@@ -301,35 +299,19 @@ Cuối cùng là `MixFog` để nước chìm vào sương cùng với phần c�
 
 Mặt nước cần lưới dày thì sóng mới mượt. Cảnh trong bài dùng lưới 36 mét, 240 ô mỗi chiều. Plane có sẵn của Unity chỉ có 10 ô mỗi chiều, gán shader lên sẽ thấy sóng gãy khúc.
 
-Từng file lẻ ở dưới. Chữ nghiêng là thư mục cần đặt file vào, tính từ `BillShaderLab`: các shader include nhau bằng đường dẫn tương đối, đặt sai thư mục là Unity báo không tìm thấy file.
+Từng file lẻ ở dưới. Đường dẫn trong ngoặc đơn là thư mục cần đặt file vào, tính từ `BillShaderLab`: các shader include nhau bằng đường dẫn tương đối, đặt sai thư mục là Unity báo không tìm thấy file.
 
-<div class="lesson-files"><strong>Shader hoàn chỉnh</strong><em>Shaders/Water</em>
-<a href="/downloads/shaders/files/water/BillWater.shader" download>BillWater.shader<small>3 KB</small></a>
-<a href="/downloads/shaders/files/water/BillWaterInput.hlsl" download>BillWaterInput.hlsl<small>1 KB</small></a>
-<a href="/downloads/shaders/files/water/BillWaterPass.hlsl" download>BillWaterPass.hlsl<small>6 KB</small></a>
-<a href="/downloads/shaders/files/water/BillGerstner.hlsl" download>BillGerstner.hlsl<small>2 KB</small></a>
-</div>
-<div class="lesson-files"><strong>Shader từng bước</strong><em>Shaders/Tutorial/Water</em>
-<a href="/downloads/shaders/files/water/WaterTutorialPass.hlsl" download>WaterTutorialPass.hlsl<small>5 KB</small></a>
-<a href="/downloads/shaders/files/water/Water_01_Flat.shader" download>Water_01_Flat.shader<small>3 KB</small></a>
-<a href="/downloads/shaders/files/water/Water_02_DepthGray.shader" download>Water_02_DepthGray.shader<small>3 KB</small></a>
-<a href="/downloads/shaders/files/water/Water_03_DepthColor.shader" download>Water_03_DepthColor.shader<small>3 KB</small></a>
-<a href="/downloads/shaders/files/water/Water_04_SeeThrough.shader" download>Water_04_SeeThrough.shader<small>3 KB</small></a>
-<a href="/downloads/shaders/files/water/Water_05_RefractionNaive.shader" download>Water_05_RefractionNaive.shader<small>3 KB</small></a>
-<a href="/downloads/shaders/files/water/Water_06_RefractionFixed.shader" download>Water_06_RefractionFixed.shader<small>3 KB</small></a>
-<a href="/downloads/shaders/files/water/Water_07_SurfaceFoam.shader" download>Water_07_SurfaceFoam.shader<small>3 KB</small></a>
-<a href="/downloads/shaders/files/water/Water_08_IntersectionFoam.shader" download>Water_08_IntersectionFoam.shader<small>3 KB</small></a>
-<a href="/downloads/shaders/files/water/Water_09_Specular.shader" download>Water_09_Specular.shader<small>3 KB</small></a>
-</div>
+- **Shader hoàn chỉnh** (`Shaders/Water`): [BillWater.shader](/downloads/shaders/files/water/BillWater.shader) (3 KB), [BillWaterInput.hlsl](/downloads/shaders/files/water/BillWaterInput.hlsl) (1 KB), [BillWaterPass.hlsl](/downloads/shaders/files/water/BillWaterPass.hlsl) (6 KB), [BillGerstner.hlsl](/downloads/shaders/files/water/BillGerstner.hlsl) (2 KB)
+- **Shader từng bước** (`Shaders/Tutorial/Water`): [WaterTutorialPass.hlsl](/downloads/shaders/files/water/WaterTutorialPass.hlsl) (5 KB), [Water_01_Flat.shader](/downloads/shaders/files/water/Water_01_Flat.shader) (3 KB), [Water_02_DepthGray.shader](/downloads/shaders/files/water/Water_02_DepthGray.shader) (3 KB), [Water_03_DepthColor.shader](/downloads/shaders/files/water/Water_03_DepthColor.shader) (3 KB), [Water_04_SeeThrough.shader](/downloads/shaders/files/water/Water_04_SeeThrough.shader) (3 KB), [Water_05_RefractionNaive.shader](/downloads/shaders/files/water/Water_05_RefractionNaive.shader) (3 KB), [Water_06_RefractionFixed.shader](/downloads/shaders/files/water/Water_06_RefractionFixed.shader) (3 KB), [Water_07_SurfaceFoam.shader](/downloads/shaders/files/water/Water_07_SurfaceFoam.shader) (3 KB), [Water_08_IntersectionFoam.shader](/downloads/shaders/files/water/Water_08_IntersectionFoam.shader) (3 KB), [Water_09_Specular.shader](/downloads/shaders/files/water/Water_09_Specular.shader) (3 KB)
 
-Texture dùng trong bài (bấm vào để tải ảnh gốc):
+Texture dùng trong bài (bấm vào tên để tải ảnh gốc):
 
-<div class="lesson-assets">
-<a href="/downloads/shaders/textures/water/Water_Ripple_A.png"><img src="/downloads/shaders/textures/water/Water_Ripple_A.png" alt="Ripple A"><strong>Water_Ripple_A</strong><span>Normal map gợn sóng thứ nhất, từ tile Perlin_02</span></a>
-<a href="/downloads/shaders/textures/water/Water_Ripple_B.png"><img src="/downloads/shaders/textures/water/Water_Ripple_B.png" alt="Ripple B"><strong>Water_Ripple_B</strong><span>Normal map gợn sóng thứ hai, từ tile Perlin_07</span></a>
-<a href="/downloads/shaders/textures/water/SuperPerlin_03-128x128.png"><img src="/downloads/shaders/textures/water/SuperPerlin_03-128x128.png" alt="SuperPerlin 03"><strong>SuperPerlin_03</strong><span>Bọt mặt nước</span></a>
-<a href="/downloads/shaders/textures/water/SuperPerlin_09-128x128.png"><img src="/downloads/shaders/textures/water/SuperPerlin_09-128x128.png" alt="SuperPerlin 09"><strong>SuperPerlin_09</strong><span>Bọt bờ</span></a>
-</div>
+| Preview | Texture | Mô tả |
+| --- | --- | --- |
+| ![Ripple A](/downloads/shaders/textures/water/Water_Ripple_A.png) | [Water_Ripple_A](/downloads/shaders/textures/water/Water_Ripple_A.png) | Normal map gợn sóng thứ nhất, từ tile Perlin_02 |
+| ![Ripple B](/downloads/shaders/textures/water/Water_Ripple_B.png) | [Water_Ripple_B](/downloads/shaders/textures/water/Water_Ripple_B.png) | Normal map gợn sóng thứ hai, từ tile Perlin_07 |
+| ![SuperPerlin 03](/downloads/shaders/textures/water/SuperPerlin_03-128x128.png) | [SuperPerlin_03](/downloads/shaders/textures/water/SuperPerlin_03-128x128.png) | Bọt mặt nước |
+| ![SuperPerlin 09](/downloads/shaders/textures/water/SuperPerlin_09-128x128.png) | [SuperPerlin_09](/downloads/shaders/textures/water/SuperPerlin_09-128x128.png) | Bọt bờ |
 
 Hai ảnh ripple là ảnh xám. Unity chỉ biến chúng thành normal map khi import với **Texture Type: Normal map** và bật **Create from Grayscale**. Hai tile noise import với **Texture Type: Single Channel**, **Channel: Red**. Cả bốn ảnh đều để **Wrap Mode: Repeat**.
 
