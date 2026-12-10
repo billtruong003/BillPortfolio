@@ -12,6 +12,12 @@ const LABELS: Record<string, string> = {
     typescript: 'TypeScript',
     ts: 'TypeScript',
     hlsl: 'HLSL',
+    glsl: 'GLSL',
+    cpp: 'C++',
+    c: 'C',
+    sql: 'SQL',
+    bash: 'Bash',
+    sh: 'Shell',
     html: 'HTML',
     text: 'Text',
 };

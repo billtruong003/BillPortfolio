@@ -8,29 +8,30 @@ import { getDocPages } from '@/data/docs';
 import { SITE, absoluteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
-    title: `Docs C# & HLSL tiếng Việt | ${SITE.siteName}`,
-    description: 'Sổ tay kỹ thuật tiếng Việt cho lập trình viên game Unity: C# thực dụng và HLSL cho Unity 6 URP.',
+    title: `Docs Lập trình & Shader tiếng Việt | ${SITE.siteName}`,
+    description: 'Thư viện tài liệu lập trình tiếng Việt thực chiến: C#, HLSL Unity URP, GLSL WebGL, C++, Python, JavaScript/TypeScript, Giải thuật, Git và SQL.',
     alternates: { canonical: absoluteUrl('/docs/') },
 };
 
 export default function DocsIndex() {
     const tracks = DOC_TRACKS.map((t) => ({ ...t, count: getDocPages(t.id).length })).filter((t) => t.count > 0);
+    const totalPages = tracks.reduce((sum, t) => sum + t.count, 0);
 
     return (
         <>
             <SiteNav />
             <DocsTabs />
             <main lang="vi" className="min-h-screen bg-[#050505] pt-32 pb-24">
-                <div className="container mx-auto px-6 max-w-5xl">
+                <div className="container mx-auto px-6 max-w-6xl">
                     <p className="font-mono text-primary text-xs uppercase tracking-[0.3em]">{'01 // DOCS'}</p>
                     <h1 className="mt-3 text-4xl md:text-5xl font-black tracking-tight text-zinc-100">
-                        Sổ tay C# &amp; HLSL cho Unity
+                        Thư viện Lập trình &amp; Shader tiếng Việt
                     </h1>
                     <p className="mt-4 max-w-2xl text-base md:text-lg text-zinc-400 leading-relaxed">
-                        Tài liệu tra cứu gọn bằng tiếng Việt tập trung vào hai ngôn ngữ dùng hằng ngày khi làm game Unity 6: C# cho gameplay/tool và HLSL cho shader URP.
+                        {totalPages} bài tra cứu gọn bằng tiếng Việt trải dài {tracks.length} lộ trình từ làm game Unity, shader HLSL/GLSL chạy trực tiếp trên trình duyệt tới C++, Python, JS/TS, Giải thuật, Git và SQL.
                     </p>
 
-                    <div className="mt-12 grid gap-5 sm:grid-cols-2">
+                    <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                         {tracks.map((t, idx) => (
                             <Link
                                 key={t.id}
