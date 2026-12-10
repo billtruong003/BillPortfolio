@@ -24,7 +24,8 @@ function createSoftDotTexture(): THREE.CanvasTexture {
 /**
  * Exact b06bfde moving starfield in lean raw Three.js:
  * diagonal outer group tilt (PI/4), continuous x/y drift (-dt/15, -dt/20),
- * 4000 fine circular golden stars on desktop (1500 mobile), fov 75 at z=1.
+ * 4000 fine circular crisp-white stars on desktop (1500 mobile) so the warm
+ * amber 3D hologram glows and pops with clean figure-ground contrast.
  */
 export const LiveBackground = () => {
     const live = useLive3D();
@@ -76,12 +77,12 @@ export const LiveBackground = () => {
 
         const sprite = createSoftDotTexture();
         const material = new THREE.PointsMaterial({
-            color: '#FFB84D',
+            color: '#F5F8FF',
             map: sprite,
-            size: 0.0055,
+            size: 0.0052,
             sizeAttenuation: true,
             transparent: true,
-            opacity: 0.72,
+            opacity: 0.78,
             alphaTest: 0.01,
             depthWrite: false,
         });
