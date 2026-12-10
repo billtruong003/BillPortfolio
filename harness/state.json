@@ -879,6 +879,8 @@
   "T-SEOG-05": {
    "attempts": 0,
    "base": "f7ed689417bd2b75ca5893f038b11bb7a96a6905",
+   "commit": "f9e55e137c35871c06d562db00e02d39b3a6c002",
+   "debt": [],
    "extra_attempts": 0,
    "green_before": [],
    "history": [
@@ -891,8 +893,14 @@
      "at": "2026-12-10T20:12:39",
      "event": "post",
      "overall": "green"
+    },
+    {
+     "at": "2026-12-10T20:12:41",
+     "commit": "f9e55e137c35871c06d562db00e02d39b3a6c002",
+     "event": "integrate"
     }
    ],
+   "integrated_at": "2026-12-10T20:12:41",
    "last_check": {
     "at": "2026-12-10T20:12:39",
     "dir": "harness/logs/T-SEOG-05/1",
@@ -903,7 +911,7 @@
    },
    "posts": 1,
    "started_at": "2026-12-10T20:06:12",
-   "status": "green"
+   "status": "integrated"
   },
   "T-VOICE-01": {
    "attempts": 0,
