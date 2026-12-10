@@ -30,6 +30,10 @@ half3 col = lerp(_BottomColor.rgb, _TopColor.rgb, t);
 
 Có một mẹo an toàn rất đáng nhớ: trước khi đưa vào `pow(t, _GradientPower)`, nhớ bọc `saturate(input.uv.y)` lại. Nếu UV lỡ mang giá trị âm (do nội suy gần mép mesh hoặc lỗi UV authoring), `pow` với cơ số âm có thể sinh ra `NaN` và để lại mấy đốm đen lì lợm trên màn hình.
 
+Anh em xem nhanh bản render GLSL chạy trực tiếp bên dưới để quan sát dải gradient 2 màu bằng `lerp` (GLSL gọi là `mix`) và thử bấm sang tab Sunset 3 điểm ngay trên widget:
+
+<div class="glsl-embed" data-demo="hlsl-11-color-gradient" data-step="0"></div>
+
 ## Shader hoàn chỉnh: Phông nền hoàng hôn có lớp mây tint
 
 ```hlsl
@@ -143,5 +147,9 @@ return half4(col, 1);
 Trên nửa trái (`uv.x <= 0.5`), `tSecond` bị kẹp về `0` nên lượt `lerp` thứ hai giữ nguyên kết quả của lượt đầu. Sang nửa phải (`uv.x > 0.5`), `tFirst` đã bão hòa ở `1` (màu vàng) và lượt thứ hai pha tiếp từ vàng sang xanh lá.
 
 </details>
+
+Ngoài cách nối nhiều lượt `lerp`, anh em có thể xem thêm kỹ thuật Cosine Palette tạo dải đa sắc mượt mà chỉ bằng một dòng toán `cos` trong khung GLSL chạy trực tiếp bên dưới:
+
+<div class="glsl-embed" data-demo="hlsl-11-color-gradient" data-step="2"></div>
 
 Làm chủ màu sắc với texture xong rồi, tụi mình sang nhóm hiệu ứng động với bài [Thời gian và chuyển động](/docs/hlsl/thoi-gian-va-chuyen-dong) nhé!

@@ -26,6 +26,10 @@ half pulse = sin(_Time.y * 8.0) * 0.5 + 0.5;
 
 Một chi tiết nhỏ hay làm anh em mới tưởng shader bị hỏng: ở Edit Mode, Scene View chỉ render lại khi camera di chuyển hoặc có dữ liệu đổi, nên mấy hiệu ứng dùng `_Time` nhìn cứ đứng im. Bật **Always Refresh** trong menu biểu tượng toggle effects trên thanh công cụ Scene View (hoặc nhấn Play) là thấy nó chạy mượt ngay.
 
+Anh em kéo thử thanh `_Speed` trên bản render GLSL chạy trực tiếp bên dưới để xem nhịp sáng `sin(_Time.y * _Speed) * 0.5 + 0.5` hoạt động ngay trên trình duyệt:
+
+<div class="glsl-embed" data-demo="hlsl-12-time-motion" data-step="0"></div>
+
 ## Pattern 1: Hit Flash tách rõ trách nhiệm C# và Shader
 
 Kinh nghiệm làm game là đừng cố nhét timer hay logic gameplay vào shader. Cách chia việc chuẩn gọn trên production: **C# quản lý thời điểm trúng đòn** rồi đẩy một biến cường độ `_Hit` (0 hoặc 1) xuống material; **shader chỉ lo nhịp chớp** theo `_Time.y`.
@@ -169,6 +173,10 @@ half4 frag(Varyings input) : SV_Target
 ```
 
 Anh em nhớ giữ biến `uvA`, `uvB` ở độ chính xác `float2` chứ đừng hạ xuống `half2` nhé. Khi game mở lâu vài tiếng, `_Time.y` tăng cao sẽ khiến `half` hụt độ chính xác thập phân, làm mặt nước giật cục theo từng nấc. Và nhớ chỉnh **Wrap Mode** của texture gợn sóng sang `Repeat` như đã nói ở bài [Texture và UV](/docs/hlsl/texture-va-uv).
+
+Tương tự nguyên lý dùng `_Time.y` để dịch chuyển pha sóng, anh em thử kéo `_Speed` trên bản GLSL bên dưới để xem các vòng sóng đồng tâm lan tỏa liên tục từ tâm ra ngoài:
+
+<div class="glsl-embed" data-demo="hlsl-12-time-motion" data-step="1"></div>
 
 ## Xem áp dụng trong production
 

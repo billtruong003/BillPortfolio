@@ -111,6 +111,10 @@ Có ba điều kiện anh em cần giữ chuẩn để shader Lit chạy êm tro
 
 Lưu ý nhỏ là bản gọn này chưa nhận bóng đổ (Shadow Map) và chưa duyệt đèn phụ (Point/Spot Light), mấy phần đó sẽ cần bổ sung `#pragma multi_compile` cho shadow cascade và vòng lặp `GetAdditionalLight`.
 
+Anh em kéo chuột xoay thử quả cầu 3D chạy GLSL ngay bên dưới (logic `dot(N, L)` y hệt `SimpleLambert` ở trên) để quan sát dải ánh sáng khuếch tán chuyển mượt từ vùng sáng sang tối:
+
+<div class="glsl-embed" data-demo="hlsl-13-lambert-toon" data-step="1"></div>
+
 ## Chuyển sang Toon / Cel-Shading
 
 Thay vì để `ndotl` chuyển mượt từ `0` đến `1`, cel-shading cắt dải sáng thành hai bậc rõ rệt. Dùng `step` sẽ cho đường cắt sắc tuyệt đối nhưng dễ lộ răng cưa ở góc nghiêng; đổi qua `smoothstep` với một khoảng chuyển rất hẹp (`_Smoothness` tầm `0.01` đến `0.03`) sẽ giữ được chất anime mà mép bóng vẫn mịn mắt:
@@ -142,6 +146,10 @@ half4 frag(Varyings input) : SV_Target
 ```
 
 Nhân vùng tối với một `_ShadowColor` hơi ngả tím hoặc xanh lạnh thay vì chỉ nhân hệ số xám giúp bề mặt toon giữ được độ trong trẻo giống tranh vẽ hơn nhiều.
+
+Kéo chuột xoay quả cầu 3D và thử chỉnh `_Threshold` cùng `_Smoothness` trên bản render GLSL bên dưới để cảm nhận ngay sự khác biệt khi cắt bậc cel-shading:
+
+<div class="glsl-embed" data-demo="hlsl-13-lambert-toon" data-step="2"></div>
 
 ## Xem bản Toon production đầy đủ
 

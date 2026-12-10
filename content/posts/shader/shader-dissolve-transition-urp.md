@@ -161,6 +161,10 @@ Noise được trừ 0.5 để dao động quanh 0: có chỗ mép lấn vào, c
 
 ![Cùng ba hình. Trái: không lật, level bị khoét thủng ở đúng chỗ ba hình. Phải: lật, level chỉ còn lại bên trong ba hình](/images/lab/dissolve/dissolve-p4-invert-compare.webp)
 
+Anh em kéo chuột xoay khối Torus 3D và chỉnh `_Transition` ngay trên bản GLSL chạy trực tiếp bên dưới để quan sát mặt nạ chuyển tiếp kết hợp noise quét ngang bề mặt:
+
+<div class="glsl-embed" data-demo="lab-dissolve-transition" data-step="0"></div>
+
 ## Bước 4: gắn vào shader dissolve
 
 Mình không viết shader mới. Mặt nạ global chỉ là hình dạng thứ tư của `Bill/Dissolve`:
@@ -235,6 +239,10 @@ Component tự đăng ký vào một danh sách tĩnh khi bật và tự rút ra
 ![Mặt nạ lúc đứng yên: sàn chỉ còn trong hình cầu và hình hộp, bức tường sau có viền xanh bao theo cạnh hộp](/images/lab/dissolve/dissolve-p4-shapes.webp)
 
 Ảnh động đầu bài dùng thêm `ShapePulse`: mỗi hình phình ra từ 0 tới cỡ tối đa rồi co lại, lệch pha nhau để mở ra lần lượt. Level dùng material bật `_SphereInvert` (giữ phần bên trong), nằm trên một nền tối dùng `Bill/Toon` thường. Transition vào màn chơi, hiện dần khu vực vừa mở khóa, hay một phép thuật biến đổi thế giới đều là cùng một thiết lập này, chỉ khác cách hình dạng chuyển động.
+
+Cùng một mặt nạ chuyển tiếp đó, thay vì gọi `clip` thì anh em có thể dùng `lerp` để biến đổi mượt giữa hai bề mặt vật liệu (như đá hóa vàng kèm dải sáng ranh giới). Kéo thử `_Transition` ở bản GLSL 3D bên dưới nhé:
+
+<div class="glsl-embed" data-demo="lab-dissolve-transition" data-step="1"></div>
 
 ## Bước 6: nhìn xuyên tường
 

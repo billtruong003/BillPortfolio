@@ -96,6 +96,10 @@ Chỉ đúng một dòng mà cả cảnh nhìn khác hẳn luôn đúng không a
 
 Kênh alpha của hai màu lúc này mình chưa đụng tới. Qua bước 4 sẽ dùng nó để chỉnh độ đục nha.
 
+Anh em kéo chuột xoay thử mặt nước GLSL 3D chạy trực tiếp ngay bên dưới (logic chuyển màu nông sang sâu tương đương đoạn HLSL trên):
+
+<div class="glsl-embed" data-demo="lab-stylized-water" data-step="1"></div>
+
 ## Bước 4: nhìn xuyên xuống đáy
 
 Ở chỗ nước nông thì người chơi phải nhìn thấy được đáy cát bên dưới. Cách nhanh nhất ai cũng nghĩ tới là bật alpha blending: shader trả về alpha thấp để GPU tự trộn với cảnh phía sau. Nhưng làm kiểu đó thì shader không bao giờ chạm tay được vào màu của đáy, thế là bước khúc xạ ngay sau đây coi như bó tay.
@@ -213,6 +217,10 @@ Noise cho bọt bờ mình chọn SuperPerlin_09, một tile khác hẳn với b
 
 ![Bước 8: dải bọt ôm lấy bờ đảo và chân từng tảng đá](/images/lab/water/water-08-intersectionfoam.webp)
 
+Xoay thử mặt nước 3D và kéo thanh `_FoamAmount` ngay trên bản GLSL bên dưới để xem lớp lưới caustics cuộn chéo hòa cùng bọt vùng nông và đỉnh sóng:
+
+<div class="glsl-embed" data-demo="lab-stylized-water" data-step="2"></div>
+
 ## Bước 9: specular
 
 Nước dưới nắng có những chấm lóe sáng. Mình dùng lại công thức Blinn-Phong như bài toon, nhưng lần này normal là normal gợn sóng, nên chấm sáng vỡ ra theo từng gợn:
@@ -281,6 +289,10 @@ half horizon = pow(1.0h - saturate(dot(input.normalWS, viewDirWS)), _HorizonPowe
 Cuối cùng là `MixFog` để nước chìm vào sương cùng với phần còn lại của cảnh. Bản đầy đủ nằm trong `BillWaterPass.hlsl` và `BillGerstner.hlsl` của gói tải về.
 
 ![Bước 10: bản hoàn chỉnh, sóng nhấp nhô, bọt, specular](/images/lab/water/water-10-waves.webp)
+
+Anh em có thể xoay và kéo thử `_WaveHeight` trên bản GLSL 3D tách riêng bước sóng vertex bên dưới (hoặc bấm sang Bước 3 ngay trên khung để xem đầy đủ sóng kết hợp độ sâu và bọt):
+
+<div class="glsl-embed" data-demo="lab-stylized-water" data-step="0"></div>
 
 ## Vài điều khi dùng trong game thật
 

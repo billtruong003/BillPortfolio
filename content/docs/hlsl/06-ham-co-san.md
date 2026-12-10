@@ -58,6 +58,10 @@ half  circle = 1.0 - smoothstep(0.45, 0.5, dist); // 1 bên trong, mờ dần t�
 
 > **Lỗi hay gặp:** đảo ngược thứ tự tham số của `step(edge, x)` thành `step(x, edge)`. Hồi mới viết mình cũng dính hoài, vì compiler không báo lỗi gì cả do cả hai đều là số thực, chỉ thấy vùng mask bị đảo trắng thành đen. Mẹo nhớ nhanh: **ngưỡng (`edge`) đứng trước, biến kiểm tra (`x`) đứng sau** (`x >= edge` thì trả `1`).
 
+Anh em kéo thử thanh trượt `_Edge` và chuyển qua tab `smoothstep` ngay trên khung GLSL chạy trực tiếp bên dưới để so độ sắc của hai hàm này:
+
+<div class="glsl-embed" data-demo="hlsl-06-builtins" data-step="0"></div>
+
 ## Lặp mẫu và dao động: `frac`, `abs`, `sin`
 
 - `frac` biến một giá trị tăng liên tục thành chuỗi lặp `0..1`, rất tiện để vẽ lưới, sọc cảnh báo hoặc tiling UV thủ công.
@@ -70,6 +74,10 @@ float edgeFactor = abs(input.uv.x - 0.5) * 2.0;           // 0 ở tâm, 1 ở h
 half  pulse      = sin(_Time.y * 6.0) * 0.5 + 0.5;        // nhịp sáng 0..1
 half3 col        = lerp(_BaseColor.rgb, half3(1, 1, 1), pulse * 0.3);
 ```
+
+Thử kéo thanh trượt `_Repeat` ở bản GLSL bên dưới (hàm `fract` trong GLSL tương đương `frac` trong HLSL) để xem chuỗi sọc lặp được tạo ra chỉ bằng một dòng toán:
+
+<div class="glsl-embed" data-demo="hlsl-06-builtins" data-step="2"></div>
 
 ## Làm việc với hướng: `dot`, `length`, `normalize`
 

@@ -138,6 +138,10 @@ Bài này chưa đẩy mesh nên chưa thấy khác biệt, nhưng tới phần 
 
 ![Bước 2: lỗ tròn tự nhiên, trải đều khắp người, không còn dải hay đường nối](/images/lab/dissolve/dissolve-02-triplanar.webp)
 
+Anh em kéo chuột xoay thử quả cầu 3D chạy GLSL ngay bên dưới để quan sát lớp bản đồ noise dùng làm ngưỡng cắt cho bề mặt:
+
+<div class="glsl-embed" data-demo="lab-dissolve-urp" data-step="0"></div>
+
 ## Bước 3: remap noise
 
 Kéo thanh trượt từ 0 lên 1, anh em sẽ thấy một chuyện hơi lú: từ 0 tới tầm 0.35 chẳng có gì xảy ra hết, xong từ 0.35 tới 0.65 nguyên con Burrow tan sạch bách, rồi phần còn lại tới 1 lại đứng im không làm gì.
@@ -207,6 +211,10 @@ half DissolveClip(float3 positionOS, half3 normalOS)
 Từ đây, mọi pass đều cắt thông qua `DissolveClip`, không pass nào tự viết lại phép so sánh.
 
 ![Bước 4: viền cam phát sáng quanh mọi lỗ thủng](/images/lab/dissolve/dissolve-04-edge.webp)
+
+Kéo thử hai thanh trượt `_Cutoff` và `_BurnWidth` trên bản render GLSL 3D chạy trực tiếp ngay bên dưới (logic cắt pixel và viền cháy y hệt đoạn HLSL trên):
+
+<div class="glsl-embed" data-demo="lab-dissolve-urp" data-step="1"></div>
 
 ## Bước 5: mặt trong của vỏ
 

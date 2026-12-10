@@ -43,6 +43,10 @@ float2 groundPos   = playerPosWS.xz;         // bỏ độ cao y
 float  distToOrigin = length(groundPos);
 ```
 
+Anh em bấm chuyển giữa `.rgb`, `.bgr` và `.xxx` ngay trên bản render GLSL bên dưới để thấy rõ sức mạnh đảo kênh của swizzle mà không tốn thêm phép tính nào:
+
+<div class="glsl-embed" data-demo="hlsl-05-swizzle" data-step="1"></div>
+
 ## Ghi đè cục bộ (Write Masking)
 
 Swizzle có thể đứng ở vế trái phép gán để sửa đúng những kênh cần thiết và giữ nguyên các kênh còn lại:

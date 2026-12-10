@@ -173,6 +173,10 @@ Anh em nhớ `normalize` lại `normalWS` trong fragment nhé, vì lúc nội su
 
 Ổn hơn rồi, đã thấy khối 3D! Nhưng nửa sau quả cầu đen kịt luôn vì đây là kiểu ánh sáng vật lý mềm. Còn toon thì ngược lại: phải tách mảng sáng tối rõ ràng, mà vùng tối nhìn vẫn phải có màu chứ không đen thui như vậy được.
 
+Anh em kéo chuột xoay thử bản render GLSL 3D chạy trực tiếp ngay bên dưới (logic toán Lambert y hệt đoạn HLSL trên):
+
+<div class="glsl-embed" data-demo="lab-toon-urp" data-step="0"></div>
+
 ## Bước 3: tách mảng hai tông
 
 Muốn ra mảng màu thì mình cắt giá trị ánh sáng theo ngưỡng thôi. Trước khi cắt, mình đổi sang **half-Lambert**: `nDotL * 0.5 + 0.5`. Mẹo này Valve dùng từ hồi Half-Life, kéo dải sáng trải đều từ 0 tới 1 trên cả quả cầu thay vì bị kẹp bẹt về 0 nguyên nửa sau, lát nữa chỉnh ngưỡng cắt dễ hơn nhiều.
@@ -219,6 +223,10 @@ Vì tắt mipmap rồi nên mình đọc bằng `SAMPLE_TEXTURE2D_LOD` mức 0 t
 ![Bước 4: vùng tối giờ là màu tím đỏ do ramp quyết định](/images/lab/toon/toon-04-ramp.webp)
 
 Nhìn xịn hẳn lên đúng không! Đổi tấm ramp là đổi cả phong cách game luôn: ramp ba bậc ra kiểu anime, ramp ấm ra ánh chiều. Mình để sẵn cả ba tấm trong gói ZIP cho anh em test thoải mái.
+
+Kéo chuột xoay quả cầu và thử chỉnh `_Threshold` cùng `_Smoothness` trên bản GLSL bên dưới để thấy vùng bóng ngả sắc tím lạnh tách bậc rõ rệt như thế nào:
+
+<div class="glsl-embed" data-demo="lab-toon-urp" data-step="1"></div>
 
 ## Bước 5: thêm bóng đổ (Shadow)
 
@@ -326,6 +334,10 @@ Nếu để mỗi `rimDot` thì viền sáng chạy kín vòng tròn luôn, nhì
 
 ![Bước 8: viền sáng mảnh ở rìa trái, phía có đèn](/images/lab/toon/toon-08-rim.webp)
 
+Anh em xoay thử quả cầu 3D và kéo `_RimPower` ngay trên bản render GLSL bên dưới để quan sát đốm specular sắc nét cùng viền rim bám phía đón đèn:
+
+<div class="glsl-embed" data-demo="lab-toon-urp" data-step="2"></div>
+
 ## Bước 9: vẽ viền đen bằng Inverted Hull
 
 Làm viền toon thường có hai cách: hậu kỳ (quét depth + normal toàn màn hình) hoặc **inverted hull** (vẽ thêm một lớp vỏ phình to hơn vật, lật mặt rồi tô màu tối). Mình chọn inverted hull vì chỉnh được riêng cho từng vật: nhân vật viền đen, boss viền đỏ, còn sàn nhà tắt viền đi cho đỡ rối mắt, rất tiện.
@@ -430,6 +442,10 @@ float3 normalOS = dot(input.smoothNormalOS, input.smoothNormalOS) > 0.01 ? input
 Nhắc nhẹ anh em một cú lừa mình dính hồi làm bài này: mấy cục Sphere hay Cube có sẵn của Unity **không có UV3**, nên shader đọc ra có thể bị rác chứ không chắc là 0 đâu. Hôm đó mình ngồi nhìn quả cầu bị đứt viền từng khúc hơi bị lú, tới lúc chạy `SmoothNormalBaker.Bake` cho nó luôn mới hết. Nên mấy mesh primitive hay mesh tạo bằng code cũng nhớ bake nha.
 
 ![Bước 9: quả cầu và khối lập phương cùng có viền liền](/images/lab/toon/toon-09b-outlinesmoothnormals.webp)
+
+Bản render GLSL 3D hoàn chỉnh có đủ pass Inverted Hull Outline chạy ngay bên dưới, anh em kéo chuột xoay và chỉnh độ dày `_OutlineWidth` thử xem nhé:
+
+<div class="glsl-embed" data-demo="lab-toon-urp" data-step="3"></div>
 
 ## Hai pass hay bị quên: DepthOnly và DepthNormals
 

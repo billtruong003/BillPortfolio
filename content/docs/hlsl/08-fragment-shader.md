@@ -41,6 +41,10 @@ Varyings vert(Attributes input)
 
 Khi đã gọi `TransformObjectToWorld`, nối tiếp bằng `TransformWorldToHClip` sẽ tái sử dụng ngay kết quả `positionWS` thay vì nhân lại từ Object Space như `TransformObjectToHClip`.
 
+Để hình dung trực quan dữ liệu nội suy từng pixel khi đi vào fragment shader, anh em xem thử bản GLSL chạy trực tiếp bên dưới xuất thẳng tọa độ UV ra màu:
+
+<div class="glsl-embed" data-demo="hlsl-08-fragment-uv" data-step="0"></div>
+
 ## Ví dụ thực tế: sàn dung nham và sọc cảnh báo theo World Space
 
 Shader dưới đây phối hai lớp hiệu ứng hoàn toàn procedural trên tọa độ thế giới:
@@ -127,6 +131,10 @@ Gán Material này cho một Plane đặt ở `y = 0` cùng vài khối Cube cao
 | **World Space (`positionWS`)** | Họa tiết cố định theo bản đồ; vật thể đi xuyên qua vùng hiệu ứng | Mực nước, sương mù theo độ cao, vòng cảnh báo AoE, triplanar địa hình |
 | **Object Space (`positionOS`)** | Họa tiết dính chặt vào mesh, xoay/dời theo Transform | Gradient dọc thân nhân vật, cắt mặt cắt cục bộ không phụ thuộc UV |
 | **UV Space (`uv`)** | Bám theo bản trải 2D của artist | Texture map, decal, thanh UI, chi tiết bám đúng bề mặt phức tạp |
+
+Với UV Space, anh em cũng có thể vẽ hình hoàn toàn bằng toán như khoảng cách từ tâm `length(uv - 0.5)` kết hợp `smoothstep` để cắt hình tròn mượt không răng cưa. Kéo thử `_Radius` ở bản GLSL bên dưới nhé:
+
+<div class="glsl-embed" data-demo="hlsl-08-fragment-uv" data-step="2"></div>
 
 ## Lưu ý về hiệu năng và răng cưa trong Fragment Shader
 

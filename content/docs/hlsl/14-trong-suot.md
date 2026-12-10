@@ -101,6 +101,10 @@ Shader "Docs/EnergyShield"
 
 > **Lỗi hay gặp:** hai mesh trong suốt lồng vào nhau hoặc đứng sát nhau bị đảo thứ tự hiển thị lúc xoay camera (cái ở xa đè lên cái ở gần). Vì `ZWrite Off`, GPU không dùng Depth Buffer để phân xử từng pixel nữa; URP chỉ sắp xếp các object trong suốt theo khoảng cách từ tâm bounds/pivot đến camera. Đây là giới hạn cố hữu của rasterizer khi vẽ Alpha Blend. Cách xử lý thực chiến anh em hay dùng: tránh lồng hai mesh transparent lớn vào nhau, tách riêng Render Queue (ví dụ `"Queue"="Transparent+1"` cho lớp luôn nằm ngoài), hoặc chuyển sang Alpha Clip nếu không thực sự cần độ mờ trung gian.
 
+Anh em kéo thử thanh `_Alpha` trên bản GLSL chạy trực tiếp bên dưới để xem cơ chế Alpha Blend pha mượt màu foreground lên nền caro phía sau:
+
+<div class="glsl-embed" data-demo="hlsl-14-transparency" data-step="0"></div>
+
 ## Alpha Clip bằng `clip()` và hiệu ứng Dissolve
 
 Với lá cây, lưới sắt hay hiệu ứng tan biến (dissolve), mỗi pixel chỉ cần chọn một trong hai: giữ lại hoặc biến mất hẳn. Gọi `clip(x)` trong `frag` sẽ hủy ngay pixel hiện tại nếu `x < 0`:
@@ -130,6 +134,10 @@ return half4(col.rgb, 1);
 ```
 
 Khi `_Dissolve` tăng từ `0` lên `1`, các vùng noise tối bị cắt bỏ dần. Ở mức `1.0`, anh em có thể cộng thêm một biên nhỏ (`noise - _Dissolve * 1.01`) để chắc chắn những pixel trắng tuyệt đối (`noise = 1.0`) cũng sạch bong không sót đốm nào.
+
+Thử kéo `_Cutoff` ngay trên khung GLSL bên dưới (tương đương lệnh `clip(mask - _Cutoff)` trong HLSL) để so trực tiếp ranh giới cắt dứt khoát của Alpha Clip với Alpha Blend ở trên:
+
+<div class="glsl-embed" data-demo="hlsl-14-transparency" data-step="1"></div>
 
 ## Xem triển khai Dissolve hoàn chỉnh
 

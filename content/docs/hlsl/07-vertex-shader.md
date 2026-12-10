@@ -109,6 +109,10 @@ Shader "Docs/WavingFlag"
 
 Tạo Material dùng `Docs/WavingFlag`, gắn lên Plane rồi xoay `Rotation X = 90` để dựng lá cờ đứng dậy. Trong Scene View, nhớ bật **Always Refresh** (biểu tượng toggle hiệu ứng trên thanh công cụ Scene) nếu anh em muốn nhìn sóng chạy ngay cả khi chưa bấm Play.
 
+Anh em kéo chuột xoay thử mặt lưới 3D và chỉnh `_Amplitude` ngay trên bản render GLSL bên dưới (logic đẩy đỉnh theo `sin` tương đương đoạn HLSL trên):
+
+<div class="glsl-embed" data-demo="hlsl-07-vertex-wave" data-step="1"></div>
+
 ### Giải thích vài điểm kỹ thuật chính
 
 - **Mask cố định gốc (`pinned`)**: chuẩn hóa `pos.x` từ `[-5, 5]` về `[0, 1]`. Mọi hiệu ứng đẩy đỉnh có điểm neo (cờ, cỏ, tóc, áo choàng) đều cần một trọng số dạng này, thường lưu sẵn trong UV hoặc kênh Red của Vertex Color.

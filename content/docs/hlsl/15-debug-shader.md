@@ -28,6 +28,10 @@ return half4(frac(input.positionWS), 1);
 
 Màn hình SDR chỉ hiển thị giá trị màu trong khoảng `[0, 1]`: mọi số âm đều kẹp thành đen, mọi số trên `1` đều cháy trắng. Vì vậy các vector có miền `[-1, 1]` (như normal hoặc hướng đèn) bắt buộc phải remap bằng `* 0.5 + 0.5` trước khi xuất ra màu.
 
+Anh em kéo chuột xoay thử khối Torus 3D và chuyển qua lại giữa chế độ Debug UV với Debug Normal WS ngay trên bản GLSL bên dưới:
+
+<div class="glsl-embed" data-demo="hlsl-15-debug-views" data-step="0"></div>
+
 ### Tô màu cảnh báo giá trị vượt miền và săn lỗi NaN
 
 Khi nghi ngờ một biến bị âm hoặc tràn vượt `1.0`, dùng hai lệnh `step` để gắn màu báo động riêng:
@@ -49,6 +53,10 @@ Nếu trên bề mặt xuất hiện đốm đen kịt, nhấp nháy ngẫu nhi�
 Anh em có thể bắt trực tiếp bằng `isnan(value)` / `isinf(value)` trong HLSL rồi tô đỏ chói những pixel dính lỗi để truy ngược đúng dòng toán học gây ra nó.
 
 Với mấy shader có toán học không gian phức tạp hơn (như trường khoảng cách SDF), tự tạo thêm một chế độ debug vẽ ranh giới âm/dương theo vạch màu giúp kiểm chứng phần toán rất nhanh trước khi ghép màu và VFX. Anh em có thể xem ví dụ thực tế về mẹo debug SDF này trong bài [Shader Dissolve Transition trong URP](/lab/shader-dissolve-transition-urp).
+
+Xoay thử bản GLSL 3D bên dưới ở chế độ bắt giá trị âm (mọi vùng `dot(N, L) < 0` lập tức bị tô đỏ tím nổi bật) để thấy cách khoanh vùng lỗi quên `saturate` nhanh tới mức nào:
+
+<div class="glsl-embed" data-demo="hlsl-15-debug-views" data-step="2"></div>
 
 ## 2. Đọc lỗi compile và trạng thái SRP Batcher
 
@@ -107,4 +115,4 @@ Cách đọc kết quả để khoanh vùng:
 
 </details>
 
-Vậy là tụi mình đã đi trọn 15 bài nhập môn HLSL trong Unity 6 URP rồi. Từ bộ khung này, anh em hoàn toàn đủ nền để tự viết hiệu ứng riêng cho game của mình và đọc sâu hơn các bài phân tích thực chiến trong mục Lab. Hẹn gặp lại anh em ở mấy bài shader nâng cao hơn nhé!
+Vậy là tụi mình đã đi trọn 15 bài nhập môn HLSL trong Unity 6 URP rồi. Từ bộ khung này, anh em đã nắm đủ nền tảng để bước sang phần ánh sáng và kỹ thuật shader nâng cao hơn. Hẹn gặp lại anh em ngay ở chương kế tiếp về [Fresnel và Rim Light](/docs/hlsl/fresnel-va-rim-light) nhé!

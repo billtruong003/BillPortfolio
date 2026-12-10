@@ -70,6 +70,10 @@ Shader "Docs/SolidColor"
 
 Chuỗi `"Docs/SolidColor"` ở dòng đầu quyết định vị trí shader hiện trong dropdown của Material (dấu `/` sẽ tự tạo nhóm con `Docs`). Khối `CBUFFER_START(UnityPerMaterial)` bọc `_BaseColor` để URP giữ shader tương thích với **SRP Batcher**. Chưa cần nhớ hết từng dòng vội, sang bài [Cấu trúc một shader](/docs/hlsl/cau-truc-shader) tụi mình sẽ mổ xẻ kỹ từng khối một.
 
+Anh em thử bấm chuyển từng bước từ Bước 1 tới Bước 3 trên bản render GLSL chạy trực tiếp ngay bên dưới (logic màu y hệt đoạn HLSL trên) để xem shader tô màu đặc, đổi màu qua uniform và pha theo trục UV trông như thế nào:
+
+<div class="glsl-embed" data-demo="hlsl-02-first-shader" data-step="0"></div>
+
 ## Gắn qua Material lên mesh
 
 Trong Unity, mesh không nhận trực tiếp file `.shader`, mà đi qua một **Material** để lưu bộ tham số riêng:

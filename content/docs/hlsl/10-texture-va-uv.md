@@ -62,6 +62,10 @@ CBUFFER_END
 output.uv = TRANSFORM_TEX(input.uv, _MainTex); // tương đương input.uv * _MainTex_ST.xy + _MainTex_ST.zw
 ```
 
+Anh em kéo thử thanh trượt `_Tiling` ở khung GLSL chạy trực tiếp bên dưới để thấy rõ cách nhân UV rồi lấy phần thập phân giúp lặp hoa văn đều tăm tắp:
+
+<div class="glsl-embed" data-demo="hlsl-10-uv-tiling" data-step="0"></div>
+
 ## Cuộn UV (UV Scrolling) trong thực tế
 
 Thay vì dịch chuyển Transform của mesh để làm phông nền chuyển động (mây trôi, nền vũ trụ, băng chuyền), anh em chỉ cần cộng thêm offset theo `_Time.y` vào UV trong vertex shader là mượt ngay:
@@ -132,6 +136,10 @@ Hai chi tiết nhỏ nhưng rất hay vướng lúc setup asset:
 
 - **Chiều cuộn bị ngược dấu:** cộng giá trị dương vào `uv.y` nghĩa là đẩy cửa sổ lấy mẫu lên trên, nên hình ảnh nhìn trên màn hình lại trôi **xuống dưới**.
 - **Wrap Mode phải là `Repeat`:** nếu để `Clamp`, ngay khi UV vượt khỏi `[0, 1]`, GPU sẽ kẹp vào hàng pixel ngoài cùng và kéo thành mấy vệt sọc dài rất xấu. Anh em mở Import Settings của texture, chuyển Wrap Mode sang `Repeat` rồi nhấn Apply là xong.
+
+Thử kéo `_ScrollSpeed` trên bản GLSL bên dưới để xem UV panning chạy liên tục theo thời gian (anh em cũng có thể bấm sang Bước 3 để ngó thêm kiểu xoay Polar UV):
+
+<div class="glsl-embed" data-demo="hlsl-10-uv-tiling" data-step="1"></div>
 
 ## Mở rộng: Parallax hai lớp trong một Pass
 

@@ -144,6 +144,10 @@ Cái hộp bên phải là một cái bẫy rất hay gặp khác: cục Cube m�
 
 ![Burrow tan từ chân lên, phần thân sát mép cháy loe ra ngoài](/images/lab/dissolve/dissolve-p3-burrow.webp)
 
+Anh em kéo chuột xoay thử quả cầu 3D và chỉnh thanh `_Displace` ngay trên bản render GLSL chạy trực tiếp bên dưới (logic đẩy đỉnh theo normal kèm viền cháy tương đương đoạn HLSL trên):
+
+<div class="glsl-embed" data-demo="lab-dissolve-vertex" data-step="0"></div>
+
 ## Bước 6: kéo về một điểm
 
 Kéo dùng lại gần như toàn bộ phần trên, chỉ khác hai chỗ. Thứ nhất, đường cong trở lại một chiều: phần đã tan phải bay hẳn về đích, không được quay về chỗ cũ. Thứ hai, thay vì cộng một khoảng theo normal, vertex được `lerp` về một điểm trong world:

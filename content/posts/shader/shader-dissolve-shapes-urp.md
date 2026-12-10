@@ -122,6 +122,10 @@ Dùng keyword thay vì `if` theo một số thực, vì mỗi material chỉ dù
 
 Một chỗ cực kỳ dễ quên nè anh em: phải khai báo dòng keyword này ở **mọi** pass, kể cả `ShadowCaster` và `DepthOnly` nha. Lỡ quên một pass nào đó là pass đó cứ hồn nhiên chạy nhánh noise mặc định, thế là thân nhân vật tan từ chân lên còn cái bóng trên sàn lại thủng lỗ chỗ lốm đốm nhìn hài lắm.
 
+Anh em kéo chuột xoay thử quả cầu 3D và gạt thanh `_Progress` trên bản GLSL bên dưới (logic quét Planar từ dưới lên kèm noise y hệt đoạn HLSL trên):
+
+<div class="glsl-embed" data-demo="lab-dissolve-shapes" data-step="0"></div>
+
 ## Bước 4: đừng gõ khoảng bằng tay
 
 `_DissolveRange` gồm hai con số `min` và `max`. Gõ tay vào material thì chạy được đó, nhưng chỉ đúng cho một vật duy nhất, đứng yên một chỗ duy nhất. Anh em thử đặt Burrow lên cái thùng cao 0.8 mét là thấy có vấn đề ngay:
@@ -226,6 +230,10 @@ Trong cảnh mẫu, `HitPoint` là một object con đặt trước ngực Burro
 
 ![Bước 5: một lỗ cháy mở ra từ giữa ngực, các chỗ khác còn nguyên](/images/lab/dissolve/dissolve-p2-04-sphere-out.webp)
 
+Thử xoay quả cầu 3D và kéo `_Progress` ngay trên bản GLSL bên dưới để xem mặt nạ hình cầu loang tan biến từ một điểm tâm năng lượng:
+
+<div class="glsl-embed" data-demo="lab-dissolve-shapes" data-step="1"></div>
+
 ## Bước 6: co dần từ ngoài vào
 
 Đảo ngược gradient thì thứ tự đảo theo: điểm xa tâm nhất đi trước, tâm đi sau cùng.
@@ -239,6 +247,10 @@ shape = _SphereInvert > 0.5h ? 1.0h - shape : shape;
 ![Bước 6: hai tay và rìa người tan trước, viền tím, phần thân giữa còn nguyên](/images/lab/dissolve/dissolve-p2-05-sphere-in.webp)
 
 Viền tím, viền xanh, viền cam ở trên thực ra chỉ là đổi `_EdgeColor` với `_InsideColor` trên ba material khác nhau thôi. Anh em sẽ thấy màu viền kể chuyện mạnh không kém gì hình dạng: xanh lạnh nhìn phát ra chất công nghệ, cam rực là lửa cháy, còn tím là phép thuật liền.
+
+Ngoài mặt phẳng và hình cầu, anh em có thể kéo thử thêm kiểu cắt theo hình hộp Box SDF ngay trên bản GLSL 3D bên dưới (nền tảng cho phần mặt nạ nhiều hình dạng ở bài chốt):
+
+<div class="glsl-embed" data-demo="lab-dissolve-shapes" data-step="2"></div>
 
 ## Tiếp theo
 
