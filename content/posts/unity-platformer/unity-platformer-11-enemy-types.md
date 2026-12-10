@@ -4,7 +4,7 @@ date: "2026-09-29"
 lang: vi
 series: "platformer"
 order: 11
-excerpt: "Charger lao tới rồi choáng khi đâm tường, khẩu pháo bắn đạn lấy từ object pool của series shmup, con bay bổ nhào xuống đầu. Ba hành vi khác hẳn nhau đọc số từ cùng một kiểu EnemyData, và sáu lỗi code vẫn chạy mà không làm gì."
+excerpt: "Charger lao tới rồi choáng khi đâm tường, khẩu pháo bắn đạn từ object pool của series shmup, Flyer bay bổ nhào. Ba hành vi đọc chung EnemyData ScriptableObject, và sáu lỗi code vẫn chạy im lặng mà không làm đúng việc."
 coverImage: "/images/posts/unity-platformer/11/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Platformer", "Enemy AI", "ScriptableObject", "Object Pool", "Tutorial"]
@@ -12,27 +12,23 @@ published: true
 featured: false
 ---
 
-Bài 10 có một kiểu địch: đi qua đi lại, giẫm lúc nào cũng chết. Cả màn chơi chỉ có kiểu đó thì người chơi học xong trong một phút. Bài này thêm ba kiểu khác hẳn:
+Bài này thêm ba kiểu địch mới đọc chung thông số từ một `ScriptableObject` (cùng cấu trúc với `PlayerData` ở bài 7):
 
-- **Charger**: đi tuần, thấy người chơi thì khựng lại, rồi lao tới rất nhanh. Đâm tường thì choáng, và chỉ lúc choáng mới giẫm được.
-- **Cannon**: đứng yên, bắn đạn khi người chơi ở phía trước.
-- **Flyer**: bay qua lại trên cao, bổ nhào xuống khi người chơi đi bên dưới.
+| Kiểu địch | Hành vi chính | Cách giết |
+|---|---|---|
+| `Charger` | Đi tuần, thấy nhân vật thì khựng 0.5s rồi lao nhanh; đâm tường thì choáng | Chỉ giẫm được khi đang `Stunned` |
+| `Cannon` | Đứng yên, bắn đạn từ object pool khi nhân vật vào tầm nhìn | Giẫm trực tiếp |
+| `Flyer` | Bay nhấp nhô trên cao, bổ nhào xuống khi nhân vật đi bên dưới | Giẫm trực tiếp |
 
-Ba hành vi này đọc thông số từ cùng một kiểu ScriptableObject, giống cách bài 7 tách `PlayerData` ra khỏi motor.
+## Đọc sprite ra máy trạng thái Charger
 
-## Đọc bộ sprite ra thiết kế
-
-Trước khi viết dòng code nào cho charger, mở thư mục `Enemies/Charger` của bộ art:
+Trước khi viết code, soi thư mục `Enemies/Charger` thấy họa sĩ đã vẽ sẵn 5 sheet gồm cả `Charge` và `Stun` (đứng lảo đảo, sao bay quanh đầu):
 
 ![Năm sheet của Charger: Idle 11 frame, Walk 12 frame, Charge 12 frame, Stun 8 frame với sao bay quanh đầu, Hit 5 frame](/images/posts/unity-platformer/11/charger-sheets.webp)
 
-Họa sĩ vẽ sẵn một sheet `Stun`: con địch đứng lảo đảo, sao bay quanh đầu. Có sheet đó nghĩa là con địch này được thiết kế để bị choáng, tức là có một khoảnh khắc nó yếu đi. Và phải có lý do nó choáng: `Charge` là động tác lao tới, nên lao vào tường thì choáng là cách giải thích tự nhiên nhất.
-
-Đọc asset trước khi thiết kế giúp đỡ phải vẽ thêm, và game ăn khớp với hình hơn. Từ năm sheet này ra được một vòng trạng thái:
+Đọc thẳng từ bộ sprite này ra máy trạng thái không cần vẽ thêm asset nào: `Telegraph` dùng `Idle` đứng khựng `0.5s` để người chơi kịp nhảy tránh cú lao `11` unit/giây; đâm tường chuyển sang `Stunned` `1.6s`, là cửa sổ duy nhất có thể giẫm.
 
 ![Sơ đồ trạng thái Charger: Walk dò mép, thấy người thì sang Telegraph đứng khựng, hết 0.5 giây sang Charge 11 unit/giây, đâm tường sang Stunned 1.6 giây, hết giờ về Walk. Chỉ ở Stunned mới giẫm được](/images/posts/unity-platformer/11/charger-states.webp)
-
-`Telegraph` dùng sheet `Idle`: con địch đứng khựng 0.5 giây trước khi lao. Nửa giây đó là để người chơi kịp thấy và nhảy lên chỗ cao. Lao ngay khi vừa thấy thì người chơi chết mà không hiểu vì sao.
 
 ## EnemyData
 
@@ -85,38 +81,30 @@ namespace Platformer.Enemies
 }
 ```
 
-Một kiểu dữ liệu cho cả ba loại: mỗi loại dùng phần của nó và bỏ trống phần còn lại. Charger không có `attack`, cannon không có `charge` hay `stun`. Chỗ đáng chú ý là collider nằm trong asset. Mỗi loại địch có hình khác nhau, nên kích thước collider thuộc về loại địch, không thuộc về từng con trong scene. Script đọc `colliderSize` và `colliderOffset` rồi gán cho Box Collider 2D trong `Awake`.
+Cả ba loại địch dùng chung một asset type, điền các trường mình cần và để trống phần còn lại. Kích thước và offset collider lưu ngay trong `EnemyData` rồi gán cho `BoxCollider2D` trong `Awake`, nên không phải chỉnh tay từng instance trong scene.
 
-Tạo thư mục `Assets/_Platformer/ScriptableObjects/Enemies`, chuột phải **Create > Platformer > Enemy Data** ba lần, đặt tên `Enemy_Charger`, `Enemy_Cannon`, `Enemy_Flyer`:
+Cắt toàn bộ sheet trong `Enemies/Charger`, `Enemies/Cannon` và `Enemies/Flyer` thành ô `48 × 48`. Charger và Cannon dùng pivot `Bottom Center` như Jumper; Flyer dùng pivot `Center` và collider offset `(0, 0.38)` vì thân đỏ nằm cao hơn tâm ô, còn hàng gai treo bên dưới không tính vào hitbox. Tạo ba asset trong `Assets/_Platformer/ScriptableObjects/Enemies`:
 
-| | Charger | Cannon | Flyer |
+| Trường | `Enemy_Charger` | `Enemy_Cannon` | `Enemy_Flyer` |
 |---|---|---|---|
-| Collider Size / Offset | 1.6 × 1.7 / (0, 0.85) | 1.6 × 1.7 / (0, 0.85) | 1.6 × 1.4 / (0, 0.38) |
-| Move Speed | 2.5 | 0 | 3.5 |
-| Charge Speed | 11 | | |
-| Sight Range / Height | 9 / 3.5 | 14 / 2.5 | |
-| Telegraph / Stun | 0.5 / 1.6 | | |
-| Attack Cooldown | | 1.8 | |
+| Collider Size / Offset | `1.6 × 1.7` / `(0, 0.85)` | `1.6 × 1.7` / `(0, 0.85)` | `1.6 × 1.4` / `(0, 0.38)` |
+| Move Speed | `2.5` | `0` | `3.5` |
+| Charge Speed | `11` | | |
+| Sight Range / Height | `9` / `3.5` | `14` / `2.5` | |
+| Telegraph / Stun | `0.5` / `1.6` | | |
+| Attack Cooldown | | `1.8` | |
 | Stompable Only When Vulnerable | **bật** | tắt | tắt |
 | Sprites | Idle 11, Walk 12, Charge 12, Stun 8, Hit 5 | Idle 11, Walk 12, Attack 7, Hit 5 | Idle 6, Walk 6, Attack 8, Hit 5 |
-
-Cắt mọi sheet trong `Enemies/Charger`, `Enemies/Cannon` và `Enemies/Flyer` thành ô `48 × 48`. Charger và Cannon pivot `Bottom Center` như Jumper ở bài 10. Flyer pivot `Center`: nó không đứng trên gì cả, và tâm là điểm dễ đặt nhất cho thứ bay lơ lửng. Vì vậy collider của Flyer có offset riêng (0, 0.38): phần thân đỏ nằm hơi cao hơn tâm ô, còn hàng gai treo bên dưới không tính vào collider.
 
 ![Inspector của Enemy_Charger: Display Name Charger, Collider Size 1.6 1.7, Offset 0 0.85, Move Speed 2.5, Charge Speed 11, Sight Range 9, Sight Height 3.5, Telegraph 0.5, Stun 1.6, Bounce Velocity 20, Stompable Only When Vulnerable bật, các mảng sprite](/images/posts/unity-platformer/11/enemydata-inspector.webp)
 
 ## Charger
 
-### Nhìn bằng một cái hộp, không bằng một tia
+### OverlapBox thay vì tia raycast ngang
 
-Charger cần biết người chơi có ở phía trước và "cùng tầng" với nó không. Cách nghĩ đầu tiên là bắn một raycast ngang ở tầm mắt, trúng người chơi thì là thấy. Bản đầu của mình làm vậy, rồi so thêm chênh lệch độ cao với `sightHeight` để chấp nhận người chơi đứng cao hơn một chút.
-
-Người chơi đứng trên bậc thang cao 2 ô thì tia ở tầm mắt con địch trượt qua bên dưới chân họ. Tia không trúng gì, nên đoạn so `sightHeight` phía sau không bao giờ được chạy tới. Tham số vẫn nằm trong Inspector, sửa bao nhiêu cũng không đổi gì.
-
-Cách đúng là dùng `Physics2D.OverlapBox`: một hộp rộng `sightRange`, cao `sightHeight × 2`, đặt ở phía trước con địch. Người chơi chạm vào hộp là thấy.
+Bản đầu mình bắn một raycast ngang ở tầm mắt charger rồi mới kiểm tra độ lệch Y với `sightHeight`. Khi nhân vật đứng trên bậc thang cao 2 ô, tia trượt dưới chân và trả về null, nên đoạn kiểm tra `sightHeight` phía sau không bao giờ chạy và tham số trong Inspector thành số chết. Đổi sang `Physics2D.OverlapBox` rộng `sightRange`, cao `sightHeight × 2` đặt phía trước con địch thì bắt đúng toàn bộ vùng nhìn.
 
 ![Scene view: hộp vàng rộng 9 cao 7 phía trước charger bao trọn người chơi đứng trên bậc, còn tia đỏ ở tầm mắt charger đi ngang qua bên dưới chân người chơi](/images/posts/unity-platformer/11/sight-box-vs-ray.webp)
-
-### Code
 
 Tạo `Assets/_Platformer/Scripts/Enemies/ChargerEnemy.cs`:
 
@@ -305,26 +293,13 @@ namespace Platformer.Enemies
 }
 ```
 
-`FixedUpdate` chỉ là một `switch` theo trạng thái hiện tại. Mỗi trạng thái có một việc: `Walk` đi tuần như bài 10 và nhìn phía trước, `Telegraph` chờ hết giờ, `Charge` lao đi và dò tường, `Stunned` chờ hết giờ. `Enter` là chỗ duy nhất đổi trạng thái, và nó đổi luôn dãy sprite cho khớp. Mọi con số đều đọc từ `data`.
+`Enter` là điểm duy nhất đổi trạng thái và đổi luôn dãy sprite. Trong `Touch`, khi `stompableOnlyWhenVulnerable` bật mà `Vulnerable` sai, giẫm từ trên xuống vẫn xử chết người chơi; boss ở bài 12 dùng lại đúng cờ này.
 
-`Vulnerable` chỉ đúng khi đang `Stunned`. `Touch` giống hệt bài 10, thêm đúng một điều kiện: nếu `stompableOnlyWhenVulnerable` bật mà con địch không yếu, giẫm trúng cũng tính là chạm, và người chơi chết. Một dòng bool, nhưng là cả một luật chơi. Jumper ở bài 10 để tắt nên giẫm lúc nào cũng được. Charger bật nên người chơi phải dụ nó đâm tường trước. Boss ở bài 12 dùng lại đúng cờ này.
-
-### Dựng charger
-
-1. Trong `Enemies`, tạo `Enemy_Charger` ở `(40, 2, 0)`, trên sàn giữa bậc thang và hai cột. Layer `Enemy`.
-2. **Sprite Renderer**: sprite `Idle_0` của Charger, Sorting Layer `Enemies`.
-3. **Sprite Sequence**: bỏ tick Play On Enable.
-4. **Rigidbody 2D**: `Kinematic`, tick Freeze Rotation Z.
-5. **Box Collider 2D**: để mặc định. `ChargerEnemy` ghi đè kích thước từ `EnemyData` lúc `Awake`, nên trong Edit mode khung collider còn to bằng cả ô 3 × 3. Muốn xem đúng khung, chọn con địch trong lúc Play.
-6. **Charger Enemy**: Data `Enemy_Charger`, Ground Mask `Ground`, Player Mask `Player`, Start Direction `-1`.
-
-Con địch đi tuần giữa mặt bậc thang (x = 34) và cột trái (x = 48).
+Dựng `Enemy_Charger` trong `Enemies` tại `(40, 2, 0)` (đi tuần giữa bậc thang `x = 34` và cột trái `x = 48`): layer `Enemy`, `Sprite Renderer` (`Idle_0`, Sorting `Enemies`), `Sprite Sequence` (bỏ tick Play On Enable), `Rigidbody 2D` Kinematic Freeze Rotation Z, `Box Collider 2D` (để mặc định, trong Edit mode khung sẽ to bằng ô `3 × 3` và chỉ co lại theo `EnemyData` lúc Play), và `Charger Enemy` gắn `Enemy_Charger`, Ground Mask `Ground`, Player Mask `Player`, Start Direction `-1`.
 
 ## Cannon và object pool
 
-Khẩu pháo bắn một viên đạn mỗi 1.8 giây khi thấy người chơi. Mỗi viên sống tối đa 4 giây. Tạo mới bằng `Instantiate` rồi `Destroy` khi hết hạn thì mỗi phát bắn sinh ra một object mới và rác cho bộ thu gom. Series shmup đã giải quyết đúng chuyện này ở [Shmup #4: Object Pool](/lab/unity-shmup-04-object-pool/): giữ sẵn vài viên đạn tắt, bắn thì bật một viên lên, hết hạn thì tắt đi và cất lại.
-
-Pool đó nằm trong `Assets/_Common/Scripts/Pooling/`, dùng chung cho mọi game trong project. Nếu bạn chưa theo series shmup, tạo hai file sau:
+Khẩu pháo bắn mỗi `1.8` giây, mỗi viên đạn sống tối đa `4` giây. Để không tạo rác GC từ `Instantiate`/`Destroy`, dùng lại thẳng `PrefabPool` và `PooledObject` trong `Assets/_Common/Scripts/Pooling/` từ [Shmup #4: Object Pool](/lab/unity-shmup-04-object-pool/):
 
 ```csharp
 using UnityEngine;
@@ -400,9 +375,9 @@ namespace BillLab.Common.Pooling
 }
 ```
 
-`PrefabPool` bọc `ObjectPool<T>` có sẵn của Unity, tạo trước `prewarm` bản sao lúc `Awake` để phát bắn đầu tiên không bị giật. `PooledObject` gắn trên mỗi bản sao, cho viên đạn tự trả mình về pool mà không cần biết pool nào.
+`PrefabPool` bọc `ObjectPool<T>` của Unity và tạo sẵn `prewarm` bản sao lúc `Awake` để phát bắn đầu tiên không bị giật; `PooledObject` cho phép viên đạn tự trả mình về pool mà không cần giữ tham chiếu tới pool.
 
-### Viên đạn
+### Viên đạn (`Cannonball`)
 
 Tạo `Assets/_Platformer/Scripts/Enemies/Cannonball.cs`:
 
@@ -457,11 +432,9 @@ namespace Platformer.Enemies
 }
 ```
 
-Một object lấy từ pool mang theo trạng thái của lần sống trước. Vì vậy mọi thứ phải đúng ở đầu một lần sống (hạn chết) được đặt lại trong `OnEnable` và `Fire`, không chỉ trong `Awake`. Chạm `Ground` thì viên đạn tự trả về pool. Chạm người chơi thì gọi `Kill` rồi cũng trả về.
+Object tái sử dụng từ pool giữ nguyên trạng thái lần sống trước, nên `despawnTime` phải đặt lại trong `OnEnable` và `Fire`. Tạo prefab `Assets/_Platformer/Prefabs/Cannonball.prefab`: layer `EnemyProjectile` (User Layer mới, nhớ tick `EnemyProjectile × Player` và `EnemyProjectile × Ground` trong Layer Collision Matrix), `Sprite Renderer` (`Cannonball1` 10 × 10 pivot `Center`, Sorting `Projectiles`), `Rigidbody 2D` Kinematic, `Circle Collider 2D` Radius `0.3` Trigger, `Pooled Object`, và `Cannonball` với Block Mask `Ground`.
 
-Tạo prefab `Assets/_Platformer/Prefabs/Cannonball.prefab`: layer `EnemyProjectile` (User Layer mới), **Sprite Renderer** với `Cannonball1` (10 × 10 pixel, pivot `Center`) trên sorting layer `Projectiles`, **Rigidbody 2D** Kinematic, **Circle Collider 2D** Radius `0.3` tick Is Trigger, **Pooled Object**, **Cannonball** với Block Mask `Ground`. Kiểm tra bảng va chạm: `EnemyProjectile × Player` và `EnemyProjectile × Ground` phải tick.
-
-### Khẩu pháo
+### Khẩu pháo (`CannonEnemy`)
 
 Tạo `Assets/_Platformer/Scripts/Enemies/CannonEnemy.cs`:
 
@@ -579,16 +552,7 @@ namespace Platformer.Enemies
 }
 ```
 
-Khẩu pháo không di chuyển nên không cần Rigidbody, chỉ cần collider để người chơi chạm và giẫm. Nhìn bằng hộp như charger. Mỗi phát bắn phát 7 frame `Attack`, khi xong thì `Completed` trả về dãy `Idle`, rồi lấy một viên đạn từ pool đặt ở `muzzle`.
-
-Dựng trong scene:
-
-1. Tạo GameObject rỗng `CannonballPool` ở gốc scene, thêm **Prefab Pool**: Prefab `Cannonball`, Prewarm `8`, Max Size `40`.
-2. Trong `Enemies`, tạo `Enemy_Cannon` ở `(55, 23, 0)`, trên đỉnh cột phải, quay mặt sang trái. Layer `Enemy`, Sprite Renderer với `Idle_0` của Cannon trên sorting layer `Enemies`, Sprite Sequence bỏ tick Play On Enable, Box Collider 2D.
-3. Tạo con `Muzzle` bên trong `Enemy_Cannon`, Position `(-1.0, 1.0, 0)`.
-4. **Cannon Enemy**: Data `Enemy_Cannon`, Player Mask `Player`, Ball Pool `CannonballPool`, Muzzle `Muzzle`.
-
-`Muzzle` là miệng nòng pháo. Mở sheet `Idle` của Cannon ra đếm pixel: miệng nòng ở cách tâm ô 16 pixel về bên trái và cao hơn đáy ô khoảng 16 pixel, tức (−1.0, 1.0) unit. Khẩu pháo đứng canh đường nhảy từ đỉnh cột trái sang đỉnh cột phải ở bài 9. Hộp nhìn của nó cao 2.5 unit mỗi phía quanh tâm, nên chỉ thấy người chơi khi họ đã lên tới độ cao đỉnh cột.
+Pháo đứng yên nên không cần `Rigidbody2D`. Trong scene, tạo `CannonballPool` ở gốc scene (`PrefabPool`: Prefab `Cannonball`, Prewarm `8`, Max Size `40`), tạo `Enemy_Cannon` tại `(55, 23, 0)` trên đỉnh cột phải (layer `Enemy`, Sorting `Enemies`, `Sprite Sequence` tắt Play On Enable, `BoxCollider2D`), tạo con `Muzzle` tại `(-1.0, 1.0, 0)` (đếm trên sheet `Idle`: miệng nòng cách tâm ô 16 px về trái và cao hơn đáy 16 px), rồi gắn `Enemy_Cannon`, Player Mask `Player`, `CannonballPool` và `Muzzle`. Hộp nhìn cao `2.5` unit mỗi phía nên pháo chỉ bắn khi nhân vật leo lên tới độ cao đỉnh cột.
 
 ## Flyer
 
@@ -740,58 +704,41 @@ namespace Platformer.Enemies
 }
 ```
 
-Flyer bỏ qua địa hình hoàn toàn: không dò mép, không dò tường, bay qua lại quanh điểm xuất phát trong khoảng `patrolHalfWidth` và nhấp nhô theo hàm sin. Nó nhìn thẳng xuống bằng một tia dài `diveRange`. Ở đây dùng tia là đủ, vì nó chỉ cần biết có người chơi ngay bên dưới hay không. Thấy thì tính độ cao dừng bổ nhào, lao xuống với 12 unit/giây, tới đó thì bay ngược về độ cao cũ với 5 unit/giây, rồi tuần tiếp.
-
-Dựng `Enemy_Flyer` ở `(12, 13, 0)`, phía trên bệ 1: layer `Enemy`, sprite `Idle_0` của Flyer trên `Enemies`, Sprite Sequence bỏ tick Play On Enable, Rigidbody 2D Kinematic Freeze Rotation Z, Box Collider 2D, **Flyer Enemy** với Data `Enemy_Flyer`, Player Mask `Player`, Patrol Half Width `4`.
+Flyer bỏ qua địa hình, bay nhấp nhô quanh `home` trong phạm vi `patrolHalfWidth`, dùng một raycast dài `diveRange` chiếu thẳng xuống để dò nhân vật; thấy thì lao xuống `12` unit/giây tới đúng đỉnh đầu rồi bay ngược về `home.y` với `5` unit/giây. Dựng `Enemy_Flyer` tại `(12, 13, 0)` phía trên bệ 1: layer `Enemy`, `Idle_0` trên `Enemies`, `Sprite Sequence` tắt Play On Enable, `Rigidbody 2D` Kinematic Freeze Rotation Z, `Box Collider 2D`, `Flyer Enemy` gắn `Enemy_Flyer`, Player Mask `Player`, Patrol Half Width `4`.
 
 ![Hai khung: Flyer bay phía trên, người chơi đứng trên bệ 1 bên dưới; Flyer đã bổ nhào xuống, hàng gai chạm đầu người chơi](/images/posts/unity-platformer/11/flyer-dive.webp)
 
-## Những lỗi code vẫn chạy mà không làm gì
+## Sáu lỗi code chạy im lặng
 
-Bài này có sáu lỗi cùng một dạng: code biên dịch, chạy, không báo gì, nhưng không làm điều nó được viết ra để làm. Ba lỗi đầu mình gặp lúc dựng. Ba lỗi sau mình tìm ra khi dựng lại mọi thứ từng bước để chụp ảnh cho bài này, sau khi đã tin là game chạy đúng.
+Cả sáu lỗi dưới đây đều biên dịch sạch và không báo đỏ trong Console; ba lỗi đầu gặp lúc dựng, ba lỗi sau chỉ lộ ra khi đo lại hành vi thực tế với nhân vật:
 
-**1. Hai layer cùng tên `Player`.** Charger đi tuần bình thường nhưng không bao giờ lao. Project có hai layer tên `Player`: layer 6 có sẵn từ series shmup, và layer 12 mình tự thêm lúc làm bài 2 mà không để ý tên đã có. Object người chơi nằm ở layer 12, còn `LayerMask.NameToLayer("Player")` luôn trả về layer đầu tiên mang tên đó, tức 6. Mask trỏ vào layer 6, hộp nhìn không bao giờ thấy người chơi. Khi thêm layer, hãy đọc hết danh sách xem tên đã có chưa, kể cả các ô ở trên.
-
-**2. Tia ở tầm mắt làm `sightHeight` thành con số chết.** Đã kể ở mục "Nhìn bằng một cái hộp".
-
-**3. `enabled = false` không làm người chơi bất tử.** Lúc dựng, mình tắt component `PlayerLife` để quan sát địch mà không bị chết liên tục. Người chơi vẫn chết khi trúng đạn. Tắt component chỉ khiến Unity ngừng gọi `Update`, `FixedUpdate` và các callback của nó. Code khác vẫn gọi được hàm public của nó: `Cannonball` tìm `PlayerLife` bằng `GetComponentInParent`, hàm này vẫn trả về component đang tắt, và gọi `Kill`. Vì vậy `Kill` ở bài 8 kiểm tra cả `!enabled`, và có property `Invulnerable` riêng cho lúc cần bất tử thật.
-
-**4. Charger lao qua mép bệ và bay giữa không trung.** Bản đầu của `TickCharge` cố ý không dò mép, với ý định "lao hụt là rơi xuống vực, phần thưởng cho người chơi biết dụ". Mình chưa từng thử cho nó lao ra khỏi một bệ. Thử rồi mới thấy: đặt charger trên bệ 1, người chơi ở phía trước, nó lao qua mép bệ ở x = 17 và cứ thế bay ngang ở độ cao y = 7 tới tận x = 39. Charger là Kinematic, không có trọng lực, nên không có gì kéo nó xuống. Muốn nó rơi thật phải tự viết trọng lực và phát hiện tiếp đất cho nó. Mình chọn cách đơn giản hơn: tới mép thì cú lao kết thúc, con địch quay đầu đi tuần tiếp, và chỉ đâm tường mới bị choáng. Sau khi sửa, cú lao trên bệ 1 dừng ở x = 16.13.
-
-**5. Đạn pháo sinh ra bên trong cột.** `Muzzle` ban đầu đặt ở (−1.1, −0.1), đúng khi sprite còn pivot ở tâm ô. Sau khi đổi pivot về đáy ô trong một lần soát lại toàn bộ sprite, không ai sửa lại `Muzzle`, và nó rơi xuống ngang chân khẩu pháo. Đứng trên đỉnh cột trái 5 giây trước khẩu pháo: nó bắn 3 phát và người chơi không hề hấn gì, vì mỗi viên đạn sinh ra đã nằm trong cột phải, chạm `Ground` và tự trả về pool ngay bước vật lý đầu tiên. Đặt lại `Muzzle` theo pixel của miệng nòng là (−1.0, 1.0), đứng đúng chỗ đó thì chết sau 0.46 giây.
+| # | Triệu chứng | Nguyên nhân & cách sửa |
+|---|---|---|
+| 1 | Charger đi tuần bình thường nhưng không bao giờ lao | Project có hai layer cùng tên `Player`: layer 6 từ series shmup và layer 12 mới thêm. Nhân vật ở layer 12 nhưng `LayerMask.NameToLayer("Player")` luôn trả về layer đầu tiên (6). Luôn soát hết danh sách layer trước khi thêm tên mới. |
+| 2 | Sửa `sightHeight` trong Inspector không đổi gì | Raycast ngang tầm mắt trượt dưới chân nhân vật đứng trên bậc, làm đoạn so `sightHeight` không bao giờ chạy. Đổi sang `OverlapBox`. |
+| 3 | Tắt component `PlayerLife` vẫn chết khi trúng đạn | `enabled = false` chỉ ngừng `Update`/`FixedUpdate`, không chặn code ngoài gọi hàm public `Kill()` qua `GetComponentInParent`. Do đó `Kill()` bài 8 phải kiểm tra `!enabled` và tách property `Invulnerable`. |
+| 4 | Charger lao qua mép bệ 1 rồi bay ngang trên không tới `x = 39` | Kinematic không có trọng lực nên không thể tự rơi xuống vực. Thêm `!GroundAhead()` trong `TickCharge()` để ngắt cú lao tại mép (dừng gọn tại `x = 16.13`); chỉ đâm tường mới choáng. |
+| 5 | Pháo bắn 3 phát trong 5s mà không có viên đạn nào bay ra | `Muzzle` cũ đặt ở `(-1.1, -0.1)` bị tụt xuống ngang chân pháo sau khi đổi pivot về đáy ô, nên đạn sinh ngay trong cột `Ground` và tự trả về pool ở bước vật lý đầu tiên. Đặt lại `(-1.0, 1.0)` thì giết nhân vật đứng trên cột trái sau `0.46s`. |
+| 6 | Flyer bổ nhào 4 lần đều dừng lơ lửng cách đầu `0.37..0.46` unit | Quên trừ `box.offset.y` (`0.38`) khi tính `diveTargetY`, coi tâm collider trùng `transform.position`. Trừ thêm `box.offset.y` thì giết ngay lần bổ nhào đầu sau `0.34s`. |
 
 ![Bên trái: Muzzle cũ, không có viên đạn nào bay ra. Bên phải: Muzzle mới, viên đạn đang bay từ miệng nòng về phía người chơi](/images/posts/unity-platformer/11/cannon-muzzle.webp)
 
-**6. Flyer bổ nhào rồi dừng lơ lửng trên đầu.** Bản đầu tính độ cao dừng là `đỉnh đầu người chơi + nửa chiều cao collider`, tức là coi tâm collider trùng với `transform.position`. Collider của Flyer có offset 0.38, nên khi dừng, đáy collider còn cách đầu người chơi 0.38 unit. Đứng yên dưới nó 4 giây: nó bổ nhào 4 lần, lần nào cũng dừng cách đầu 0.37 tới 0.46 unit, và người chơi không chết lần nào. Trừ `box.offset.y` vào công thức thì đáy collider dừng đúng ở đỉnh đầu, và người chơi chết ở lần bổ nhào đầu tiên, sau 0.34 giây.
-
-Cả sáu lỗi đều không có dòng đỏ nào trong Console. Ba lỗi sau còn sống sót qua mọi lần mình kiểm tra trước đó, vì các lần đó chỉ kiểm tra từng con địch có "hoạt động" không, chứ chưa kiểm tra nó có làm được đúng việc của nó với người chơi hay không.
-
 ## Kiểm tra
 
-Mình cho người chơi đứng trên bậc cao ở x = 33 và ghi lại trạng thái charger:
+Đặt nhân vật trên bậc cao tại `x = 33` và ghi log trạng thái Charger:
 
 | Thời điểm | Trạng thái | Vị trí charger |
 |---|---|---|
-| 0.00 s | Telegraph (thấy người ngay lúc bắt đầu) | 40.00 |
-| 0.52 s | Charge | 39.95 |
-| 1.00 s | Stunned, đâm vào mặt bậc ở x = 34 | 34.89 |
+| `0.00 s` | `Telegraph` (thấy ngay lúc bắt đầu) | `40.00` |
+| `0.52 s` | `Charge` | `39.95` |
+| `1.00 s` | `Stunned`, đâm mặt bậc `x = 34` | `34.89` |
 
-Khựng 0.52 giây, khớp `Telegraph Seconds` 0.5 (lệch một bước vật lý). Charger dừng ở 34.89, kỳ vọng là mặt bậc cộng nửa collider 0.8, bề dày hộp dò 0.12 và khe 0.02, tức 34.94. Lao 11 unit/giây thì mỗi bước đi 0.22 unit, nên nó dừng ở bước đầu tiên hộp dò chạm bậc.
+Khựng `0.52s` khớp `0.5s` (lệch một bước vật lý); dừng tại `34.89` khớp kỳ vọng `34.94` (`34 + 0.8 + 0.12 + 0.02`, mỗi bước lao đi `0.22` unit).
 
 ![Bốn khung: charger thấy người trên bậc và đứng khựng, lao tới, đâm vào bậc và choáng với sao quanh đầu, người chơi nhảy lên giẫm](/images/posts/unity-platformer/11/charger-sequence.webp)
 
-- Nhảy lên giẫm lúc charger đang choáng: nó chết, người chơi nảy lên với vận tốc 20.
-- Thả người chơi xuống đầu charger lúc nó vừa thấy và đang khựng: người chơi chết sau 0.22 giây, dù chân đáp đúng trên đỉnh con địch.
-- Đứng bất tử trên đỉnh cột trái 31 giây trước khẩu pháo: 18 phát bắn, cách nhau đúng 1.80 giây. `CannonballPool` giữ đúng 8 object con suốt cả lúc đó: pool không tạo thêm viên nào sau 8 viên tạo sẵn.
-- Đứng trên bệ 1 dưới Flyer: nó bổ nhào và người chơi chết sau 0.34 giây.
+- Giẫm Charger lúc `Stunned`: chết và nhân vật nảy vận tốc `20`; thả xuống đầu lúc `Telegraph` hoặc `Walk`: nhân vật chết sau `0.22s`.
+- Đứng bất tử trên đỉnh cột trái 31s trước `Enemy_Cannon`: bắn 18 phát cách nhau đúng `1.80s`, `CannonballPool` giữ nguyên 8 object con suốt phiên chạy.
+- Đứng trên bệ 1 dưới `Enemy_Flyer`: bổ nhào giết nhân vật sau `0.34s`; chạy tiếp ngay lúc nó bắt đầu lao xuống sẽ né được.
 
-Tự thử bằng tay:
-
-- Đứng trên bậc cao, chờ charger lao vào bậc, nhảy xuống giẫm trong 1.6 giây nó choáng.
-- Giẫm charger lúc nó đang đi tuần: bạn chết.
-- Chọn `CannonballPool` trong Hierarchy lúc Play và bấm mũi tên: 8 viên đạn, một viên sáng lên mỗi lần pháo bắn rồi tắt lại. Số object con không bao giờ tăng.
-- Chạy trên bệ 1 bên dưới Flyer rồi dừng lại: nó bổ nhào xuống. Chạy tiếp ngay khi thấy nó lao thì tránh được.
-
-## Bài sau
-
-Nhân vật không có đòn đánh nào, vậy một trận đấu boss trông ra sao? Bài 12 làm con Brute: khựng lại, lao qua lại giữa hai vách, và chỉ giẫm được trong lúc nó thở dốc sau cú lao. Nó dùng lại gần như mọi thứ của bài này: `EnemyData`, cờ `stompableOnlyWhenVulnerable`, `Probe`, cộng thêm một lỗi các con địch trước chưa gặp: giẫm trúng rồi mà người chơi vẫn chết.
+Bài 12 ghép toàn bộ công cụ đã có (`EnemyData`, `stompableOnlyWhenVulnerable`, `Probe`) thành boss Brute, kèm lỗi nhân vật chết ngay sau cú giẫm trúng đầu tiên.

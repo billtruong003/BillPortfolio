@@ -4,7 +4,7 @@ date: "2026-09-29"
 lang: vi
 series: "platformer"
 order: 10
-excerpt: "Hai cảm biến nhìn về phía trước: một tia dò sàn và một hộp dò tường. Địch Kinematic đi bằng MovePosition, quay đầu đúng mép bệ với sai số 0.04 unit, chết khi bị giẫm bằng đúng luật StompCheck của bài 9, và giết người chơi khi chạm ngang."
+excerpt: "Hai cảm biến dò phía trước (tia dò sàn và hộp dò tường) cho địch Kinematic đi bằng MovePosition, quay đầu đúng mép bệ sai số 0.04 unit, chết khi bị giẫm bằng StompCheck và giết nhân vật khi chạm ngang."
 coverImage: "/images/posts/unity-platformer/10/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Platformer", "Enemy AI", "Physics 2D", "Tutorial"]
@@ -12,28 +12,26 @@ published: true
 featured: false
 ---
 
-Kéo một con địch vào scene, cho nó đi thẳng một hướng, bấm Play. Nó đi tới mép bệ và rơi xuống. Trong game thật, địch đi tuần phải biết quay đầu trước khi hụt chân, và quay đầu khi đụng tường.
+Bài này dựng con địch đi tuần đầu tiên: đi qua lại trên bệ mà không rơi khỏi mép, quay đầu khi đụng tường, chết khi bị giẫm từ trên và giết nhân vật nếu chạm từ bất kỳ hướng nào khác.
 
-Bài này làm con địch đầu tiên: đi qua đi lại trên một bệ, không bao giờ rơi, chết khi bị giẫm từ trên, và giết người chơi khi chạm từ bất kỳ hướng nào khác.
+## Dò phía trước thay vì dưới chân
 
-## Nhìn về phía trước, không nhìn dưới chân
+Nếu đợi dưới tâm chân hết sàn mới quay đầu, nửa thân con địch đã lơ lửng ngoài mép bệ (Kinematic không có trọng lực nên nhìn như đứng trên không khí). Giải pháp là đặt hai cảm biến ở ngay phía trước theo hướng di chuyển:
 
-Cách nghĩ đầu tiên thường là "khi dưới chân hết sàn thì quay đầu". Làm vậy thì lúc phát hiện ra, nửa người con địch đã lơ lửng ngoài mép. Kinematic không có trọng lực nên nó không rơi, nhưng nhìn như đang đứng trên không khí.
-
-Cách đúng là dò chỗ nó sắp bước tới. Con địch có hai cảm biến, cả hai đặt ở phía đang đi:
-
-- **Tia dò sàn**: một raycast bắn thẳng xuống, gốc ở cách mép trước của collider 0.2 unit, sâu 0.6 unit. Tia chạm sàn thì đi tiếp. Tia không chạm gì nghĩa là phía trước là vực, quay đầu.
-- **Hộp dò tường**: một hộp mỏng 0.12 unit nằm ngay sát mép trước. Hộp chạm địa hình thì phía trước là tường, quay đầu.
+| Cảm biến | Hình dạng | Vị trí & kích thước | Điều kiện quay đầu |
+|---|---|---|---|
+| Tia dò sàn (`GroundAhead`) | Raycast thẳng xuống | Cách mép trước collider `0.2`, sâu `0.6` | Không chạm `Ground` (phía trước là vực) |
+| Hộp dò tường (`WallAhead`) | OverlapBox mỏng | Dày `0.12`, sát mép trước (khe `0.02`) | Chạm `Ground` (phía trước là tường/thùng) |
 
 ![Bên trái: tia dò màu xanh cắm vào mặt cỏ, địch đi tiếp. Bên phải: địch tới gần mép bệ, tia dò nằm ngoài mép và không chạm gì, địch quay đầu. Hộp đỏ bên trái thân địch là hộp dò tường](/images/posts/unity-platformer/10/probes-mid-vs-edge.webp)
 
-Khung xanh lá là collider của địch, đường xanh dương là tia dò sàn, khung đỏ là hộp dò tường. Ảnh bên phải chụp đúng vị trí địch quay đầu khi đo: mép trước collider còn cách mép bệ 0.16 unit, nhưng tia dò đã ra ngoài và không còn gì bên dưới.
+Khung xanh lá là collider, đường xanh dương là tia dò sàn, khung đỏ là hộp dò tường. Ở ảnh phải, mép trước collider còn cách mép bệ 0.16 unit nhưng tia dò đã trượt ra ngoài nên địch quay đầu gọn trên mặt bệ.
 
 ## Hộp dò tường lấy chiều cao từ collider
 
-Hộp dò tường cần cao bao nhiêu? Nếu gõ tay một con số, ví dụ 1.2, rồi sau này đổi collider thấp hơn 1.2, hộp dò sẽ thò xuống dưới chân và chạm vào chính mặt sàn đang đứng. Con địch sẽ báo "có tường phía trước" mãi và đứng im tại chỗ. Mình đã gặp đúng chuyện này với con boss, lúc thu nhỏ collider của nó cho khớp hình (bài 12 sẽ kể).
+Nếu gõ cứng chiều cao hộp dò (ví dụ `1.2`) rồi sau này thu nhỏ collider, hộp dò sẽ thò xuống dưới chân và chạm chính mặt sàn đang đứng, khiến địch tưởng có tường trước mặt mãi và kẹt tại chỗ (mình từng dính đúng lỗi này với boss ở bài 12). Chiều cao hộp dò phải suy ra từ `body.bounds.size.y - margin * 2f` để luôn thụt vào trong thân.
 
-Nên chiều cao hộp dò không gõ tay, mà tính từ collider: bằng chiều cao collider trừ đi một khoảng đệm ở trên và dưới, để hộp không bao giờ chạm tới mặt sàn. Viết thành một hàm dùng chung cho mọi thứ biết đi. Tạo `Assets/_Platformer/Scripts/Common/Probe.cs`:
+Tạo lớp dùng chung `Assets/_Platformer/Scripts/Common/Probe.cs`:
 
 ```csharp
 using UnityEngine;
@@ -64,17 +62,11 @@ namespace Platformer.Common
 }
 ```
 
-`WallAhead` trả lời "phía trước có tường không". `WallProbeShape` tính đúng hình hộp đó để vẽ gizmo. Hai hàm dùng chung một công thức nên gizmo không bao giờ lệch với thứ đang thật sự được dò. Với collider cao 1.7 và `margin = 0.25`, hộp dò cao 1.2, tâm ngang tâm collider, cách mép collider 0.02.
+`WallAhead` và `WallProbeShape` dùng chung một công thức nên gizmo vẽ trong Scene view luôn trùng khớp với hộp dò thật. Với collider cao `1.7` và `margin = 0.25`, hộp dò cao `1.2`, tâm ngang tâm collider, cách mép collider `0.02`.
 
-## Con địch
+## PatrolEnemy
 
-### Kinematic, không phải Dynamic
-
-Bài 2 cho người chơi dùng Rigidbody2D **Dynamic** vì nó cần trọng lực và cần bị địa hình chặn lại. Con địch này thì khác. Nó không bao giờ rơi (tia dò không cho nó bước ra khỏi mép), nên không cần trọng lực. Và nếu là Dynamic, người chơi chạy vào nó sẽ đẩy được nó đi, có khi đẩy rơi khỏi bệ.
-
-**Kinematic** thì không chịu lực nào. Nó chỉ đi tới chỗ code bảo, bằng `Rigidbody2D.MovePosition`. Người chơi (Dynamic) chạm vào nó thì người chơi bị chặn, còn nó không nhúc nhích. Va chạm giữa một vật Kinematic và một vật Dynamic vẫn gọi `OnCollisionEnter2D` bình thường.
-
-### Code
+Khác với nhân vật dùng Dynamic để chịu trọng lực, địch đi tuần dùng Rigidbody2D **Kinematic** và di chuyển bằng `MovePosition`: không cần trọng lực, nhân vật chạy vào không đẩy lùi hay hất địch rơi khỏi bệ được, còn va chạm Dynamic-Kinematic vẫn gọi `OnCollisionEnter2D` bình thường.
 
 Tạo `Assets/_Platformer/Scripts/Enemies/PatrolEnemy.cs`:
 
@@ -214,108 +206,72 @@ namespace Platformer.Enemies
 }
 ```
 
-Đi từng phần:
+Điểm cần chú ý trong script:
 
-**`FixedUpdate`** hỏi hai cảm biến mỗi bước vật lý. Phía trước không có sàn hoặc có tường thì đổi hướng. Rồi dời con địch một đoạn `speed × fixedDeltaTime` (3 × 0.02 = 0.06 unit mỗi bước) bằng `MovePosition`. Sprite trong bộ art quay mặt sang trái, nên lật hình khi đi sang phải.
+- Mỗi bước vật lý địch đi `3 × 0.02 = 0.06` unit bằng `MovePosition`; sprite gốc hướng trái nên `sr.flipX = Direction > 0`.
+- `GroundAhead` đặt gốc tia cao hơn đáy collider `0.05` để không bắn từ bên trong mặt sàn; độ sâu `0.6` với tới `0.55` dưới chân, ngắn hơn 1 ô nên không nhận nhầm bậc thấp bên dưới là sàn.
+- `Touch` nối cả `OnCollisionEnter2D` lẫn `OnTriggerEnter2D` để đồng bộ với kiểu địch trigger sau này. Giẫm gọi đúng `StompCheck.IsStomp` và bật cố định `bounceVelocity = 20` (không phụ thuộc độ cao rơi để người chơi đoán được quỹ đạo nảy); chạm ngang gọi `PlayerLife.Kill(name)`.
+- `Die` tắt collider ngay để tránh va chạm xác, chạy 5 frame Hit (0.25s) rồi ẩn sau `0.35s`.
 
-**`GroundAhead`** đặt gốc tia ở mép trước collider cộng thêm `probeAhead`, cao hơn đáy collider 0.05 để gốc tia không nằm sẵn bên trong mặt sàn. Tia dài 0.6 nên chạm được tới 0.55 dưới chân. Đủ để thấy mặt sàn, nhưng ngắn hơn một ô, nên không nhầm bậc thấp hơn một ô bên dưới là sàn.
+## Dựng địch trong scene
 
-**`turnDelay`** chặn hai lần quay liên tiếp trong vòng 0.1 giây. Mục "Đặt địch đúng độ cao" bên dưới giải thích vì sao cần nó.
+Cắt `Run.png` (576 × 48 -> 12 frame) và `Hit.png` (240 × 48 -> 5 frame) của `Enemies/Jumper1` và `Enemies/Jumper2` thành ô `48 × 48`, pivot `Bottom Center`.
 
-**`Touch`** được gọi từ cả `OnCollisionEnter2D` lẫn `OnTriggerEnter2D`. Con địch này dùng collider đặc nên chỉ cái đầu chạy. Nhưng bài 11 có địch bay xuyên tường phải dùng trigger, và nối cả hai vào một hàm thì đổi kiểu collider không phải sửa gì.
+Thêm User Layer `Enemy` và Sorting Layer `Enemies` (kéo nằm giữa `Default` và `Player`). Trong Layer Collision Matrix: tick `Enemy × Player` và `Enemy × Ground`; bỏ tick `Enemy × Enemy`, `Enemy × Pickup` và `Enemy × Interactable` để địch không chặn nhau, không nhặt ngọc hay kéo cờ.
 
-**Giẫm** dùng đúng `StompCheck.IsStomp` của bài 9, một dòng. Luật đã phá thùng gỗ giờ giết địch, và bài 11, 12 dùng tiếp. Đây là chỗ việc tách nó ra thành static class ở bài 9 được đền đáp. `bounceVelocity = 20` bằng đúng thùng gỗ: nảy là một hằng số, không phụ thuộc rơi từ bao cao, để người chơi đoán được mình sẽ bật lên tới đâu.
+Tạo GameObject cha `Enemies`, bên trong tạo `Enemy_A` (layer `Enemy`):
 
-**Không phải giẫm** thì gọi `PlayerLife.Kill` của bài 8, truyền tên con địch làm lý do chết.
-
-**`Die`** tắt collider ngay để người chơi không va vào xác, phát 5 frame Hit (0.25 giây), rồi tắt object sau `deathLinger = 0.35` giây.
-
-## Dựng con địch trong scene
-
-### Art
-
-Bộ art có hai loại địch đi bộ, `Enemies/Jumper1` và `Enemies/Jumper2`. Cắt `Run.png` (576 × 48) thành ô `48 × 48` được 12 frame, `Hit.png` (240 × 48) được 5 frame. Pivot `Bottom Center`, như nhân vật ở bài 0: chân con địch chạm đáy ô ở những frame nó đặt chân xuống đất.
-
-### Layer
-
-Thêm User Layer `Enemy` và sorting layer `Enemies`. Trong danh sách Sorting Layers, kéo `Enemies` nằm giữa `Default` và `Player`: địch vẽ đè lên gạch, người chơi vẽ đè lên địch. Kiểm tra bảng va chạm như bài 9: `Enemy × Player` và `Enemy × Ground` phải tick. `Enemy × Enemy` nên bỏ tick để hai con địch đi ngang nhau không chặn nhau. `Enemy × Pickup` và `Enemy × Interactable` cũng bỏ tick: địch không nhặt ngọc, không kéo cờ.
-
-### Từng bước
-
-1. Tạo GameObject rỗng `Enemies` ở gốc scene để gom địch. Trong đó tạo `Enemy_A`.
-2. Layer `Enemy`.
-3. **Sprite Renderer**: sprite `Run_0` của Jumper1, Sorting Layer `Enemies`.
-4. **Sprite Sequence**: bỏ tick Play On Enable, để trống Frames. `PatrolEnemy` tự phát dãy đi bộ.
-5. **Rigidbody 2D**: Body Type `Kinematic`, tick Freeze Rotation Z.
-6. **Box Collider 2D**: Size `(1.6, 1.7)`, Offset `(0, 0.85)`. Is Trigger để trống.
-7. **Patrol Enemy**: Ground Mask chọn `Ground`, kéo 12 frame Run vào Walk Frames, 5 frame Hit vào Hit Frames. Các số khác giữ mặc định.
+| Component | Thiết lập chính |
+|---|---|
+| `Sprite Renderer` | `Run_0` (Jumper1), Sorting Layer `Enemies` |
+| `Sprite Sequence` | Bỏ tick `Play On Enable`, để trống `Frames` |
+| `Rigidbody 2D` | `Kinematic`, tick `Freeze Rotation Z` |
+| `Box Collider 2D` | Size `(1.6, 1.7)`, Offset `(0, 0.85)`, bỏ tick `Is Trigger` |
+| `Patrol Enemy` | Ground Mask `Ground`, 12 Walk Frames, 5 Hit Frames, các số còn lại giữ mặc định |
 
 ![Inspector của Enemy_A: layer Enemy, Rigidbody 2D Kinematic với Freeze Rotation Z, Box Collider 2D offset 0 0.85 size 1.6 1.7](/images/posts/unity-platformer/10/enemy-body-inspector.webp)
 
 ![Inspector của Patrol Enemy: Speed 3, Start Direction -1, Ground Mask Ground, Probe Ahead 0.2, Probe Depth 0.6, Wall Thickness 0.12, Wall Margin 0.25, Turn Delay 0.1, Bounce Velocity 20, Death Linger 0.35, 12 Walk Frames, 5 Hit Frames, Fps 20](/images/posts/unity-platformer/10/patrol-inspector.webp)
 
-Ground Mask chỉ có `Ground`, và thùng gỗ ở bài 9 cũng nằm trên `Ground`. Nên con địch đi trên sàn sẽ coi thùng là tường và quay đầu trước thùng.
+Vì thùng gỗ bài 9 cũng ở layer `Ground`, địch trên sàn tự coi thùng là tường và quay đầu trước thùng.
 
-### Đặt địch đúng độ cao
+### Đặt đúng cao độ và vai trò của turnDelay
 
-Pivot ở chân nên đặt địch rất đơn giản: `y` bằng đúng độ cao mặt sàn nó đứng.
+Pivot ở chân nên `y` bằng đúng mặt sàn đang đứng:
 
-| Mặt sàn | y của mặt | Đặt địch ở |
+| Mặt sàn | Cao độ `y` | Địch đặt tại |
 |---|---|---|
-| Sàn phòng | 2 | `y = 2` |
-| Bệ 1 | 7 | `y = 7` |
-| Bệ 3 | 17 | `y = 17` |
+| Sàn phòng | `2` | (thử nghiệm) |
+| Bệ 1 | `7` | `Enemy_A` tại `(14, 7, 0)`, `Start Direction = -1` |
+| Bệ 3 | `17` | `Enemy_B` tại `(40, 17, 0)`, đổi sprite sang `Jumper2` |
 
-Đặt `Enemy_A` ở `(14, 7, 0)` trên bệ 1, Start Direction `-1`. Nhân bản thành `Enemy_B` ở `(40, 17, 0)` trên bệ 3, đổi sprite và frame sang Jumper2 cho khác hình.
-
-Chỗ dễ sai là kéo con địch bằng chuột trong Scene view rồi thả hơi cao so với mặt sàn. Kinematic không có trọng lực, nên thả ở đâu nó đứng ở đó. Tia dò chỉ với tới 0.55 dưới chân, đặt cao hơn thế thì tia không chạm sàn ở cả hai phía:
+Kinematic không rơi theo trọng lực: kéo tay thả cao hơn mặt bệ quá `0.55` unit thì tia dò sàn trượt không khí ở cả hai phía.
 
 ![Bên trái: địch đặt đúng, chân chạm mặt bệ, tia dò cắm vào cỏ. Bên phải: địch đặt cao hơn mặt bệ 1.5 unit, tia dò lơ lửng giữa không trung](/images/posts/unity-platformer/10/placement-right-vs-high.webp)
 
-Mình đã thử đặt hai con địch cao hơn mặt bệ 1.5 unit:
-
-- Có `turnDelay = 0.1`: con địch đi được 0.36 unit, quay đầu, đi lại 0.36 unit, cứ thế mỗi 0.12 giây. Trông như nó đang lạch bạch tại chỗ, vẫn khó hiểu nhưng ít ra nhìn là biết có gì sai.
-- Không có `turnDelay` (đặt về 0): con địch đổi hướng 301 lần trong 6 giây, đúng 50 lần mỗi giây, tức mọi bước vật lý. Nó đứng im một chỗ, hình lật qua lật lại nhanh tới mức mắt không thấy. Nhìn vào chỉ thấy một con địch không chịu đi, và không có lỗi nào trong Console.
-
-`turnDelay` không sửa được lỗi đặt sai, nó chỉ biến một lỗi vô hình thành một lỗi nhìn thấy. Cách sửa thật là đặt đúng `y` theo bảng trên, và chọn con địch rồi nhìn gizmo: đầu dưới tia xanh phải cắm vào mặt sàn.
+Thử cố tình nâng địch cao hơn mặt bệ `1.5` unit: nếu `turnDelay = 0`, địch đổi hướng 301 lần trong 6 giây (mọi bước vật lý 50 Hz), trông như đứng im không báo lỗi. Với `turnDelay = 0.1`, nó lạch bạch qua lại 0.36 unit mỗi 0.12s nên nhìn phát biết ngay đặt sai `y`. Luôn chọn địch trong Scene view và kiểm tra đầu tia xanh dương cắm vào mặt sàn.
 
 ## Kiểm tra
 
-Mình ghi lại vị trí hai con địch mỗi bước vật lý trong 12 giây, không có người chơi nào quấy rầy:
+Ghi tọa độ hai địch mỗi bước vật lý trong 12 giây:
 
-| Địch | Bệ | Điểm quay đo được | Kỳ vọng |
+| Địch | Bệ | Điểm quay đo được | Kỳ vọng (mép ± 1.0) |
 |---|---|---|---|
-| Enemy_A | Bệ 1, x từ 8 tới 17 | 8.96 và 16.04 | 9.0 và 16.0 |
-| Enemy_B | Bệ 3, x từ 34 tới 43 | 34.96 và 42.04 | 35.0 và 42.0 |
+| `Enemy_A` | Bệ 1 (`x = 8..17`) | `8.96` và `16.04` | `9.0` và `16.0` |
+| `Enemy_B` | Bệ 3 (`x = 34..43`) | `34.96` và `42.04` | `35.0` và `42.0` |
 
-Kỳ vọng tính bằng mép bệ cộng trừ nửa bề rộng collider (0.8) cộng `probeAhead` (0.2), tức mép ± 1.0: khi tâm địch cách mép đúng 1.0 thì gốc tia dò nằm đúng trên mép. Số đo lệch 0.04, nhỏ hơn một bước đi 0.06: con địch quay ở bước đầu tiên tia dò rơi ra ngoài mép. Mỗi chiều đi mất 2.36 giây, đúng 7.08 unit chia 3 unit/giây.
+Kỳ vọng là `mép ± (nửa collider 0.8 + probeAhead 0.2) = mép ± 1.0`. Sai số `0.04` nhỏ hơn một bước đi `0.06`, tức địch quay ngay bước đầu tiên tia trượt khỏi mép; mỗi chiều đi `7.08 / 3 = 2.36` giây. Thử cảm biến tường bằng địch tạm giữa `Box_1` và `Box_2`: quay tại `21.60` và `26.40` (kỳ vọng `21.63` và `26.37`, bằng `mặt thùng ± (0.8 + 0.12 + 0.02)`).
 
-Cảm biến tường thử bằng một con địch tạm đặt trên sàn giữa `Box_1` và `Box_2` của bài 9. Nó quay đầu ở x = 21.60 và 26.40, kỳ vọng 21.63 và 26.37 (mặt thùng cộng nửa bề rộng collider 0.8, cộng bề dày hộp dò 0.12 và khe 0.02).
-
-Giẫm: thả người chơi từ y = 11 xuống `Enemy_A` đang đi trên bệ 1. Chạm sau 0.20 giây, chân người chơi cao hơn đỉnh collider địch 0.01, bật lên với vận tốc 20 và cao tới 2.73 unit trên đỉnh con địch. Số lần chết vẫn là 0.
+Thả nhân vật từ `y = 11` xuống `Enemy_A`: chạm sau 0.20s (chân trên đỉnh collider 0.01), nảy cao `2.73` unit, 0 lần chết.
 
 ![Ba khung: người chơi rơi xuống đầu địch, vừa giẫm xong người nảy lên, địch biến mất](/images/posts/unity-platformer/10/stomp-enemy.webp)
 
-Chạm ngang: cho người chơi chạy trên bệ 3 vào `Enemy_B` đang đi ngược chiều. Người chơi chết sau 0.20 giây ở x = 37.93, lý do ghi là "Enemy_B", hồi sinh ở Spawn. Con địch vẫn đi tiếp như không có gì.
+Chạy ngang vào `Enemy_B` trên bệ 3: chết sau 0.20s tại `x = 37.93` (lý do `Enemy_B`), địch không bị đẩy lùi và đi tiếp bình thường.
 
 ![Hai khung: người chơi chạy ngang vào địch, rồi biến mất trong vòng tròn hiệu ứng trong khi địch vẫn đi](/images/posts/unity-platformer/10/side-touch.webp)
 
-### Vòng lặp chết mà bài 8 đã nói
+### Kiểm chứng respawnGrace
 
-Bài 8 thêm 1.2 giây bất tử sau khi hồi sinh, để lá cờ nằm trên đường đi tuần của địch không biến thành vòng lặp. Giờ có địch thật để thử. Mình tạm đặt một con địch đi tuần trên sàn giữa hai thùng, đúng đoạn có `Checkpoint_2` ở x = 22, cho người chơi chạm cờ rồi đứng yên 8 giây:
+Đặt thử một địch đi tuần qua `Checkpoint_2` (`x = 22`), chạm cờ rồi đứng yên 8 giây: với `respawnGrace = 0`, chết 6 lần (hai lần chết sau khi hồi sinh đúng 0.02s, tức một bước vật lý); với `respawnGrace = 1.2`, chỉ chết 3 lần và sớm nhất là sau 2.18s. `respawnGrace` chặn vòng lặp chết ở mọi nơi, còn cách giải quyết triệt để vẫn là không đặt địch đi tuần ngang qua cờ (xoá con địch thử nghiệm sau khi đo).
 
-- `respawnGrace = 0`: chết 6 lần. Hai trong số đó xảy ra 0.02 giây sau lúc lấy lại điều khiển, tức là một bước vật lý: không ai kịp bấm gì.
-- `respawnGrace = 1.2`: chết 3 lần, và lần sớm nhất cũng 2.18 giây sau khi hồi sinh, đủ để một người chơi thật chạy khỏi chỗ đó.
-
-Bất tử chữa triệu chứng ở mọi nơi. Còn trong căn phòng này, cách chữa tận gốc là không đặt địch đi tuần ở đoạn sàn có cờ: `Enemy_A` và `Enemy_B` nằm trên bệ 1 và bệ 3, không con nào đi qua `Checkpoint_1`, `Checkpoint_2` hay Spawn. Con địch thử ở giữa hai thùng mình đã xoá.
-
-Tự thử bằng tay:
-
-- Chọn `Enemy_A` trong lúc Play: gizmo đổi phía theo hướng đi, và tia xanh rời mép bệ đúng lúc nó quay đầu.
-- Nhảy lên bệ 1 lúc con địch đang ở gần: rơi trúng đầu nó thì nó chết và bạn nảy lên, đáp xuống cạnh nó thì bạn chết.
-- Đứng trên bệ 1 chờ con địch đi tới: bạn chết, nó không bị đẩy lùi dù chỉ một chút.
-- Tạm kéo `Enemy_A` lên cao hơn mặt bệ một chút rồi Play: nó lạch bạch tại chỗ. Ctrl+Z để trả lại.
-
-## Bài sau
-
-Một con địch đi tuần là đủ để có thử thách, nhưng cả màn chơi toàn địch đi tuần thì chán. Bài 11 thêm ba kiểu địch nữa: một con lao tới khi thấy người chơi rồi choáng khi đâm tường, một khẩu pháo bắn đạn, một con bay rồi bổ nhào. Cả ba đọc thông số từ cùng một kiểu ScriptableObject, như PlayerData ở bài 7.
+Bài 11 thêm ba kiểu địch mới (Charger, Cannon dùng object pool, Flyer) đọc chung một `ScriptableObject`.

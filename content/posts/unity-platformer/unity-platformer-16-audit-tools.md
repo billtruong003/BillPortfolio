@@ -4,7 +4,7 @@ date: "2026-09-29"
 lang: vi
 series: "platformer"
 order: 16
-excerpt: "Một script soát cả 18 scene in ra CLEAN. Người đầu tiên mở game lên chơi không qua nổi màn 1. Bài cuối không phải danh sách lỗi đã sửa mà là cách soát: đọc alpha thật của sprite, hỏi thẳng bảng va chạm, và chơi bằng input thật thay vì gọi API. Và bảy lỗi nữa mình tìm ra khi viết lại cả series."
+excerpt: "Script soát 18 scene in ra CLEAN nhưng người đầu tiên mở game lên không qua nổi màn 1. Bài cuối xây dựng ba công cụ audit: đọc alpha pixel thật của sprite, hỏi thẳng Layer Collision Matrix, và chạy playtest bằng input thật, cùng bảng bảy lỗi chỉ lộ ra khi đo từng con số."
 coverImage: "/images/posts/unity-platformer/16/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Platformer", "Testing", "Debugging", "Tutorial"]
@@ -12,21 +12,19 @@ published: true
 featured: false
 ---
 
-Sau khi build xong ba màn, mình viết một script soát toàn bộ 18 scene của project: pivot có ở chân không, collider có đúng kích thước không, sorting layer có đúng không, object có nằm đúng cao độ mặt sàn không. Nó in ra một dòng:
+Sau khi build xong ba màn, script kiểm tra hình học (pivot, collider, sorting layer, cao độ sàn) chạy qua toàn bộ 18 scene và báo sạch:
 
 ```
 CLEAN across all 18 scenes
 ```
 
-Rồi có người mở game lên chơi và báo lại: thùng gỗ với lá cờ hỏng, nhặt ngọc thì được, nhưng không có cách nào qua màn.
+Ngay sau đó, người chơi thử đầu tiên báo thùng gỗ với lá cờ hỏng và không thể qua màn 1. Script chỉ kiểm tra hình học chứ không kiểm tra luật chơi, còn toàn bộ bài test trước đó đều gọi thẳng API như `room.Complete()` hay `gem.Take()` mà chưa từng cho nhân vật đi bộ từ spawn tới cửa thoát.
 
-Họ đúng. Script của mình soát hình học, và về hình học thì nó đúng. Nó không soát luật chơi. Và trong suốt mười mấy bước dựng, chưa một lần mình cho nhân vật đi bộ từ chỗ spawn tới cửa thoát. Mọi bài test trước đó đều gọi `room.Complete()` hay `gem.Take()` thẳng từ code. Game chỉ từng được chứng minh qua API của nó, chưa bao giờ qua con đường người chơi thật sự đi.
+Bài cuối tập trung vào ba công cụ audit đo đúng ba lớp lỗi mà Console không bao giờ báo.
 
-Bài cuối này không phải danh sách lỗi đã sửa: mỗi lỗi đã được sửa trong đúng bài sở hữu hành vi đó (bảng va chạm ở bài 9, collider boss ở bài 12, và vân vân). Bài này về cách soát. Một bài test chỉ chứng minh được đúng những gì nó đo, nên muốn bắt một loại lỗi thì phải có một công cụ đo đúng loại đó.
+## Công cụ 1: đọc pixel thật thay vì ô sprite (`ArtAudit`)
 
-## Công cụ 1: đọc hình vẽ thật, không tin ô sprite
-
-Ô sprite 32 × 32 không có nghĩa là nhân vật cao 32 pixel. Bộ art vẽ thùng gỗ 22 pixel nằm giữa ô 32 (bài 9), con boss 27 pixel nằm ở nửa phải ô 72 (bài 12). Một phép soát đo theo ô sẽ thấy cả hai đều ổn. Muốn biết hình vẽ nằm đâu, phải đọc alpha của từng pixel.
+Thùng gỗ chỉ rộng 22 px trong ô 32 (bài 9), boss Brute rộng 27 px lệch phải trong ô 72 (bài 12). Phép kiểm tra theo kích thước ô sẽ bỏ qua cả hai; muốn bắt lệch collider phải đọc alpha thật của từng pixel.
 
 Tạo `Assets/_Platformer/Scripts/Debug/ArtAudit.cs`:
 
@@ -97,11 +95,9 @@ namespace Platformer.Debugging
 #endif
 ```
 
-Với mỗi object có cả sprite lẫn collider, công cụ đọc thẳng file PNG (không cần bật Read/Write cho texture), tìm hộp bao các pixel có màu bên trong ô của sprite, đổi ra toạ độ thế giới qua pivot và PPU, rồi so hai thứ với collider: đáy hình vẽ so với đáy collider (`dy`), tâm ngang của hình so với tâm collider (`dx`). Lệch quá 0.1 unit (1.6 pixel) thì đánh dấu.
+`ArtAudit` đọc trực tiếp file PNG từ đĩa (không cần bật `Read/Write` cho texture), tìm bounding box của các pixel đục (`a > 0.01f`), đổi sang toạ độ thế giới rồi đối chiếu đáy (`dy`) và tâm ngang (`dx`) với `col.bounds`. Lệch vượt ngưỡng `0.1` unit (`1.6` pixel ở 16 PPU) sẽ bị gắn cờ. Bắt buộc gọi `ArtAudit.Run()` trong **Play mode** (từ menu Editor nhỏ hoặc gọi tạm trong `Start` rồi in Console) vì Charger, Cannon, Flyer và Boss chỉ áp kích thước collider từ `EnemyData` trong `Awake`.
 
-Phải chạy trong **Play mode**. Charger, cannon, flyer và boss chỉ nhận kích thước collider từ `EnemyData` trong `Awake` (bài 11). Trong Edit mode, collider của chúng vẫn là cái hộp mặc định, và số đo ra vô nghĩa. Công cụ là một hàm static, bạn có thể gọi nó từ một nút trong một Editor script nhỏ, hoặc tạm từ `Start` của một component nào đó rồi in kết quả ra Console.
-
-Chạy trên màn 3 (đủ mọi loại object) lúc Play:
+Kết quả trên màn 3 lúc Play:
 
 ```
 object             artBottom colBottom      dy      dx
@@ -120,9 +116,7 @@ Boss_Brute             2.000     2.000   0.000   0.000
 9 mismatched (some can be on purpose)
 ```
 
-Không phải dòng nào bị đánh dấu cũng là lỗi. Ngọc có vùng nhặt rộng hơn hình (bài 9), trigger của lá cờ cố ý thụt lên khỏi chân cột, hàng gai treo dưới Flyer không tính là thân (bài 11), và nòng pháo làm hình lệch sang trái 2 pixel. Công cụ không quyết định thay bạn. Nó đưa ra một danh sách ngắn để bạn nhìn từng dòng và trả lời "cái này cố ý hay không".
-
-Để thấy nó bắt được gì, mình tạm dựng lại hai lỗi cũ trong lúc Play: thùng gỗ để pivot giữa ô với collider cả ô (bài 9), và boss với collider theo ô 72 pixel (bài 12):
+Các cảnh báo trên đều có chủ đích (ngọc mở rộng vùng nhặt, cờ thụt lên khỏi chân cột, Flyer bỏ qua hàng gai treo dưới, nòng pháo lệch trái 2 px). Khi tái hiện hai lỗi cũ ở bài 9 và bài 12 (thùng pivot giữa ô, boss collider 72 px), công cụ bắt trúng ngay độ lệch 5 px (`-0.313`) và `0.780` unit:
 
 ```
 object             artBottom colBottom      dy      dx
@@ -130,15 +124,13 @@ Box_1                  2.313     2.000  -0.313   0.000  collider-below-art
 Boss_Brute             2.000     2.200   0.200  -0.780  collider-above-art off-centre
 ```
 
-Thùng lơ lửng 0.313 unit, đúng 5 pixel. Collider boss lệch trái 0.78 unit. Cả hai đều đã được người chơi nhìn thấy trước mọi công cụ. Và cả hai chỉ lộ ra khi đọc hình vẽ thật: đo theo ô, chúng hoàn toàn khớp.
+## Công cụ 2: hỏi thẳng bảng va chạm (`ReachAudit`)
 
-## Công cụ 2: hỏi thẳng bảng va chạm
-
-Bài 9 kể lỗi đắt nhất series: ô `Player × Default` trong bảng va chạm bị tắt, trong khi thùng, cờ và cửa thoát đều nằm ở `Default`. Không lỗi, không log. Người chơi đi xuyên qua cả ba, và màn chơi không thể thắng.
+Ô `Player × Default` bị bỏ tick trong Layer Collision Matrix khiến thùng, cờ và cửa thoát tê liệt mà không có bất kỳ log nào (bài 9):
 
 ![Ô hàng Default cột Player trong Layer Collision Matrix bị bỏ trống](/images/posts/unity-platformer/09/collision-matrix.webp)
 
-Bảng va chạm là luật chơi, nhưng nó không nằm trong code, không nằm trong scene hay prefab, nên đọc lại code bao nhiêu lần cũng không thấy. Thứ gì là luật chơi thì đáng được test. Tạo `Assets/_Platformer/Scripts/Debug/ReachAudit.cs`:
+Tạo `Assets/_Platformer/Scripts/Debug/ReachAudit.cs` (chạy được cả trong Edit mode) để quét mọi gameplay object người chơi phải chạm được và hỏi thẳng `Physics2D.GetIgnoreLayerCollision`:
 
 ```csharp
 using System.Collections.Generic;
@@ -190,9 +182,7 @@ namespace Platformer.Debugging
 }
 ```
 
-Công cụ liệt kê mọi object mà người chơi phải chạm được (ngọc, cờ, cửa, thùng, bẫy, địch) và hỏi `Physics2D.GetIgnoreLayerCollision` cho từng cặp với layer của người chơi. Chạy được cả trong Edit mode.
-
-Trên màn 3 hiện tại:
+Trên màn 3 đã sửa:
 
 ```
 player layer = Player(6)
@@ -206,7 +196,7 @@ player layer = Player(6)
 OK - every interactive object is reachable by the player
 ```
 
-Tạm đưa thùng, cờ và cửa về `Default` như lúc lỗi xảy ra:
+Khi đưa thử thùng, cờ và cửa về `Default`:
 
 ```
   Checkpoint_2     layer=Default      UNREACHABLE
@@ -217,13 +207,9 @@ Tạm đưa thùng, cờ và cửa về `Default` như lúc lỗi xảy ra:
 BROKEN - player ignores: Checkpoint_2, LevelExit, Box_2, Checkpoint_1, Box_1
 ```
 
-Một dòng chữ in hoa đỏ thay cho một màn chơi không thắng nổi mà không ai biết vì sao.
+## Công cụ 3: chạy bằng input thật (`Playtest`)
 
-## Công cụ 3: chơi bằng input thật
-
-Hai công cụ trên soát từng thứ riêng lẻ. Công cụ thứ ba đi hết đường người chơi đi, và ghi lại mọi thứ căn phòng phát ra trên đường.
-
-Nó cần một cửa để đưa input vào motor mà không cần bàn phím. Thêm vào `PlayerMotor` ba field công khai:
+Để đẩy input kịch bản vào đúng pipeline của `PlayerMotor` (coyote time, jump buffer, jump cut, wall jump), thêm 3 field test vào `PlayerMotor`:
 
 ```csharp
 // ---- test hook (lab only) ----
@@ -233,13 +219,13 @@ public bool TestJumpHeld;
 private bool prevTestJumpHeld;
 ```
 
-Trong `Update`, ngay đầu hàm, bỏ qua việc đọc bàn phím khi đang test:
+Đầu `Update` bỏ qua bàn phím khi đang test:
 
 ```csharp
 if (UseTestInput) return;
 ```
 
-Và ở đầu `FixedUpdate`, đọc input test thay cho bàn phím, kể cả tự bật jump buffer ở cạnh nhấn:
+Đầu `FixedUpdate` bơm input test và tự kích hoạt jump buffer tại cạnh nhấn:
 
 ```csharp
 if (UseTestInput)
@@ -251,8 +237,6 @@ if (UseTestInput)
     UpdateFacing();   // Update returned early, so turn the character here
 }
 ```
-
-Input test đi vào đúng những biến mà bàn phím đi vào, nên mọi thứ phía sau (coyote, buffer, jump cut, wall jump) chạy y như khi người thật bấm.
 
 Tạo `Assets/_Platformer/Scripts/Debug/Playtest.cs`:
 
@@ -366,9 +350,9 @@ namespace Platformer.Debugging
 }
 ```
 
-Một kế hoạch là danh sách bước: đi hướng nào trong bao lâu, nhấn nhảy lúc nào, giữ bao lâu. `Playtest` chạy từng bước mỗi bước vật lý, và nghe mọi sự kiện các bài trước đã phát: ngọc, cờ, thùng vỡ, chết, cửa thoát. Kết quả là một nhật ký có thời gian và vị trí.
+`Playtest` khóa tạm `Time.maximumDeltaTime = Time.fixedDeltaTime` trong lúc chạy để một frame chậm của Editor không dồn nhiều bước vật lý liên tiếp làm lệch nhịp kịch bản input, rồi trả lại giá trị cũ ở `Finish()`.
 
-Đây là lần chạy đầu tiên của nó, trên màn 1 lúc lỗi bảng va chạm còn nguyên: đi thẳng từ chỗ spawn sang phải trong 2.9 giây.
+Lần chạy đầu trên màn 1 khi lỗi bảng va chạm còn nguyên (đi thẳng sang phải 2.9s qua `Checkpoint_1` x=12, `Box_1` x=20, `Checkpoint_2` x=22, `Box_2` x=28):
 
 ```
 [0.00s @(6.0,2.0)] begin at (6.00, 2.00)
@@ -377,13 +361,11 @@ Một kế hoạch là danh sách bước: đi hướng nào trong bao lâu, nh�
 [2.94s @(29.4,2.0)] end
 ```
 
-Trên đường từ x = 6 tới x = 29.4 có `Checkpoint_1` ở x = 12, `Box_1` ở x = 20, `Checkpoint_2` ở x = 22, `Box_2` ở x = 28. Không một dòng nào. Nhân vật đi xuyên qua cả bốn:
+Không có bất kỳ sự kiện nào: chỉ 6 giây chạy input thật đã phơi bày trọn ba lỗi (thùng không chặn, cờ không kéo, cửa không nhận) mà toàn bộ test gọi API trước đó bỏ sót suốt mười mấy bài.
 
 ![Nhân vật đứng ngay giữa thùng gỗ ở x = 20, như thể thùng không tồn tại](/images/posts/unity-platformer/16/walk-through-box.webp)
 
-Sáu giây chạy, ba lỗi lộ ra: thùng không chặn, cờ không kéo, và (đi tiếp tới cuối phòng) cửa không nhận. Thứ mà mọi bài test gọi API trước đó không thấy trong suốt mười mấy bước dựng.
-
-Sau khi sửa, cả màn 1 bằng input thật, chia thành năm đoạn đường (mỗi đoạn bắt đầu bằng `Begin` ở một vị trí):
+Sau khi sửa, chạy 5 chặng input thật qua toàn bộ màn 1 với 0 lần chết:
 
 ```
 [1.06s @(10.9,7.1)] gem 1/5                     nhảy từ sàn lên bệ 1
@@ -396,52 +378,29 @@ Sau khi sửa, cả màn 1 bằng input thật, chia thành năm đoạn đườ
 [1.00s @(57.7,5.2)] EXIT ENTERED
 ```
 
-Không lần chết nào, `LevelRunner` ghi màn 1 là đã qua. Đó là bằng chứng đầu tiên game thắng được qua đường người chơi đi, chứ không qua một dòng `room.Complete()`.
+Lưu ý khi viết kịch bản nhảy đôi: phải tách thành hai bước có khoảng nhả nút ở giữa, vì giữ `TestJumpHeld = true` liên tục sẽ không tạo cạnh nhấn mới cho cú nhảy thứ hai.
 
-Một điều khi viết kế hoạch: nhảy đôi cần hai lần nhấn, nên phải là hai bước, và bước đầu phải nhả nút trước khi bước sau nhấn. Hai bước liền nhau cùng "giữ nhảy" thì motor không thấy cạnh nhấn mới, và cú nhảy thứ hai không bao giờ xảy ra. Input là một trạng thái và một cạnh, không phải một chuỗi sự kiện rời rạc.
+## Hai họ lỗi lặp lại trong series
 
-## Hai họ lỗi
+1. **Giả định thứ tự khởi tạo** (4 lần ở bài 8, 13, 15): xử lý bằng cách đọc dữ liệu object khác trong `Start`, phát lại sự kiện khi tổng đổi, hoặc tự `GetComponent` lúc cần.
+2. **Đo tín hiệu tuần hoàn trong cửa sổ dài hơn chu kỳ** (3 lần): so ảnh nền lặp chu kỳ 4 unit đo nhầm parallax `0.25` thành `0.75`; đo drift trong 8s > chu kỳ `6.67s` ra `0.097` thay vì `0.6` (bài 14); đo hai lớp nền chồng nhau ra `0.48` không thuộc lớp nào. Luôn kiểm tra chu kỳ trước khi chọn cửa sổ đo.
 
-Nhìn lại cả series, phần lớn lỗi khó tìm thuộc về hai họ.
+## Bảy lỗi lộ ra khi dựng lại và đo từng số
 
-**Giả định thứ tự khởi tạo.** Bốn lần: `SpriteSequence` null khi địch bật lên (bài 8), cú rung boss đầu tiên bị nuốt (bài 13), đồng hồ ngọc đứng "0/0" và nhân vật đã chọn bị ghi đè (bài 15). Bài 15 đã gom chúng thành một bảng. Cách chữa: đọc dữ liệu của object khác trong `Start`, phát lại sự kiện khi dữ liệu đổi, lấy tham chiếu lúc cần.
+Khi dựng lại từng bài trong project sạch và buộc mọi khẳng định phải có số đo thực tế, lộ thêm 7 lỗi mà cả Console lẫn ba công cụ trên chưa từng chạm tới:
 
-**Đo một thứ tuần hoàn trong cửa sổ dài hơn chu kỳ của nó.** Ba lần:
-
-- Đo parallax bằng cách so ảnh chụp trước và sau khi camera đi: hoa văn nền lặp lại sau mỗi ô 4 unit, nền dịch gần một chu kỳ thì phép so khớp nhầm sang ô bên cạnh, và parallax 0.25 đo ra 0.75.
-- Đo tốc độ nền trôi trong 8 giây, dài hơn chu kỳ kéo về 6.67 giây: ra 0.097 thay vì 0.6 (bài 14).
-- Đo hai lớp nền chồng nhau cùng lúc: ra 0.48, một con số không thuộc lớp nào.
-
-Cả ba đều là số liệu trông hợp lý, sai hoàn toàn, và không có gì báo là sai. Cách phòng: trước khi đo, hỏi thứ mình đo có lặp lại không, và chu kỳ của nó là bao nhiêu.
-
-## Bảy lỗi nữa, tìm ra khi viết lại series
-
-Đoạn này mình viết sau khi đã tin là game đúng. Khi viết lại cả series để đăng, mình dựng lại từng bước trong một project tạm, chạy code của đúng bài đó, và đo mọi con số trước khi viết nó vào bài. Cách làm đó tìm ra thêm bảy chỗ code chạy mà không làm đúng việc của nó:
-
-| Bài | Chỗ sai | Vì sao các lần soát trước không thấy |
+| Bài | Lỗi phát hiện | Lý do các lần soát trước lọt |
 |---|---|---|
-| 11 | Charger lao qua mép bệ và bay ngang giữa không trung | Chưa từng thử cho nó lao ra khỏi một bệ |
-| 11 | Đạn pháo sinh ra trong cột, tự trả về pool ngay | Pool vẫn đếm đủ phát bắn, chỉ không viên nào bay ra |
-| 11 | Flyer bổ nhào dừng cách đầu người chơi 0.38 unit | Nó vẫn bổ nhào đúng nhịp, chỉ không chạm tới ai đứng yên |
-| 12 | Cờ `stompableOnlyWhenVulnerable` trong asset boss không ai đọc | Hành vi trùng với giá trị cờ đang đặt |
-| 13 | `SpriteFlash` tô trắng lên sprite vốn trắng, boss không hề chớp | Code chạy đúng, chỉ không đổi được gì trên màn hình |
-| 13 | 1.2 giây bất tử của bài 8 hoàn toàn vô hình | `GraceUntil` được ghi nhưng không ai đọc |
-| 14 | Nền đọc vị trí camera của frame trước | Lệch một nhịp, chỉ thấy khi camera tăng tốc |
+| 11 | Charger lao qua mép bệ rồi bay ngang giữa không trung | Chưa từng cho nó lao thử từ một bệ cao |
+| 11 | Đạn pháo sinh bên trong cột rồi trả về pool ngay lập tức | Pool vẫn đếm đủ phát bắn dù không viên nào bay ra |
+| 11 | Flyer bổ nhào dừng cách đầu nhân vật `0.38` unit | Vẫn bổ nhào đúng nhịp nhưng không chạm tới mục tiêu đứng yên |
+| 12 | Cờ `stompableOnlyWhenVulnerable` trên asset boss không ai đọc | Hành vi tình cờ trùng với giá trị cờ đang bật |
+| 13 | `SpriteFlash` tô trắng lên sprite vốn trắng, boss không chớp | Code chạy sạch nhưng không tạo thay đổi thị giác |
+| 13 | `1.2` giây bất tử của bài 8 hoàn toàn vô hình | `GraceUntil` được ghi nhưng không script nào đọc để nhấp nháy |
+| 14 | Nền đọc vị trí camera của frame trước | Lệch một nhịp, chỉ lộ khi camera tăng tốc |
 
-Không lỗi nào hiện trong Console. Không lỗi nào bị `ArtAudit`, `ReachAudit` hay `Playtest` bắt được, vì không công cụ nào đo đúng thứ đó. Chúng lộ ra vì mỗi câu trong bài phải có một con số đo được đứng sau: "charger lao hụt là rơi" không đo ra được thì câu đó không được viết, và khi thử đo thì hoá ra nó sai.
-
-Đó là bài học lớn nhất của cả series. Công cụ soát là thứ tốt nhất để không dính lại lỗi cũ. Còn để tìm lỗi mới, không có gì thay được việc hỏi "mình đã thật sự thấy nó xảy ra chưa" cho từng điều mình tin về game của mình.
-
-Và một chỗ mình chưa đo: mọi sửa trong đợt viết lại này đã kiểm trong Editor. Bản build web cần build lại và thử lại trên trình duyệt, vì như bài 15 đã thấy, Editor chạy đúng không chứng minh được gì cho WebGL.
+Công cụ audit chặn lỗi cũ quay lại; để bắt lỗi mới thì mọi giả định gameplay phải được kiểm chứng bằng số đo thực tế. Mọi bản vá đợt này đã kiểm trong Editor và cần build lại WebGL để xác nhận trực tiếp trên trình duyệt.
 
 ## Kết series
 
-Mười bảy bài, từ import một sheet pixel art tới một game ba màn chạy trên trình duyệt:
-
-- Một nhân vật với coyote time, jump buffer, nhảy đôi, bám và bật tường, ba bộ cảm giác khác nhau trong ba asset.
-- Một camera hai tầng có vùng chết, nhìn trước, kẹp trong phòng, và rung mà không bao giờ lộ ra ngoài.
-- Bốn kiểu địch và một boss, tất cả chết bằng cùng một luật giẫm tách ra từ bài 9.
-- Một lớp phản hồi gắn từ bên ngoài, không sửa dòng gameplay nào.
-- Hai thứ viết cho game khác và dùng lại nguyên vẹn: `PrefabPool` và `CameraShake` từ series shmup.
-
-Và ba công cụ để lần sau không phải chờ người chơi đầu tiên báo lỗi.
+Sau 17 bài, project đi trọn từ import sprite pixel art tới game 3 màn trên WebGL: nhân vật có coyote time, jump buffer, nhảy đôi, bám/bật tường và 3 profile `PlayerData`; camera hai tầng kẹp phòng và rung an toàn trong `shakeMargin`; bốn loại địch cùng boss dùng chung `StompCheck` và `Probe`; lớp `GameFeel` tách rời hoàn toàn khỏi gameplay; tái sử dụng nguyên vẹn `PrefabPool` và `CameraShake` từ series shmup; và ba công cụ audit (`ArtAudit`, `ReachAudit`, `Playtest`) thay cho việc đợi người chơi phát hiện lỗi.

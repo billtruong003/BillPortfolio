@@ -12,19 +12,15 @@ published: true
 featured: false
 ---
 
-Nhân vật đã chạy, nhảy, double jump và bám tường được, nhưng vẫn đứng một tư thế Idle suốt từ bài 0. Bài này cắt các sheet còn lại thành frame, tạo bảy animation, và cho chúng tự đổi theo trạng thái của nhân vật.
-
-Cách làm quen thuộc với Animator là mỗi state nối với các state khác bằng mũi tên, mỗi mũi tên có một điều kiện. Với bảy animation của nhân vật này, nối đủ các cặp cần thiết trông như thế này:
+Nhân vật đã chạy, nhảy, double jump và bám tường nhưng vẫn đứng cứng một frame `Idle` từ bài 0. Với 7 animation, nối Animator bằng mũi tên transition theo kiểu quen thuộc sẽ tạo ra mạng nhện 42 mũi tên khó lần lỗi và khó mở rộng mỗi khi thêm động tác mới:
 
 ![Animator với 7 state nối với nhau bằng 42 mũi tên transition](/images/posts/unity-platformer/06/animator-spiderweb.webp)
 
-Bốn mươi hai mũi tên. Mỗi mũi tên có điều kiện riêng, và khi nhân vật cư xử sai thì bạn phải lần từng mũi tên xem cái nào bắt nhầm. Thêm một động tác mới là thêm mười mấy mũi tên nữa.
-
-Bài này làm ngược lại. Animator chỉ có bảy state đứng rời nhau, không mũi tên nào. Một script đọc trạng thái vật lý của motor (đang đứng trên đất không, vận tốc dọc bao nhiêu, có đang bám tường không) và bảo Animator phát clip nào.
+Bài này bỏ sạch transition: Animator chỉ chứa 7 state đứng rời nhau, còn một script C# đọc trạng thái vật lý từ `PlayerMotor` rồi ra lệnh thẳng bằng `Animator.Play`.
 
 ## Cắt các sheet còn lại
 
-Bài 0 mới cắt `Idle.png`. Giờ cắt nốt bốn sheet nhiều frame của nhân vật, theo đúng cách đã làm:
+Cắt nốt 4 sheet nhiều frame của nhân vật theo đúng quy trình bài 0: Sprite Mode `Multiple`, Apply, mở Sprite Editor chọn Slice `Grid By Cell Size` `32 × 32` và Pivot `Bottom Center`:
 
 | Sheet | Số frame | Sprite Mode |
 |---|---|---|
@@ -34,38 +30,19 @@ Bài 0 mới cắt `Idle.png`. Giờ cắt nốt bốn sheet nhiều frame của
 | `Hit.png` | 7 | Multiple, cắt 32 × 32 |
 | `Jump.png`, `Fall.png` | 1 | Single, Pivot Bottom (đã đặt ở bài 0) |
 
-Với mỗi sheet: chọn file, đặt Sprite Mode `Multiple`, Apply, bấm **Open Sprite Editor**, rồi **Slice** với Type `Grid By Cell Size`, Pixel Size `32 × 32`, Pivot `Bottom Center`. Bấm Slice, rồi Apply.
-
 ![Sprite Editor của Run.png: 12 ô 32 x 32, ô Run_0 được chọn với Pivot Bottom Center](/images/posts/unity-platformer/06/sprite-editor-run.webp)
 
-Pivot phải giống nhau ở mọi sheet. Nếu Run đặt pivot ở đáy mà Hit để ở tâm, lúc đổi từ chạy sang bị đánh nhân vật sẽ giật lên nửa ô.
+Mọi sheet bắt buộc đồng nhất pivot ở đáy; chỉ cần một sheet (như `Hit`) bị lệch về tâm thì lúc chuyển trạng thái nhân vật sẽ giật lên nửa ô.
 
-## Tạo clip đầu tiên bằng cách kéo sprite
+## Tạo 7 clip và Controller `Player_Char1`
 
-Cách nhanh nhất để có clip đầu tiên kèm luôn Animator:
+Tạo thư mục `Assets/_Platformer/Animation/Player/Char1`. Chọn toàn bộ 12 sprite `Run_0` tới `Run_11` rồi kéo thả thẳng lên `Player` trong Hierarchy, lưu clip thành `Run.anim`. Unity tự tạo clip, gắn component **Animator** và sinh controller `Player.controller`; đổi tên controller thành `Player_Char1` vì bài 7 sẽ thêm `Char2` và `Char3`.
 
-1. Tạo thư mục `Assets/_Platformer/Animation/Player/Char1`.
-2. Trong Project window, mở mũi tên cạnh `Run.png`, bấm `Run_0`, giữ Shift rồi bấm `Run_11` để chọn cả 12 sprite.
-3. Kéo cả 12 sprite thả lên `Player` trong Hierarchy.
-4. Unity hỏi chỗ lưu clip. Chọn thư mục vừa tạo, đặt tên `Run.anim`.
-
-Unity làm ba việc cùng lúc: tạo clip `Run.anim` với 12 keyframe, thêm component **Animator** vào `Player`, và tạo một Animator Controller đặt tên theo GameObject là `Player.controller` trong cùng thư mục. Đổi tên controller đó thành `Player_Char1`. Bài 7 sẽ có thêm hai nhân vật, mỗi nhân vật một controller, nên đặt tên theo nhân vật ngay từ giờ.
-
-Clip Unity tạo ra chạy ở 12 khung/giây. Bộ art này vẽ để chạy ở 20 khung/giây, ở 12 thì bước chạy trông chậm và lê. Mở **Window > Animation > Animation**, chọn `Player` trong Hierarchy, dropdown clip ở góc trái phải đang là `Run`. Ô **Samples** mặc định bị ẩn trong Unity 6: bấm dấu ba chấm ở góc phải trên của cửa sổ Animation và chọn **Show Sample Rate**. Đổi Samples thành `20`.
+Clip Unity mới tạo chạy mặc định ở 12 fps, khá chậm so với bộ art vẽ cho 20 fps. Mở **Window > Animation > Animation** khi đang chọn `Player`. Trong Unity 6 ô Samples bị ẩn mặc định: bấm dấu ba chấm góc trên phải cửa sổ Animation, chọn **Show Sample Rate**, rồi đổi Samples thành `20` (12 frame ở 20 fps = `0.6 s` một vòng chạy):
 
 ![Cửa sổ Animation: clip Run, Samples 20, 12 keyframe Sprite trải từ 0:00 tới 0:11](/images/posts/unity-platformer/06/animation-window-run.webp)
 
-12 keyframe ở 20 khung/giây là 0.6 giây cho một vòng chạy.
-
-## Tạo sáu clip còn lại
-
-Vẫn trong cửa sổ Animation, với `Player` đang được chọn:
-
-1. Mở dropdown clip (đang ghi `Run`), chọn **Create New Clip...**, lưu thành `Idle.anim` trong cùng thư mục.
-2. Kéo `Idle_0` tới `Idle_10` từ Project window thả vào vùng timeline của cửa sổ Animation. Unity đặt mỗi sprite vào một keyframe liên tiếp.
-3. Đặt Samples là `20`.
-
-Lặp lại cho các clip còn lại:
+Dùng **Create New Clip...** trong dropdown của cửa sổ Animation để tạo nốt 6 clip còn lại trong cùng thư mục `Char1`. Với mỗi clip, kéo các sprite tương ứng vào vùng timeline (Unity tự xếp liên tiếp từng keyframe), đặt Samples `20`, rồi chọn file `.anim` trong Project window để bật hoặc tắt **Loop Time**. `Idle`, `Run` và `Wall_Jump` lặp liên tục; `Double_Jump` (một cú lộn vòng) và `Hit` (một lần trúng đòn) chỉ phát một lần. Mỗi clip mới tạo đều được Unity tự thêm thành một state trong `Player_Char1`:
 
 | Clip | Sprite | Samples | Loop Time |
 |---|---|---|---|
@@ -77,40 +54,28 @@ Lặp lại cho các clip còn lại:
 | `Wall_Jump` | `Wall_Jump_0` tới `_4` | 20 | bật |
 | `Hit` | `Hit_0` tới `_6` | 20 | tắt |
 
-**Loop Time** chỉnh bằng cách chọn file `.anim` trong Project window và tick ô đó trong Inspector. Idle, Run và Wall_Jump lặp liên tục. Double_Jump và Hit chỉ chạy một lần: một cú lộn vòng, một lần bị đánh.
+## Animator không transition
 
-Mỗi clip tạo bằng Create New Clip được Unity tự thêm thành một state trong `Player_Char1`.
-
-## Animator không có transition
-
-Mở **Window > Animation > Animator** với `Player` đang được chọn:
+Mở **Window > Animation > Animator** khi chọn `Player`:
 
 ![Animator: 7 state Idle, Run, Jump, Fall, Double_Jump, Wall_Jump, Hit xếp thành cột, chỉ có mũi tên mặc định từ Entry tới Idle](/images/posts/unity-platformer/06/animator-7-states.webp)
 
-Bảy state đứng rời nhau. Mũi tên duy nhất đi từ **Entry** tới **Idle**, nghĩa là Idle là state mặc định. Nếu state mặc định (màu cam) đang là Run vì Run được tạo trước, chuột phải vào `Idle` và chọn **Set as Layer Default State**. Nếu có transition nào Unity tự tạo, chọn nó và bấm Delete.
+Chuột phải vào `Idle` chọn **Set as Layer Default State** (vì `Run` được tạo trước nên thường đang là default), xoá mọi transition nếu có và để trống tab **Parameters**. Animator chỉ làm đúng nhiệm vụ phát clip, còn toàn bộ logic chọn clip nằm gọn trong C# để đặt breakpoint và xem diff.
 
-Tab **Parameters** để trống. Animator ở đây chỉ làm một việc: phát clip mà code yêu cầu. Toàn bộ logic chọn clip nằm trong C#, nơi bạn đặt breakpoint được, đọc diff được, và thấy được thứ tự ưu tiên trong một hàm.
-
-Chọn `Player` và kiểm component Animator trong Inspector:
+Kiểm tra component **Animator** trên `Player`: tắt **Apply Root Motion** (vị trí do motor quyết định), giữ **Update Mode** là `Normal`, đặt **Culling Mode** là `Always Animate` để nhân vật luôn cập nhật đúng tư thế kể cả khi vừa quay lại khung hình.
 
 ![Inspector: Animator với Controller Player_Char1, Apply Root Motion tắt, Update Mode Normal, Culling Mode Always Animate; Player Animator với Run Threshold 0.5 và Double Jump Clip Seconds 0.3](/images/posts/unity-platformer/06/animator-inspector.webp)
 
-- **Apply Root Motion** tắt. Clip của ta chỉ đổi sprite, vị trí do motor quyết định.
-- **Update Mode** `Normal`: animation chạy theo thời gian của game.
-- **Culling Mode** `Always Animate`. Mặc định Unity có thể ngừng cập nhật animation khi renderer ra khỏi màn hình. Với nhân vật chính thì không cần tiết kiệm chỗ đó, và để luôn chạy thì camera vừa quay lại là thấy đúng tư thế.
+## Thêm dấu thời gian nhảy vào `PlayerMotor`
 
-Component **Player Animator** ở cuối ảnh là script ta viết ngay dưới đây.
-
-## Một thay đổi nhỏ trong PlayerMotor
-
-Script animation cần biết một cú double jump vừa xảy ra lúc nào, để phát clip lộn vòng đúng một lần. Bài 4 đã có `LastJump` cho biết kiểu nhảy gần nhất. Thêm thời điểm của nó vào `PlayerMotor.cs`, ngay dưới dòng `LastJump`:
+Khi double jump hai lần liên tiếp qua hai lần tiếp đất, `LastJump` vẫn giữ nguyên giá trị `Air` nên không nhận diện được cú mới. Thêm `LastJumpAt` ngay dưới `LastJump` trong `PlayerMotor.cs`:
 
 ```csharp
 public JumpKind LastJump { get; private set; }
 public float LastJumpAt { get; private set; } = -1f;
 ```
 
-Và trong `Consume`, ghi lại thời điểm:
+Và ghi lại thời điểm trong `Consume`:
 
 ```csharp
 private void Consume(JumpKind kind)
@@ -122,11 +87,9 @@ private void Consume(JumpKind kind)
 }
 ```
 
-`LastJump` một mình không đủ: double jump hai lần liên tiếp (qua hai lần chạm đất) thì `LastJump` vẫn là `Air` cả hai lần, không đổi giá trị. `LastJumpAt` đổi sau mỗi cú nhảy nên phát hiện được cú mới.
-
 ## PlayerAnimator
 
-Tạo `Assets/_Platformer/Scripts/Player/PlayerAnimator.cs`:
+Tạo `Assets/_Platformer/Scripts/Player/PlayerAnimator.cs` và gắn vào `Player` (không cần kéo thả, `Awake` tự lấy ba component bắt buộc trên cùng object):
 
 ```csharp
 using UnityEngine;
@@ -212,75 +175,44 @@ namespace Platformer.Player
 }
 ```
 
-Chọn `Player` và thêm component **Player Animator**. Không có ô nào cần kéo thả: `RequireComponent` đảm bảo Animator, SpriteRenderer và PlayerMotor đều nằm trên cùng object, và `Awake` tự lấy chúng.
-
-### Derive: thứ tự ưu tiên là toàn bộ logic
-
-`Derive` trả lời câu hỏi "lúc này nhân vật nên trông thế nào", chỉ dựa vào motor, không nhìn phím nào:
+### Thứ tự ưu tiên trong `Derive()`
 
 | Thứ tự | Điều kiện | Clip |
 |---|---|---|
-| 1 | vừa bị đánh, còn trong 0.35 giây | Hit |
-| 2 | đang trượt tường | Wall_Jump |
-| 3 | trên không, vừa double jump trong 0.3 giây | Double_Jump |
-| 4 | trên không, đang bay lên | Jump |
-| 5 | trên không, đang rơi | Fall |
-| 6 | trên đất, chạy nhanh hơn 0.5 unit/giây | Run |
-| 7 | còn lại | Idle |
+| 1 | `Time.time < hitUntil` (`0.35 s`) | `Hit` |
+| 2 | `motor.IsWallSliding` | `Wall_Jump` |
+| 3 | Trên không & `Time.time < doubleJumpUntil` (`0.3 s`) | `Double_Jump` |
+| 4 | Trên không & `Velocity.y > 0` | `Jump` |
+| 5 | Trên không & `Velocity.y <= 0` | `Fall` |
+| 6 | Trên đất & `|Velocity.x| > 0.5` | `Run` |
+| 7 | Còn lại | `Idle` |
 
-Thứ tự này là nội dung chứ không phải chi tiết. Hit đứng đầu vì bị đánh thì phải thấy ngay, dù đang làm gì. Trượt tường đứng trước Jump và Fall, vì lúc trượt nhân vật đang rơi (`vy = -4`) và nếu xét Fall trước thì sẽ không bao giờ thấy tư thế bám tường.
+Thứ tự này quyết định trực tiếp hành vi. `Hit` đứng đầu để phản hồi trúng đòn ngay lập tức. `WallSlide` bắt buộc đứng trên `Fall` vì khi trượt tường nhân vật đang rơi ở `vy = -4`. `Run` dựa trên vận tốc thực thay vì phím bấm để chân vẫn chạy nốt trong `0.08 s` trượt phanh, và đứng im thay vì chạy tại chỗ khi ép phím vào tường.
 
-Run dùng vận tốc thật chứ không dùng phím. Người chơi thả phím thì nhân vật còn trượt 0.08 giây (bài 2), và trong lúc đó chân vẫn nên chạy. Người chơi giữ phím sang phải mà đang áp sát tường thì vận tốc bằng 0, nhân vật đứng yên chứ không chạy tại chỗ vào tường.
+### `Animator.Play` và giới hạn thời gian `Double_Jump`
 
-### Animator.Play thay cho parameter
+`animator.Play(hash, 0, 0f)` chỉ gọi khi `next != Current` để không reset các clip đang lặp. Chuỗi truyền vào `StringToHash` phải khớp chính xác tên state trong Animator; gõ sai một ký tự sẽ không báo lỗi mà nhân vật cứ đứng nguyên tư thế cũ.
 
-`animator.Play(hash, 0, 0f)` phát ngay clip có tên đó trên layer 0, từ đầu clip. Script chỉ gọi khi state thực sự đổi, nên Idle đang lặp không bị khởi động lại mỗi frame.
+Clip `Double_Jump` dài 6 frame ở 20 fps (`0.3 s`) và không lặp. Biến `doubleJumpUntil` giữ clip này đúng `0.3 s`, hết hạn thì `Derive()` tự trả về `Jump` hoặc `Fall` theo vận tốc dọc thay vì bị đơ ở frame cuối suốt quãng rơi.
 
-Tên trong `StringToHash` là tên state trong Animator, trùng tên clip vì Unity đặt state theo tên clip. Gõ sai một chữ thì `Play` không báo lỗi gì, nhân vật cứ đứng nguyên tư thế cũ. Nếu một trạng thái không bao giờ hiện ra, kiểm tên state trước tiên.
-
-### Double jump có thời hạn
-
-Clip `Double_Jump` dài 6 frame ở 20 khung/giây, tức 0.3 giây, và không lặp. Nếu cứ trên không sau một cú double jump là phát clip đó, nó sẽ chạy xong trong 0.3 giây rồi đứng im ở frame cuối suốt phần rơi còn lại. `doubleJumpUntil` giới hạn clip trong đúng 0.3 giây, hết thời gian thì `Derive` rơi về luật Jump hoặc Fall theo vận tốc dọc.
-
-### Sheet Wall_Jump là tư thế bám tường
-
-Tên file là `Wall_Jump`, nhưng năm frame bên trong không phải động tác bật tường:
+### Sheet `Wall_Jump` thật ra là tư thế bám tường
 
 ![5 frame của Wall_Jump.png phóng to: nhân vật áp người vào mép phải, mặt nhìn sang trái](/images/posts/unity-platformer/06/walljump-sheet.webp)
 
-Nhân vật áp sát vào một mặt phẳng ở bên phải, mặt nhìn sang trái. Đó là tư thế bám tường. Nên trong code state tên là `WallSlide` cho khỏi hiểu nhầm, còn hash vẫn trỏ vào clip `Wall_Jump`. Cú bật ra khỏi tường dùng luôn clip Jump như cú nhảy thường.
+Dù file mang tên `Wall_Jump`, 5 frame bên trong là tư thế áp lưng vào vách bên phải, mặt nhìn sang trái. Vì vậy code đặt enum là `WallSlide` cho rõ nghĩa trong khi hash vẫn trỏ vào state `Wall_Jump`, còn pha bật tường dùng clip `Jump`. Khi trượt tường `FacingSign` đang hướng về phía vách nên dòng `sprite.flipX = motor.FacingSign < 0` tự cho hướng lật đúng cho cả hai vách.
 
-Vì hình vẽ áp tường ở bên phải, bám tường phải thì giữ nguyên hình, bám tường trái thì lật. `FacingSign` của motor khi trượt tường là hướng về phía tường (người chơi đang đẩy phím về phía đó), nên dòng `flipX = FacingSign < 0` cho ra đúng kết quả cả hai bên mà không cần xử lý riêng.
-
-### Lật bằng flipX, không bằng scale
-
-`sprite.flipX` chỉ lật hình vẽ. Cách hay gặp khác là đặt `transform.localScale.x = -1`, nhưng scale âm lật cả mọi thứ thuộc về transform đó: offset của collider, vị trí các object con, gizmo. Collider của ta đang nằm giữa nên lật hay không cũng vậy, nhưng nếu sau này bạn gắn thêm object con lệch sang một bên (một điểm bắn, một hiệu ứng dưới chân), scale âm sẽ kéo chúng sang phía bên kia theo. `flipX` không đụng tới những thứ đó.
+Dùng `sprite.flipX` thay cho `transform.localScale.x = -1` để không lật luôn collider offset, gizmo và mọi object con lệch trục gắn vào nhân vật sau này (như điểm bắn hay hiệu ứng dưới chân).
 
 ## Kiểm tra
 
-Bấm Play và thử chạy, nhảy, double jump, rồi vào khe bám tường. Mình ghi lại trạng thái animation từng frame qua hai lượt thử:
+Dòng thời gian trạng thái ghi từng frame qua hai lượt test (lượt 1: chạy, nhảy, double jump, chạm cột; lượt 2: bật tường qua lại trong khe):
 
 ![Dòng thời gian trạng thái: lượt 1 Idle, Run, Jump, Fall, DoubleJump, Jump, Fall, WallSlide khi chạm cột, Fall, Idle; lượt 2 trong khe Idle, Run, Jump, WallSlide, Jump sau khi bật tường kèm flipX đổi, WallSlide dài, Fall, Idle](/images/posts/unity-platformer/06/state-timeline.webp)
 
-Đường đen là độ cao của chân nhân vật, các dải màu là clip đang phát. Vài điều nên thấy khi bạn tự thử:
-
-- Mỗi lần bấm nhảy, clip đổi sang Jump đúng lúc chân rời đất, và sang Fall đúng lúc bắt đầu rơi.
-- Double jump phát cú lộn vòng khoảng một phần ba giây rồi quay về Jump hoặc Fall.
-- Trượt tường thì thấy tư thế áp tường. Bật tường thì nhân vật quay mặt ra xa tường ngay lập tức (đường gạch trong lượt 2).
-- Thả phím khi đang chạy: chân còn chạy một thoáng rồi mới về Idle.
+Kiểm tra thực tế trong Play mode: vừa rời đất chuyển `Jump`, qua đỉnh chuyển `Fall`, double jump lộn vòng đúng `0.3 s` rồi rơi về `Jump`/`Fall`; bám tường hiện `WallSlide`, bật tường lập tức lật `flipX` và về `Jump`; nhả phím khi đang chạy chân chạy nốt một thoáng rồi về `Idle`.
 
 ![Hai tư thế chụp trong game: bám tường trái với hình đã lật, và cú lộn vòng của double jump](/images/posts/unity-platformer/06/poses.webp)
 
-## Thêm một động tác mới
+Khi cần thêm động tác mới (ví dụ `Dash`), với Animator mạng nhện bạn phải nối hai chiều với cả 6 state cũ và viết điều kiện cho từng mũi tên. Ở đây chỉ cần ba bước: tạo clip `Dash` để Unity tự thêm state, bổ sung `Dash` vào enum `State` cùng hash tương ứng, rồi chèn đúng một dòng `if (motor.IsDashing) return State.Dash;` ngay dưới `Hit` trong `Derive()`. Thứ tự ưu tiên của toàn bộ nhân vật luôn nằm gọn trong một hàm chục dòng.
 
-Giả sử bài sau bạn thêm động tác lướt (dash). Với Animator mạng nhện, bạn phải nối Dash với sáu state còn lại theo cả hai chiều và nghĩ điều kiện cho từng mũi tên. Ở đây chỉ cần:
-
-1. Tạo clip `Dash`, Unity tự thêm state.
-2. Thêm `Dash` vào enum `State` và một dòng hash.
-3. Thêm một dòng vào `Derive` ở đúng thứ tự ưu tiên, ví dụ `if (motor.IsDashing) return State.Dash;` ngay dưới Hit.
-
-Không có mũi tên nào để vẽ, và thứ tự ưu tiên của mọi động tác vẫn nằm gọn trong một hàm mười dòng.
-
-## Bài sau
-
-Mọi con số cảm giác của nhân vật (tốc độ, độ cao nhảy, số lần nhảy, có bám tường được không) đang nằm trong Inspector của một object. Bài 7 tách chúng ra thành asset để có ba nhân vật khác nhau từ cùng một prefab, mỗi nhân vật một controller animation riêng.
+Bài 7 tách toàn bộ 19 thông số cảm giác của motor ra thành `ScriptableObject` để dựng ba nhân vật khác hẳn tính cách trên cùng một prefab.
