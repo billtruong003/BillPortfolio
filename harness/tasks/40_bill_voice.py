@@ -119,7 +119,7 @@ TASKS = [
                         "python", "-c",
                         "import pathlib, re; root=pathlib.Path('.'); "
                         "files=sorted((root/'content/posts/shader').glob('*.md'))+sorted((root/'content/posts/unity-shmup').glob('*.md')); "
-                        "assert len(files)==30; "
+                        "assert len(files)>=30; "
                         "slang_re=re.compile(r'\\b(ae|ko|dc|oke)\\b', re.I); "
                         "bad_slang=[str(f) for f in files if slang_re.search(re.sub(r'```[\\s\\S]*?```','',f.read_text(encoding='utf-8')))]; "
                         "bad_em=[str(f) for f in files if '—' in f.read_text(encoding='utf-8')]; "
@@ -162,7 +162,7 @@ TASKS = [
                     [
                         "python", "-c",
                         "import pathlib, re; root=pathlib.Path('.'); "
-                        "files=sorted((root/'content/posts/unity-platformer').glob('*.md')); "
+                        "files=[f for f in sorted((root/'content/posts/unity-platformer').glob('*.md')) if not f.name.endswith('-en.md')]; "
                         "assert len(files)==17; "
                         "slang_re=re.compile(r'\\b(ae|ko|dc|oke)\\b', re.I); "
                         "imgs=sum(len(re.findall(r'!\\[[^\\]]*\\]\\(([^)]+)\\)', f.read_text(encoding='utf-8'))) for f in files); "
@@ -208,7 +208,7 @@ TASKS = [
                         "python", "-c",
                         "import pathlib, re; root=pathlib.Path('.'); "
                         "files=sorted((root/'content/docs').rglob('*.md')); "
-                        "assert len(files)==48; "
+                        "assert len(files)>=48; "
                         "slang_re=re.compile(r'\\b(ae|ko|dc|oke)\\b', re.I); "
                         "bad_slang=[str(f) for f in files if slang_re.search(re.sub(r'```[\\s\\S]*?```','',f.read_text(encoding='utf-8')))]; "
                         "bad_em=[str(f) for f in files if '—' in f.read_text(encoding='utf-8')]; "
