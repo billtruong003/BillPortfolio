@@ -12,7 +12,7 @@ published: true
 featured: false
 ---
 
-Bài này thêm ba kiểu địch mới đọc chung thông số từ một `ScriptableObject` (cùng cấu trúc với `PlayerData` ở bài 7):
+Có con địch đi tuần cơ bản ở bài 10 rồi, bài 11 này mình lên đời thêm hẳn ba kiểu địch mới cho màn chơi đỡ đơn điệu nhé các bạn. Điểm gọn gàng là cả ba sẽ đọc chung thông số từ một `ScriptableObject` (y hệt cách tổ chức `PlayerData` hồi bài 7):
 
 | Kiểu địch | Hành vi chính | Cách giết |
 |---|---|---|
@@ -22,11 +22,11 @@ Bài này thêm ba kiểu địch mới đọc chung thông số từ một `Scr
 
 ## Đọc sprite ra máy trạng thái Charger
 
-Trước khi viết code, soi thư mục `Enemies/Charger` thấy họa sĩ đã vẽ sẵn 5 sheet gồm cả `Charge` và `Stun` (đứng lảo đảo, sao bay quanh đầu):
+Trước khi đụng vào code, mình hay có thói quen soi thư mục sprite trước. Mở `Enemies/Charger` ra thấy họa sĩ vẽ sẵn 5 sheet, có đủ cả `Charge` lẫn `Stun` (đứng lảo đảo, sao quay quanh đầu):
 
 ![Năm sheet của Charger: Idle 11 frame, Walk 12 frame, Charge 12 frame, Stun 8 frame với sao bay quanh đầu, Hit 5 frame](/images/posts/unity-platformer/11/charger-sheets.webp)
 
-Đọc thẳng từ bộ sprite này ra máy trạng thái không cần vẽ thêm asset nào: `Telegraph` dùng `Idle` đứng khựng `0.5s` để người chơi kịp nhảy tránh cú lao `11` unit/giây; đâm tường chuyển sang `Stunned` `1.6s`, là cửa sổ duy nhất có thể giẫm.
+Nhìn bộ sprite là suy thẳng ra máy trạng thái luôn mà không cần vẽ thêm asset nào: `Telegraph` dùng `Idle` đứng khựng `0.5s` để người chơi kịp nhảy tránh cú lao `11` unit/giây; húc tường thì chuyển sang `Stunned` `1.6s`, cũng là cửa sổ duy nhất để anh em nhảy lên giẫm.
 
 ![Sơ đồ trạng thái Charger: Walk dò mép, thấy người thì sang Telegraph đứng khựng, hết 0.5 giây sang Charge 11 unit/giây, đâm tường sang Stunned 1.6 giây, hết giờ về Walk. Chỉ ở Stunned mới giẫm được](/images/posts/unity-platformer/11/charger-states.webp)
 
@@ -81,9 +81,9 @@ namespace Platformer.Enemies
 }
 ```
 
-Cả ba loại địch dùng chung một asset type, điền các trường mình cần và để trống phần còn lại. Kích thước và offset collider lưu ngay trong `EnemyData` rồi gán cho `BoxCollider2D` trong `Awake`, nên không phải chỉnh tay từng instance trong scene.
+Cả ba kiểu địch dùng chung một asset type, loại nào cần trường nào thì điền, còn lại cứ để trống cho khỏe. Kích thước và offset collider mình nhét luôn vào `EnemyData` rồi gán cho `BoxCollider2D` trong `Awake`, khỏi phải ngồi chỉnh tay từng con trong scene.
 
-Cắt toàn bộ sheet trong `Enemies/Charger`, `Enemies/Cannon` và `Enemies/Flyer` thành ô `48 × 48`. Charger và Cannon dùng pivot `Bottom Center` như Jumper; Flyer dùng pivot `Center` và collider offset `(0, 0.38)` vì thân đỏ nằm cao hơn tâm ô, còn hàng gai treo bên dưới không tính vào hitbox. Tạo ba asset trong `Assets/_Platformer/ScriptableObjects/Enemies`:
+Anh em cắt toàn bộ sheet trong `Enemies/Charger`, `Enemies/Cannon` và `Enemies/Flyer` thành ô `48 × 48`. Charger và Cannon dùng pivot `Bottom Center` giống Jumper; riêng Flyer dùng pivot `Center` và collider offset `(0, 0.38)` vì phần thân đỏ nằm cao hơn tâm ô, còn hàng gai treo bên dưới mình không tính vào hitbox. Xong rồi tạo ba asset trong `Assets/_Platformer/ScriptableObjects/Enemies`:
 
 | Trường | `Enemy_Charger` | `Enemy_Cannon` | `Enemy_Flyer` |
 |---|---|---|---|
@@ -102,7 +102,7 @@ Cắt toàn bộ sheet trong `Enemies/Charger`, `Enemies/Cannon` và `Enemies/Fl
 
 ### OverlapBox thay vì tia raycast ngang
 
-Bản đầu mình bắn một raycast ngang ở tầm mắt charger rồi mới kiểm tra độ lệch Y với `sightHeight`. Khi nhân vật đứng trên bậc thang cao 2 ô, tia trượt dưới chân và trả về null, nên đoạn kiểm tra `sightHeight` phía sau không bao giờ chạy và tham số trong Inspector thành số chết. Đổi sang `Physics2D.OverlapBox` rộng `sightRange`, cao `sightHeight × 2` đặt phía trước con địch thì bắt đúng toàn bộ vùng nhìn.
+Bản đầu mình bắn một tia raycast ngang ở tầm mắt charger rồi mới kiểm tra độ lệch Y với `sightHeight`. Ai ngờ khi nhân vật đứng trên bậc thang cao 2 ô, tia trượt thẳng dưới chân và trả về null, thế là đoạn kiểm tra `sightHeight` phía sau không bao giờ chạy, biến tham số trong Inspector thành số chết. Đổi sang `Physics2D.OverlapBox` rộng `sightRange`, cao `sightHeight × 2` đặt phía trước con địch là bắt trọn vùng nhìn ngay nhé.
 
 ![Scene view: hộp vàng rộng 9 cao 7 phía trước charger bao trọn người chơi đứng trên bậc, còn tia đỏ ở tầm mắt charger đi ngang qua bên dưới chân người chơi](/images/posts/unity-platformer/11/sight-box-vs-ray.webp)
 
@@ -299,7 +299,7 @@ Dựng `Enemy_Charger` trong `Enemies` tại `(40, 2, 0)` (đi tuần giữa b�
 
 ## Cannon và object pool
 
-Khẩu pháo bắn mỗi `1.8` giây, mỗi viên đạn sống tối đa `4` giây. Để không tạo rác GC từ `Instantiate`/`Destroy`, dùng lại thẳng `PrefabPool` và `PooledObject` trong `Assets/_Common/Scripts/Pooling/` từ [Shmup #4: Object Pool](/lab/unity-shmup-04-object-pool/):
+Khẩu pháo bắn mỗi `1.8` giây, mỗi viên đạn sống tối đa `4` giây. Để tránh xả rác GC bằng `Instantiate`/`Destroy`, mình lôi nguyên bộ `PrefabPool` và `PooledObject` trong `Assets/_Common/Scripts/Pooling/` từ [Shmup #4: Object Pool](/lab/unity-shmup-04-object-pool/) sang xài lại cho nhàn:
 
 ```csharp
 using UnityEngine;
@@ -432,7 +432,7 @@ namespace Platformer.Enemies
 }
 ```
 
-Object tái sử dụng từ pool giữ nguyên trạng thái lần sống trước, nên `despawnTime` phải đặt lại trong `OnEnable` và `Fire`. Tạo prefab `Assets/_Platformer/Prefabs/Cannonball.prefab`: layer `EnemyProjectile` (User Layer mới, nhớ tick `EnemyProjectile × Player` và `EnemyProjectile × Ground` trong Layer Collision Matrix), `Sprite Renderer` (`Cannonball1` 10 × 10 pivot `Center`, Sorting `Projectiles`), `Rigidbody 2D` Kinematic, `Circle Collider 2D` Radius `0.3` Trigger, `Pooled Object`, và `Cannonball` với Block Mask `Ground`.
+Object tái sử dụng từ pool sẽ giữ nguyên trạng thái lần sống trước, nên anh em nhớ đặt lại `despawnTime` trong `OnEnable` và `Fire` nhé. Giờ mình tạo prefab `Assets/_Platformer/Prefabs/Cannonball.prefab`: layer `EnemyProjectile` (thêm User Layer mới, nhớ tick `EnemyProjectile × Player` và `EnemyProjectile × Ground` trong Layer Collision Matrix kẻo đạn bay xuyên người), `Sprite Renderer` (`Cannonball1` 10 × 10 pivot `Center`, Sorting `Projectiles`), `Rigidbody 2D` Kinematic, `Circle Collider 2D` Radius `0.3` Trigger, `Pooled Object`, và `Cannonball` với Block Mask `Ground`.
 
 ### Khẩu pháo (`CannonEnemy`)
 
@@ -710,7 +710,7 @@ Flyer bỏ qua địa hình, bay nhấp nhô quanh `home` trong phạm vi `patro
 
 ## Sáu lỗi code chạy im lặng
 
-Cả sáu lỗi dưới đây đều biên dịch sạch và không báo đỏ trong Console; ba lỗi đầu gặp lúc dựng, ba lỗi sau chỉ lộ ra khi đo lại hành vi thực tế với nhân vật:
+Phần này mới đáng tiền nè anh em: cả sáu con bug dưới đây đều biên dịch sạch bong, Console không một dòng đỏ; ba lỗi đầu mình dính ngay lúc dựng, còn ba lỗi sau chỉ chịu lòi mặt khi đo lại hành vi thực tế với nhân vật:
 
 | # | Triệu chứng | Nguyên nhân & cách sửa |
 |---|---|---|
@@ -741,4 +741,4 @@ Khựng `0.52s` khớp `0.5s` (lệch một bước vật lý); dừng tại `34
 - Đứng bất tử trên đỉnh cột trái 31s trước `Enemy_Cannon`: bắn 18 phát cách nhau đúng `1.80s`, `CannonballPool` giữ nguyên 8 object con suốt phiên chạy.
 - Đứng trên bệ 1 dưới `Enemy_Flyer`: bổ nhào giết nhân vật sau `0.34s`; chạy tiếp ngay lúc nó bắt đầu lao xuống sẽ né được.
 
-Bài 12 ghép toàn bộ công cụ đã có (`EnemyData`, `stompableOnlyWhenVulnerable`, `Probe`) thành boss Brute, kèm lỗi nhân vật chết ngay sau cú giẫm trúng đầu tiên.
+Chốt bài 11 ở đây nhé anh em. Có đủ bộ công cụ (`EnemyData`, `stompableOnlyWhenVulnerable`, `Probe`) trong tay rồi, sang bài 12 mình sẽ ghép hết lại để dựng boss Brute, kèm luôn một pha bug dở khóc dở cười: nhân vật chết oan ngay sau cú giẫm trúng đầu tiên.

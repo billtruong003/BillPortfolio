@@ -12,11 +12,13 @@ published: true
 featured: false
 ---
 
-Thay vì thử đại lực nhảy `10`, `15`, `12` rồi phải mò lại từ đầu mỗi lần đổi trọng lực, bài này đi ngược từ hai con số thiết kế (độ cao nhảy và thời gian lên đỉnh) để công thức tự tính trọng lực và vận tốc bật. Sau đó ta bổ sung đủ ba cơ chế nền cho cảm giác nhảy tốt: nhả phím sớm để nhảy thấp (jump cut), rời mép vẫn nhảy được (coyote time) và bấm sớm trước khi chạm đất không mất lệnh (jump buffer).
+Cuối bài 2 nhân vật đã chạy rất mượt nhưng bị chặn đứng ngay trước bậc thang. Giờ đến phần quan trọng nhất của game platformer: nhảy.
+
+Chắc anh em nào làm Unity cũng từng ngồi thử đại lực nhảy `10`, `15`, `12`, rồi cứ đụng vào trọng lực là phải mò lại từ đầu. Bài 3 mình làm ngược lại: chốt trước hai con số thiết kế (độ cao nhảy và thời gian lên đỉnh) rồi để công thức tự tính trọng lực và vận tốc bật. Sau đó mình đắp thêm đủ ba cơ chế làm nên cảm giác nhảy sướng tay: nhả phím sớm để nhảy thấp (jump cut), rời mép vẫn nhảy được (coyote time) và bấm sớm trước khi chạm đất không mất lệnh (jump buffer) nhé.
 
 ## Hai con số thiết kế
 
-Bệ 1 ở bài 1 cao hơn sàn đúng 5 ô. Cộng thêm khoảng dư nửa ô để người chơi không phải canh từng pixel, ta chọn:
+Bệ 1 ở bài 1 cao hơn sàn đúng 5 ô. Cộng thêm khoảng dư nửa ô để người chơi không phải canh từng pixel, mình chọn:
 
 - `jumpHeight = 5.5` (unit): độ cao chân nhấc lên khi giữ phím suốt cú nhảy.
 - `timeToApex = 0.4` (giây): thời gian từ lúc bật lên tới đỉnh.
@@ -32,7 +34,7 @@ Muốn cú nhảy lên đỉnh nhanh hơn thì chỉ cần giảm `timeToApex`: 
 
 ## Motor tự tính trọng lực
 
-Trọng lực `68.75` tương đương `Gravity Scale ≈ 7` trên Rigidbody 2D (với mặc định `9.81` của Physics 2D). Mình không dùng `Gravity Scale` mà đặt `body.gravityScale = 0` trong `Awake` rồi tự trừ trọng lực trong motor vì hai lý do: số `7` không thể hiện ý định thiết kế, và ta cần nhân hệ số rơi nhanh hơn lúc bay lên (`fallGravityMultiplier = 1.6`) kèm giới hạn tốc độ rơi (`maxFallSpeed = 32`) nằm gọn trong cùng một hàm. Rigidbody vẫn để `Dynamic` để physics lo va chạm sàn và tường.
+Trọng lực `68.75` tương đương `Gravity Scale ≈ 7` trên Rigidbody 2D (với mặc định `9.81` của Physics 2D). Mình không dùng `Gravity Scale` mà đặt `body.gravityScale = 0` trong `Awake` rồi tự trừ trọng lực trong motor vì hai lý do: nhìn số `7` trên Inspector không nói lên được ý định thiết kế, và mình còn cần nhân hệ số rơi nhanh hơn lúc bay lên (`fallGravityMultiplier = 1.6`) kèm giới hạn tốc độ rơi (`maxFallSpeed = 32`) nằm gọn trong cùng một hàm. Rigidbody vẫn để `Dynamic` cho physics lo va chạm sàn và tường như bài 2 nha.
 
 ## PlayerMotor với nhảy
 
@@ -186,7 +188,7 @@ namespace Platformer.Player
 
 Trong `FixedUpdate`, thứ tự `ApplyRun -> ApplyJump -> ApplyGravity` đảm bảo ngay bước nhân vật vừa bật lên cũng chịu trọng lực của bước đó. Khi đang đứng yên trên đất (`IsGrounded && v.y <= 0f`), `ApplyGravity` ghim `v.y = 0` thay vì trừ tiếp trọng lực, tránh vận tốc âm tích luỹ khiến nhân vật bị giật rơi mạnh lúc bước ra khỏi mép bệ. `airControl = 0.7` giảm gia tốc ngang trên không còn 70% để việc đổi hướng giữa không trung bớt gắt hơn trên đất.
 
-Lưu file và kiểm tra các nhóm mới hiện ra trên `PlayerMotor` (Controls và Ground Mask từ bài 2 vẫn giữ nguyên):
+Lưu file rồi kiểm tra các nhóm mới hiện ra trên `PlayerMotor` nhé (Controls và Ground Mask từ bài 2 vẫn giữ nguyên):
 
 ![Inspector Player Motor: nhóm Run có Air Control 0.7, nhóm Jump có Jump Height 5.5, Time To Apex 0.4, Fall Gravity Multiplier 1.6, Jump Cut Multiplier 0.4, Max Fall Speed 32, nhóm Forgiveness có Coyote Time và Jump Buffer Time 0.1](/images/posts/unity-platformer/03/player-motor-inspector.webp)
 
@@ -216,7 +218,7 @@ Chạm Space trong `0.08 s` đạt `2.40 unit` (~46% cú nhảy đầy), giữ c
 
 ### Cắt đúng một lần với cờ `jumpCutDone`
 
-Lỗi rất dễ mắc mà thoạt nhìn vẫn tưởng chạy đúng là bỏ qua cờ `jumpCutDone`:
+Chỗ này có một lỗi rất dễ dính mà thoạt nhìn test nhanh vẫn tưởng chạy đúng: quên cờ `jumpCutDone`:
 
 ```csharp
 if (!JumpHeld && v.y > 0f && JumpsThisAirtime > 0)
@@ -229,9 +231,11 @@ Không có cờ này, phép nhân `0.4` lặp lại ở mọi bước còn đang
 
 Bên trái, chỉ sau hai bước vận tốc đã gần bằng 0 khiến cú nhảy chết đứng giữa không trung (chỉ lên `2.10 unit`). Bên phải, vận tốc bị cắt đúng một lần về `6.9` rồi giảm đều theo trọng lực cho đường bay cong mượt.
 
-Điều kiện `JumpsThisAirtime > 0` đảm bảo jump cut chỉ tác động lên cú nhảy của chính người chơi: đi bộ ra khỏi mép bệ hay bị hất lên từ lực bên ngoài (như dẫm nảy trên thùng ở bài 9) không bị cắt mất đà. Biến này về `0` khi chạm đất và bài 4 sẽ dùng nó đếm double jump.
+Điều kiện `JumpsThisAirtime > 0` giúp jump cut chỉ tác động lên cú nhảy do chính người chơi bấm: đi bộ ra khỏi mép bệ hay bị hất lên từ lực bên ngoài (như dẫm nảy trên thùng ở bài 9) sẽ không bị cắt mất đà oan. Biến này tự về `0` khi chạm đất và bài 4 mình sẽ dùng tiếp nó để đếm double jump.
 
 ## Coyote time và Jump buffer
+
+Hai món "gia vị" nhỏ nhưng khác biệt cực lớn về cảm giác điều khiển: thiếu nó là người chơi cứ thấy nút Space như bị lag hoặc nuốt phím dù code không hề sai.
 
 | Cơ chế | Vấn đề xử lý | Cách hoạt động |
 |---|---|---|
@@ -257,4 +261,4 @@ Cho nhân vật chạy qua mép phải bệ 1 rồi bấm nhảy ở ba mốc sa
 - Chạy qua mép bệ rồi bấm Space ngay vẫn nhảy được; bấm Space sát lúc tiếp đất thì bật lên liền.
 - Bậc thang ở `x = 30` nhảy qua được dễ dàng.
 
-Bài 4 dùng cùng nút Space cho double jump và wall jump, giải quyết thứ tự ưu tiên và cơ chế khoá hướng `0.15 s` khi bật tường.
+Xong phần nhảy cơ bản mà sướng tay rồi đó anh em. Hẹn mọi người ở bài 4, mình sẽ tận dụng chính phím Space này cho cả double jump lẫn wall jump, giải quyết thứ tự ưu tiên và cú khoá hướng `0.15 s` khi bật tường nhé.

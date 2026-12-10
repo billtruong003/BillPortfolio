@@ -12,11 +12,11 @@ published: true
 featured: false
 ---
 
-Mọi luật gameplay đã chạy đúng nhưng còn im lặng: giẫm địch không tiếng, boss đâm không rung, và 1.2 giây bất tử sau hồi sinh hoàn toàn vô hình. Bài này thêm lớp phản hồi (rung camera, âm thanh, chớp sprite, nhấp nháy bất tử) mà **không sửa một dòng nào trong code gameplay của mười hai bài trước**.
+Chơi tới bài 12 thì mọi luật gameplay đã chạy ngon lành hết rồi, nhưng nói thật là game vẫn còn hơi "khô" và im ắng quá: giẫm địch không nghe tiếng, boss húc tường màn hình đứng im re, còn 1.2 giây bất tử sau hồi sinh thì gần như vô hình. Ở bài 13 này, mình sẽ thêm phần "juice" (rung camera, âm thanh, chớp sprite, nhấp nháy bất tử) theo cách sạch nhất: **không sửa một dòng nào trong code gameplay của 12 bài trước**.
 
 ## Nghe sự kiện thay vì chèn vào gameplay
 
-Chèn thẳng `GameFeel.OnStomp()` vào `PatrolEnemy.Die()` hay `PlayerLife.Kill()` sẽ buộc mọi script gameplay phụ thuộc vào lớp trang trí. Ngược lại, các script gameplay từ bài 8-12 đã phát sẵn sự kiện (`Died`, `GraceUntil`, `GemChanged`, `BrokenEvent`, `Killed`, `HealthChanged`), nên `GameFeel` chỉ cần đứng ngoài lắng nghe:
+Nếu anh em chèn thẳng `GameFeel.OnStomp()` vào `PatrolEnemy.Die()` hay `PlayerLife.Kill()` thì mọi script gameplay lập tức bị buộc chặt vào lớp trang trí. Rất may là các script từ bài 8-12 mình đã cho phát sẵn sự kiện (`Died`, `GraceUntil`, `GemChanged`, `BrokenEvent`, `Killed`, `HealthChanged`), nên `GameFeel` chỉ việc đứng ngoài lắng nghe thôi:
 
 ![Sơ đồ: bên trái là các script gameplay với sự kiện của chúng (PlayerMotor có LastJumpAt và IsGrounded, PlayerLife có Died và GraceUntil, RoomState có GemChanged, các loại địch có Killed, BreakableBox có BrokenEvent, BossBrute có HealthChanged), ở giữa là GameFeel chỉ nghe, bên phải là CameraShake, AudioSource, SpriteFlash và độ trong suốt của sprite người chơi](/images/posts/unity-platformer/13/event-flow.webp)
 
@@ -30,7 +30,7 @@ Nhờ kiến trúc hai tầng dựng sẵn ở bài 5, `CameraFollow` ghi **vị
 
 ### CameraShake
 
-Dùng lại trực tiếp `Assets/_Common/Scripts/FX/CameraShake.cs` từ [Shmup #10](/lab/unity-shmup-10-audio-juice/) và gắn vào `Main Camera` (không gắn lên `CameraRoot`):
+Mình lôi thẳng `Assets/_Common/Scripts/FX/CameraShake.cs` từ [Shmup #10](/lab/unity-shmup-10-audio-juice/) sang dùng lại, gắn vào `Main Camera` (nhớ là `Main Camera` chứ không phải `CameraRoot` nha anh em):
 
 ```csharp
 using System.Collections;
@@ -170,11 +170,11 @@ namespace Platformer.Common
 }
 ```
 
-Nếu material có shader property `_FlashAmount` (từ Shmup #10), `SpriteFlash` chớp trắng thật qua `MaterialPropertyBlock`. Nếu dùng shader sprite mặc định, nó đổi `sr.color` trong `0.08s`. Lưu ý: shader mặc định nhân màu texture với `sr.color`, nên đặt `fallbackColor` là trắng sẽ không đổi gì (vì `sr.color` vốn đã là trắng); phải dùng đỏ nhạt `(1, 0.35, 0.35)`.
+Nếu material có shader property `_FlashAmount` (từ Shmup #10), `SpriteFlash` chớp trắng thật qua `MaterialPropertyBlock`. Nếu dùng shader sprite mặc định, nó đổi `sr.color` trong `0.08s`. Một điểm anh em rất hay nhầm ở đây: shader mặc định nhân màu texture với `sr.color`, nên để `fallbackColor` là màu trắng thì nhìn chẳng thấy đổi gì cả (vì `sr.color` vốn đã là trắng rồi); đổi sang đỏ nhạt `(1, 0.35, 0.35)` là chớp rõ ngay.
 
 ### Nhấp nháy lúc bất tử
 
-`GameFeel` đọc `PlayerLife.GraceUntil` mỗi frame và đảo alpha sprite người chơi giữa `0.3` và `1` mỗi `0.08s` trong thời gian bất tử. Phải đổi alpha thay vì bật tắt `SpriteRenderer.enabled` vì `PlayerLife` đang dùng `enabled` để giấu nhân vật lúc chết.
+`GameFeel` đọc `PlayerLife.GraceUntil` mỗi frame và đảo alpha sprite người chơi giữa `0.3` và `1` mỗi `0.08s` trong lúc bất tử. Nhớ đổi alpha thay vì bật tắt `SpriteRenderer.enabled` nhé, vì `PlayerLife` đang dùng chính `enabled` để giấu nhân vật lúc chết.
 
 ![Hai khung liên tiếp của người chơi vừa hồi sinh: khung trái mờ với alpha 0.3, khung phải rõ với alpha 1](/images/posts/unity-platformer/13/grace-blink.webp)
 
@@ -380,12 +380,12 @@ namespace Platformer.Core
 
 ### Lỗi cú rung boss đầu tiên bị nuốt
 
-`BossBrute` phát `HealthChanged` cả khi khởi tạo lẫn lúc mất máu, nên `OnBossHealth` chỉ phản ứng khi `current < bossHealth`. Hai cách khởi tạo `bossHealth` ban đầu đều bị lỗi im lặng (giẫm 3 lần chỉ rung 2):
+Một pha lỗi thứ tự khởi tạo kinh điển của Unity mà Console không bao giờ hé răng: `BossBrute` phát `HealthChanged` cả lúc khởi tạo lẫn lúc mất máu, nên `OnBossHealth` chỉ phản ứng khi `current < bossHealth`. Cả hai cách khởi tạo `bossHealth` ban đầu mình thử đều bị nuốt mất cú rung đầu tiên (giẫm 3 phát chỉ rung 2):
 
-1. Khởi tạo `bossHealth = -1` và bỏ qua sự kiện đầu tiên: nếu `BossBrute.OnEnable` chạy trước `GameFeel.OnEnable`, sự kiện khởi tạo bị lỡ, khiến cú giẫm đầu tiên bị hiểu nhầm là sự kiện khởi tạo.
-2. Đọc `boss.Health` trong `GameFeel.OnEnable`: nếu `GameFeel.OnEnable` chạy trước `BossBrute.Awake`, nó đọc ra `0`, nên cú giẫm đầu (máu còn `2`) bị coi là tăng máu (`2 >= 0`) và bỏ qua.
+1. Khởi tạo `bossHealth = -1` rồi bỏ qua sự kiện đầu tiên: nếu `BossBrute.OnEnable` chạy trước `GameFeel.OnEnable`, sự kiện khởi tạo bị trôi qua mất, thế là cú giẫm đầu tiên bị hiểu nhầm thành sự kiện khởi tạo.
+2. Đọc `boss.Health` trong `GameFeel.OnEnable`: nếu `GameFeel.OnEnable` lại chạy trước `BossBrute.Awake`, nó đọc ra `0`, nên cú giẫm đầu (máu còn `2`) bị tưởng là hồi máu (`2 >= 0`) và bị bỏ qua luôn.
 
-Thứ tự `Awake`/`OnEnable` giữa các GameObject khác nhau không đảm bảo; chỉ `Start` chắc chắn chạy sau mọi `Awake`/`OnEnable` trong scene. Đọc `bossHealth = boss.Health` trong `Start` giải quyết triệt để mọi thứ tự. Lưu ý cách khoanh vùng lỗi im lặng kiểu này: thêm bộ đếm tạm trong `GameFeel` tách riêng "số sự kiện boss tới" và "số cú rung phát ra" để phân biệt mất sự kiện với nhận được nhưng bị lọc bỏ.
+Thứ tự `Awake`/`OnEnable` giữa các GameObject khác nhau là thứ Unity không đảm bảo; chỉ có `Start` chắc chắn chạy sau toàn bộ `Awake`/`OnEnable` trong scene. Chuyển dòng `bossHealth = boss.Health` vào `Start` là dứt điểm mọi thứ tự. Mẹo nhỏ khi anh em gặp lỗi im lặng kiểu này: đặt tạm hai bộ đếm trong `GameFeel` để tách riêng "số sự kiện boss tới" và "số cú rung phát ra", nhìn phát biết ngay do mất sự kiện hay do nhận được nhưng tự lọc bỏ.
 
 ### Dựng GameFeel trong scene
 
@@ -406,6 +406,6 @@ Tạo GameObject `GameFeel` ở gốc scene với `Audio Source` (tắt Play On 
 - Nhảy đầy `0.4s` phát tiếng + rung; gõ nhẹ `0.03s` chỉ phát tiếng.
 - Đánh boss trong `Room_Boss`: đủ 3 cú rung `0.32` và 3 lần chớp đỏ; `GameFeel` tự bắt đủ 7 nguồn sự kiện trong phòng (2 jumper, charger, flyer, boss, 2 thùng gỗ).
 - Chết và hồi sinh: nhân vật nhấp nháy 7 nhịp trong `1.2s`, rõ lại đúng lúc hết bất tử. Tắt component `GameFeel` đi, toàn bộ gameplay vẫn chạy chính xác như cũ.
-- Thử phá giới hạn nhanh trong Play mode: tăng `Boss Hit Shake` lên `(0.6, 0.6)` ở góc phòng sẽ thấy vạch tối lộ ở mép màn hình; hạ `Hard Land Speed` về `0` sẽ thấy mọi cú tiếp đất nhẹ đều rung gây mỏi mắt (nhớ trả về số cũ).
+- Anh em có thể thử phá giới hạn nhanh ngay trong Play mode cho trực quan: tăng `Boss Hit Shake` lên `(0.6, 0.6)` ở góc phòng sẽ thấy vạch tối lộ ở mép màn hình; hạ `Hard Land Speed` về `0` sẽ thấy mọi cú tiếp đất nhẹ đều rung rất mỏi mắt (thử xong nhớ trả về số cũ nhé).
 
-Bài 14 thêm hậu cảnh parallax cuộn vô hạn, đi từ một shader tự viết rồi rút gọn về sprite lát gạch.
+Gắn lớp `GameFeel` vào là cảm giác bấm phím khác hẳn ngay đúng không anh em? Hẹn mọi người ở bài 14, mình làm hậu cảnh parallax cuộn vô hạn, kể luôn chuyện viết shader cho đã rồi cuối cùng quay xe về sprite lát gạch.

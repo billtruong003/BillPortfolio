@@ -12,7 +12,7 @@ published: true
 featured: false
 ---
 
-Bài này đưa nhân vật vào căn phòng 64 × 36 và cho chạy trái phải bằng bàn phím lẫn tay cầm, với thông số đo rõ ràng: tăng tốc tới `9 unit/s` trong `0.12 s`, nhả phím dừng hẳn trong `0.08 s` và chỉ trượt thêm `0.27 unit`.
+Phòng 64 × 36 có rồi, collider cũng liền mạch rồi. Sang bài 2, anh em mình thả nhân vật vào phòng và cho chạy trái phải bằng cả bàn phím lẫn tay cầm, nhưng không chỉnh cảm tính mà chốt số đo rõ ràng: tăng tốc tới `9 unit/s` trong `0.12 s`, nhả phím dừng hẳn trong `0.08 s` và chỉ trượt thêm `0.27 unit`.
 
 ![Nhân vật đứng trên sàn của căn phòng](/images/posts/unity-platformer/02/player-in-room.webp)
 
@@ -50,11 +50,11 @@ Kéo `Idle_0` vào scene, đổi tên thành `Player`, đặt Position `(5, 6, 0
 | Interpolate | Interpolate | Nội suy vị trí giữa các bước physics cho camera bài 5 |
 | Constraints > Freeze Rotation | Z | Không cho nhân vật bị lật khi vấp góc |
 
-Tạo `PM_NoFriction` bằng **Create > 2D > Physics Material 2D**, đặt `Friction = 0` và `Bounciness = 0`, rồi kéo vào ô Material. Vì vận tốc ngang do code kiểm soát hoàn toàn nên ma sát trên sàn không giúp ích gì; ngược lại, ma sát > 0 sẽ giữ nhân vật dính chặt lên tường khi bạn ép phím nhảy sát vách ở bài 4.
+Tạo `PM_NoFriction` bằng **Create > 2D > Physics Material 2D**, đặt `Friction = 0` và `Bounciness = 0`, rồi kéo vào ô Material. Vì vận tốc ngang do code mình kiểm soát hoàn toàn nên ma sát trên sàn không giúp ích gì; ngược lại, cứ để ma sát lớn hơn 0 là tới bài 4 lúc ép phím nhảy sát vách, nhân vật sẽ dính cứng lên tường rất khó chịu.
 
 ### Box Collider 2D theo thân nhân vật
 
-Thêm **Box Collider 2D**, Unity mặc định tự khớp theo cả ô sprite `2 × 2` (32 × 32 px), trong khi phần thân hiển thị chỉ rộng 23 px và cao 28 px. Để `2 × 2` khiến nhân vật bị chặn trước một bức tường vô hình khi hình vẽ còn cách tường ~0.3 unit.
+Thêm **Box Collider 2D**, Unity mặc định tự khớp theo cả ô sprite `2 × 2` (32 × 32 px), trong khi phần thân vẽ thật chỉ rộng 23 px và cao 28 px. Để nguyên `2 × 2` là nhân vật bị chặn bởi một bức tường vô hình dù hình vẽ còn cách tường gần 0.3 unit.
 
 ![Bên trái collider tự khớp 2 x 2 rộng hơn thân nhân vật nhiều, bên phải collider 1.2 x 1.7 ôm sát thân; hộp vàng mỏng dưới chân là hộp dò đất](/images/posts/unity-platformer/02/collider-autofit-vs-body.webp)
 
@@ -62,7 +62,7 @@ Chỉnh **Size** thành `1.2 × 1.7` và **Offset** thành `(0, 0.85)`. Nhờ pi
 
 ![Inspector của Player: Rigidbody 2D Dynamic với PM_NoFriction, Gravity Scale 4, Continuous, Interpolate, Freeze Rotation Z; Box Collider 2D offset 0 0.85, size 1.2 1.7](/images/posts/unity-platformer/02/player-physics-inspector.webp)
 
-Bấm Play: chưa cần dòng code nào, nhân vật tự rơi xuống và đứng yên tại `y ≈ 2.015` (mặt sàn `2.0` cộng khoảng đệm tiếp xúc `0.015` như bài 1).
+Bấm Play thử xem: chưa cần viết dòng code nào, nhân vật đã tự rơi xuống và đứng yên tại `y ≈ 2.015` (mặt sàn `2.0` cộng khoảng đệm tiếp xúc `0.015` như mình đo ở bài 1).
 
 ## Dynamic hay Kinematic
 
@@ -166,13 +166,13 @@ namespace Platformer.Player
 
 `Update` chạy theo framerate màn hình, còn `FixedUpdate` chạy cố định 50 lần/giây (`Time.fixedDeltaTime = 0.02`). Ở 144 fps có nhiều frame không chạy bước vật lý nào, còn ở 30 fps một frame lại có 2 bước vật lý.
 
-Với phím giữ như `Move` sự lệch nhịp này ít lộ, nhưng sang bài 3 với `Jump` (`WasPressedThisFrame`), đọc trong `FixedUpdate` sẽ lúc rớt phím lúc đọc đúp. Vì vậy ta chốt một quy ước xuyên suốt: `Update` chỉ đọc input, còn `FixedUpdate` lấy `v`, đưa qua chuỗi hàm `Apply*`, rồi ghi lại vào `body.linearVelocity` (bài 3 sẽ chèn `ApplyJump` và `ApplyGravity` vào đúng chỗ này).
+Với phím giữ như `Move` sự lệch nhịp này ít lộ, nhưng sang bài 3 với `Jump` (`WasPressedThisFrame`), đọc trong `FixedUpdate` là lúc rớt phím lúc đọc đúp ngay. Vì vậy anh em mình chốt một quy ước xuyên suốt luôn: `Update` chỉ đọc input, còn `FixedUpdate` lấy `v`, đưa qua chuỗi hàm `Apply*`, rồi ghi lại vào `body.linearVelocity` (bài 3 mình sẽ chèn `ApplyJump` và `ApplyGravity` vào đúng chỗ này).
 
 ### `MoveTowards` thay vì `Lerp`
 
 `Mathf.MoveTowards(v.x, target, step)` dịch tuyến tính đúng một bước `step`. Với `moveSpeed = 9` và `accelTime = 0.12`, vận tốc tăng `9 / 0.12 = 75 unit/s²`, tức `+1.5` mỗi bước vật lý: sau đúng 6 bước (`0.12 s`) nó chạm chính xác `9`.
 
-`Mathf.Lerp(v.x, target, k)` chỉ đi một tỉ lệ của khoảng còn lại nên về lý thuyết không bao giờ chạm đích đúng thời gian bạn gõ vào Inspector. Tách riêng `decelTime = 0.08` ngắn hơn `accelTime` giúp nhân vật dừng gắt và chắc tay ngay khi nhả phím.
+`Mathf.Lerp(v.x, target, k)` chỉ đi một tỉ lệ của khoảng còn lại nên về lý thuyết không bao giờ chạm đích đúng thời gian các bạn gõ vào Inspector. Tách riêng `decelTime = 0.08` ngắn hơn `accelTime` giúp nhân vật dừng gắt và chắc tay ngay khi nhả phím.
 
 ### Dò đất bằng `OverlapBox`
 
@@ -184,7 +184,7 @@ Gắn `PlayerMotor` lên `Player`, kéo `PlatformerControls` vào **Controls**, 
 
 ![Inspector của Player Motor: Controls là PlatformerControls, Move Speed 9, Accel Time 0.12, Decel Time 0.08, Ground Mask Ground](/images/posts/unity-platformer/02/player-motor-inspector.webp)
 
-Lỗi phổ biến nhất là để Ground Mask mặc định `Everything`: hộp dò lập tức đụng collider của chính nhân vật nên `IsGrounded` luôn `true` kể cả lúc đang rơi.
+Lỗi gặp nhiều nhất ở bước này là quên để Ground Mask mặc định `Everything`: hộp dò lập tức đụng ngay collider của chính nhân vật nên `IsGrounded` lúc nào cũng `true` kể cả khi đang rơi giữa trời. Anh em nhớ kiểm tra kỹ ô này nha.
 
 ## Chạy và đo vận tốc thực tế
 
@@ -194,7 +194,7 @@ Lỗi phổ biến nhất là để Ground Mask mặc định `Everything`: hộ
 
 Mỗi chấm là một bước vật lý. Tăng tốc mất đúng 6 bước (`0.12 s`), mỗi bước `+1.5`; ở tốc độ tối đa `9 unit/s`, băng ngang căn phòng 64 unit mất khoảng 7 giây. Khi nhả phím, vận tốc giảm `2.25` mỗi bước và về 0 sau 4 bước (`0.08 s`), trượt thêm đúng `0.27 unit` (~4 pixel, chưa tới một phần ba ô gạch).
 
-Thử tăng `Decel Time` lên `0.3` ngay trong Play mode: vận tốc chỉ giảm `0.6` mỗi bước, mất 15 bước để dừng và trượt thêm `1.26 unit`, cho cảm giác trơn như chạy trên băng. (Giá trị chỉnh trong Play mode sẽ tự trả về `0.08` khi thoát Play.)
+Anh em thử tăng `Decel Time` lên `0.3` ngay trong Play mode xem cảm giác khác thế nào: vận tốc chỉ giảm `0.6` mỗi bước, mất 15 bước để dừng và trượt thêm `1.26 unit`, trơn tuột như chạy trên băng luôn. (Chỉnh trong Play mode nên thoát ra nó tự trả về `0.08`, không lo hỏng số.)
 
 ## Bậc thang chặn nhân vật
 
@@ -210,4 +210,4 @@ Nhân vật dừng tại `x = 29.385` (mép phải collider ở `29.985`, sát m
 - Chạy trái/phải đổi hướng tức thì bằng cả bàn phím lẫn gamepad, nhả phím trượt chưa tới nửa ô.
 - Chạy vào bậc thang ở `x = 30` thì dừng sát mép.
 
-Bài 3 thêm nút nhảy, tính ngược trọng lực và vận tốc nhảy từ hai con số thiết kế (độ cao và thời gian lên đỉnh) kèm jump cut, coyote time và jump buffer.
+Chạy ngang đã mượt và chắc tay rồi. Sang bài 3, mình sẽ thêm nút nhảy, tính ngược trọng lực và vận tốc bật từ hai con số thiết kế kèm jump cut, coyote time và jump buffer để nhảy qua bậc thang kia nhé.

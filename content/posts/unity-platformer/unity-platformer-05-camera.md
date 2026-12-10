@@ -12,7 +12,7 @@ published: true
 featured: false
 ---
 
-Từ bài 0 tới giờ camera vẫn đứng cố định ở góc dưới trái `(16, 9)` trong căn phòng 64 × 36. Bài này cho camera bám nhân vật với ba yêu cầu: nhích nhẹ không làm khung hình trôi lắc, nhảy tại chỗ không nhấp nhô trục dọc, và chạy tới sát tường phòng thì dừng hẳn, không bao giờ lộ khoảng trống bên ngoài tilemap.
+Suốt từ bài 0 tới giờ nhân vật chạy nhảy tưng bừng nhưng camera vẫn đứng im ở góc dưới trái `(16, 9)` nhìn theo bất lực. Sang bài 5, mình sẽ làm `CameraFollow` bám nhân vật cho ra hồn với ba tiêu chí rõ ràng: nhích nhẹ không làm khung hình trôi lắc, nhảy tại chỗ không nhấp nhô trục dọc gây chóng mặt, và chạy sát tường phòng thì dừng đúng mép, tuyệt đối không lộ khoảng trống tối thui bên ngoài tilemap.
 
 ![Game view: camera dừng ở biên phải, tường phải của phòng nằm sát mép màn hình](/images/posts/unity-platformer/05/clamp-right.webp)
 
@@ -26,7 +26,7 @@ Có ba hệ thống cùng muốn dịch chuyển camera: script bám nhân vật
 
 ## Bước 1: RoomBounds
 
-Thay vì để camera đọc trực tiếp Tilemap (vì một phòng sau này có thể có nhiều tilemap hoặc khoảng trống chủ đích), ta tạo component khai báo hình chữ nhật của phòng tại `Assets/_Platformer/Scripts/Level/RoomBounds.cs`:
+Thay vì để camera đọc trực tiếp Tilemap (vì một phòng sau này có thể có nhiều tilemap hoặc khoảng trống chủ đích), anh em mình tạo component khai báo hình chữ nhật của phòng tại `Assets/_Platformer/Scripts/Level/RoomBounds.cs`:
 
 ```csharp
 using UnityEngine;
@@ -97,7 +97,7 @@ Ba quyết định nhỏ ở đây sẽ giữ xuyên suốt tới bản cuối:
 - `targetOffset = (0, 0.85)` nâng điểm ngắm từ chân (pivot đáy bài 0) lên giữa thân nhân vật.
 - Dựa vào `Rigidbody2D.Interpolate` từ bài 2: physics chạy 50 Hz nhưng Unity nội suy vị trí mỗi frame nên `target.position` trong `LateUpdate` chuyển động mượt, không bị nhảy nấc.
 
-Gắn vào `CameraRoot`, nối `Player` vào Target và chạy thử. Khi nhảy tại chỗ trên bệ 3, đồ thị vị trí Y cho thấy rõ vấn đề của bản 1:1:
+Gắn vào `CameraRoot`, nối `Player` vào Target rồi bấm Play chạy thử nhé. Khi nhảy tại chỗ trên bệ 3, đồ thị vị trí Y cho thấy ngay vấn đề của kiểu bám 1:1:
 
 ![Đồ thị: camera bám 1:1 lên xuống 5.24 unit theo cú nhảy, camera có luật trục dọc đứng yên](/images/posts/unity-platformer/05/jump-naive-vs-rule.webp)
 
@@ -248,9 +248,9 @@ Chọn `CameraRoot` trong Scene view để kiểm tra ba lớp gizmo: khung cyan
 
 ## Dead zone và SmoothDamp
 
-Khối số 2 giữ camera đứng yên khi điểm ngắm còn nằm trong hộp `deadZone` (`1.5 × 1.0` mỗi phía). Người chơi có thể nhích trái phải căn vị trí trước khi nhảy mà nền không bị kéo lắc; ra khỏi hộp thì camera chỉ đuổi phần vượt ra. (Thử đặt Dead Zone `(0, 0)` trong Play mode sẽ thấy màn hình trượt theo từng bước nhỏ rất khó chịu.)
+Khối số 2 giữ camera đứng yên khi điểm ngắm còn nằm trong hộp `deadZone` (`1.5 × 1.0` mỗi phía). Người chơi có thể nhích trái phải căn vị trí trước khi nhảy mà nền không bị kéo lắc; ra khỏi hộp thì camera chỉ đuổi phần vượt ra. (Anh em thử đặt Dead Zone `(0, 0)` trong Play mode xem, màn hình trượt theo từng bước nhỏ rất khó chịu.)
 
-Khối số 4 dùng `Mathf.SmoothDamp` thay vì `Lerp`: nó mô phỏng lò xo giảm chấn tính theo `Time.deltaTime` nên chạy giống nhau ở 60 lẫn 144 fps và có biến `velocity` giữ quán tính. Trục X đặt `0.12 s`, trục Y mềm hơn ở `0.18 s` vì mắt người nhạy hơn với chuyển động dọc. Thử đặt `Smooth Time X = 0` lúc Play để thấy khung hình giật khựng mỗi khi nhân vật vừa vượt khỏi dead zone.
+Khối số 4 dùng `Mathf.SmoothDamp` thay vì `Lerp`: nó mô phỏng lò xo giảm chấn tính theo `Time.deltaTime` nên chạy giống nhau ở 60 lẫn 144 fps và có biến `velocity` giữ quán tính. Trục X mình đặt `0.12 s`, trục Y mềm hơn ở `0.18 s` vì mắt người nhạy hơn với chuyển động dọc. Thử đặt `Smooth Time X = 0` lúc Play là thấy ngay khung hình giật khựng mỗi khi nhân vật vừa vượt khỏi dead zone.
 
 ## Look-ahead
 
@@ -270,7 +270,7 @@ Ngoại lệ khi rơi sâu khỏi tầm nhìn: nếu điểm ngắm cách tâm c
 
 Nửa khung nhìn `16 × 9` cộng `shakeMargin = 0.35` (dành cho biên độ rung tối đa bài 13) kẹp tâm camera trong `x ∈ [16.35, 47.65]` và `y ∈ [9.35, 26.65]`. Lưu ý `HalfWidth` tính từ `cam.aspect`, nên Game view phải giữ đúng tỉ lệ 16:9 như bài 0.
 
-Lỗi phổ biến nhất khi viết camera clamp là smooth về điểm ngắm trước rồi mới clamp kết quả:
+Lỗi cực kỳ hay gặp khi viết camera clamp là smooth về điểm ngắm trước rồi mới clamp kết quả:
 
 ```csharp
 var next = SmoothDamp(pos, aim);   // aim có thể nằm ngoài phòng
@@ -281,7 +281,7 @@ Khi nhân vật rơi từ bệ 3 xuống sàn (`aimY ≈ 2.9`, nằm dưới bi�
 
 ![Đồ thị y theo thời gian: bản smooth rồi mới clamp lao xuống nhanh rồi khựng lại ở 9.35, bản clamp đích rồi mới smooth chậm dần và đáp êm vào 9.35](/images/posts/unity-platformer/05/clamp-order.webp)
 
-Đường đỏ chạm biên với vận tốc `~41 unit/s` rồi dừng khựng trong 1 frame như đụng tường vô hình. Cách sửa là clamp điểm đích trước để `SmoothDamp` giảm tốc êm vào đúng biên `9.35` (tốc độ đỉnh chỉ `25.6 unit/s`), và vẫn clamp thêm lần cuối làm lưới an toàn:
+Đường đỏ chạm biên với vận tốc `~41 unit/s` rồi dừng khựng trong 1 frame như đụng phải tường vô hình. Cách sửa rất gọn: clamp điểm đích trước để `SmoothDamp` giảm tốc êm vào đúng biên `9.35` (tốc độ đỉnh chỉ `25.6 unit/s`), rồi vẫn clamp thêm lần cuối làm lưới an toàn nha:
 
 ```csharp
 DesiredCentre = Clamp(new Vector2(aimX, aimY));   // đích đã nằm trong phòng
@@ -300,4 +300,4 @@ Cuối cùng, `OnEnable` gọi `SnapTo` để camera đứng đúng vị trí ng
 - Nhảy tại chỗ ở bất kỳ đâu: camera không lên xuống; nhảy lên bệ 1 thì sau khi đáp camera nâng theo.
 - Rơi thẳng từ bệ 3 xuống sàn: camera hạ xuống và giảm tốc dừng êm ở đáy phòng.
 
-Bài 6 cắt nốt các sprite sheet nhân vật và cho animation tự chọn bằng code từ trạng thái vật lý, không dùng mũi tên transition trong Animator.
+Camera bám mượt và giữ mép phòng gọn gàng rồi. Hẹn anh em ở bài 6, mình sẽ cắt nốt các sprite sheet nhân vật để thoát kiếp đứng đơ một frame `Idle`, và điều khiển animation hoàn toàn bằng code thay vì đan mạng nhện transition trong Animator nhé.

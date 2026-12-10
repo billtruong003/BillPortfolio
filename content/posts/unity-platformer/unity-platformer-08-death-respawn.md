@@ -12,15 +12,15 @@ published: true
 featured: false
 ---
 
-Bài này thêm bẫy, checkpoint và vòng lặp chết/hồi sinh: chạm bẫy thì phát VFX biến mất, `0.8 s` sau hiện ra tại lá cờ gần nhất với `1.2 s` bất tử mà không phải gọi `SceneManager.LoadScene`.
+Từ bài 1 tới bài 7, căn phòng của mình vẫn đang là sân tập an toàn tuyệt đối, muốn thua cũng không thua được. Sang bài 8, anh em mình thêm bẫy, checkpoint và vòng lặp chết/hồi sinh gọn gàng: chạm bẫy thì phát VFX biến mất, `0.8 s` sau hiện ra tại lá cờ gần nhất với `1.2 s` bất tử mà hoàn toàn không phải gọi `SceneManager.LoadScene`.
 
 ![Bốn khung: chạy tới bàn dập, chết và biến mất tại chỗ, hiện ra ở điểm hồi sinh, điều khiển lại](/images/posts/unity-platformer/08/death-sequence.webp)
 
-Khác với shmup (thua là load lại màn chơi từ đầu), người chơi platformer chết rất nhiều lần trong một màn. Gọi `LoadScene` vừa khựng gần nửa giây vừa xoá sạch tiến trình đã đạt (lá cờ đã cắm, ngọc đã nhặt ở bài 9). Vì vậy ta giữ nguyên scene, chỉ đóng băng rồi dịch chính object `Player` về điểm hồi sinh và bật lại.
+Khác với shmup (thua là load lại màn chơi từ đầu), người chơi platformer chết rất nhiều lần trong một màn. Gọi `LoadScene` vừa khựng gần nửa giây vừa xoá sạch tiến trình vừa đạt được (lá cờ đã cắm, ngọc đã nhặt ở bài 9). Vì vậy mình giữ nguyên scene, chỉ đóng băng rồi dịch chính object `Player` về điểm hồi sinh và bật lại.
 
 ## SpriteSequence: phát chuỗi sprite nhẹ không cần Animator
 
-Bẫy lặp 7 frame, lá cờ chuyển từ kéo cờ sang cờ bay, và VFX chết/xuất hiện chỉ cần phát tuần tự một mảng sprite. Dựng Animator Controller cho từng thứ sẽ thừa thãi; ta viết script dùng chung tại `Assets/_Platformer/Scripts/Common/SpriteSequence.cs`:
+Bẫy lặp 7 frame, lá cờ chuyển từ kéo cờ sang cờ bay, và VFX chết/xuất hiện đều chỉ cần phát tuần tự một mảng sprite. Dựng nguyên một Animator Controller cho từng món nhỏ lẻ như vậy rất thừa thãi; anh em mình viết một script dùng chung tại `Assets/_Platformer/Scripts/Common/SpriteSequence.cs`:
 
 ```csharp
 using UnityEngine;
@@ -112,7 +112,7 @@ namespace Platformer.Level
 }
 ```
 
-`Hazard` chỉ mang `label` để ghi lý do chết, và hàm `Reset()` tự bật `isTrigger = true` ngay khi bạn gắn component trong Editor.
+`Hazard` chỉ mang `label` để ghi lý do chết, và hàm `Reset()` tự bật `isTrigger = true` ngay khi anh em gắn component trong Editor cho đỡ quên.
 
 Tạo GameObject rỗng `Level` để gom toàn bộ vật thể của phòng, rồi tạo con `Trap_A` ở `(44.5, 2, 0)` ngay trên mặt sàn với đủ 5 thiết lập: Layer `Hazard`, `SpriteRenderer` dùng sprite `1_0` kèm `Order in Layer = 30` để bẫy vẽ đè lên gạch, `SpriteSequence` nạp 7 sprite `1_0..1_6` chạy 12 fps lặp liên tục, `BoxCollider2D`, và script `Hazard` vừa tạo (tự bật `Is Trigger`).
 
@@ -126,7 +126,7 @@ Bàn dập luôn rộng `32 px` (`2.0 unit`), nhưng cao biến thiên từ `13 
 
 ![Cùng một khoảnh khắc: bên trái collider 2.2 x 1.6 đã chạm hông nhân vật dù mặt bàn dập còn thấp bên dưới, bên phải collider 2.0 x 0.9 chỉ bao quanh bàn dập](/images/posts/unity-platformer/08/trap-collider-wrong-vs-right.webp)
 
-Ở cùng một cú nhảy (chân thấp nhất khi băng ngang bẫy cách sàn `1.5 u`, trong khi mặt bàn dập ở frame đó chỉ cao `1.25 u`), collider đặt đại `2.2 × 1.6` giết nhân vật giữa không trung, còn `2.0 × 0.9` đi qua an toàn. Kiểu lỗi này không báo bất kỳ cảnh báo nào vì bẫy vẫn giết người đúng theo collider của nó; cách duy nhất để bắt là chọn object bẫy trong Play mode và so trực tiếp khung gizmo xanh với hình vẽ.
+Ở cùng một cú nhảy (chân thấp nhất khi băng ngang bẫy cách sàn `1.5 u`, trong khi mặt bàn dập ở frame đó chỉ cao `1.25 u`), collider đặt đại `2.2 × 1.6` giết nhân vật ngay giữa không trung, còn `2.0 × 0.9` đi qua an toàn. Kiểu lỗi này Unity không báo cảnh báo nào đâu vì bẫy vẫn giết người đúng theo collider của nó; cách duy nhất để bắt tận tay là chọn object bẫy trong Play mode rồi so trực tiếp khung gizmo xanh với hình vẽ nha.
 
 ![Inspector của Trap_A: layer Hazard, Sprite Sequence 7 frame 12 fps loop, Box Collider 2D Is Trigger, Offset 0 0.5, Size 2 0.9, Hazard label Trap_A](/images/posts/unity-platformer/08/trap-inspector.webp)
 
@@ -388,7 +388,7 @@ Nếu lá cờ vô tình nằm trên đường tuần tra của kẻ địch (b�
 
 ### Gắn vào `Player`
 
-Mở prefab `Player` (bấm **Open** trong Inspector, hoặc thêm trên object trong scene rồi chọn **Overrides > Apply All**), gắn `PlayerLife` và đặt `Hazard Mask = Hazard`. Cắt `Player/Spawn/Desappearing.png` (tên file trong bộ art viết sai chính tả, giữ nguyên) và `Appearing.png` thành ô `96 × 96` pivot `Center`, kéo 7 sprite của từng sheet vào `Disappear Frames` và `Appear Frames`. Riêng `Room` và `Initial Spawn` là object nằm trong scene nên không lưu được vào prefab asset; kéo chúng vào instance `Player` của từng màn chơi:
+Mở prefab `Player` (bấm **Open** trong Inspector, hoặc thêm trên object trong scene rồi chọn **Overrides > Apply All**), gắn `PlayerLife` và đặt `Hazard Mask = Hazard`. Cắt `Player/Spawn/Desappearing.png` (tên file trong bộ art bị viết sai chính tả sẵn, anh em cứ giữ nguyên nha) và `Appearing.png` thành ô `96 × 96` pivot `Center`, kéo 7 sprite của từng sheet vào `Disappear Frames` và `Appear Frames`. Riêng `Room` và `Initial Spawn` là object nằm trong scene nên không lưu được vào prefab asset; các bạn kéo chúng vào instance `Player` của từng màn chơi nhé:
 
 ![Inspector Player Life: Hazard Mask Hazard, Room, Initial Spawn, Vfx Offset 0 0.85, Death Delay 0.45, Appear Delay 0.35, Fall Out Margin 2, Respawn Grace 1.2, Disappear Frames 7, Appear Frames 7, Vfx Fps 20](/images/posts/unity-platformer/08/playerlife-inspector.webp)
 
@@ -408,4 +408,4 @@ Tự kiểm tra bằng tay trong Play mode:
 - Nhảy đầy qua `Trap_A` phải an toàn; chọn `Trap_A` lúc Play để kiểm tra khung collider chỉ ôm sát phần bàn dập.
 - Tạm dùng Eraser trong Tile Palette xoá 2 cột sàn để rơi xuống dưới `y = -2`: nhân vật chết và hồi sinh bình thường (Ctrl+Z trả sàn lại).
 
-Bài 9 thêm ngọc để nhặt, thùng gỗ đập được, cửa thoát màn và bẫy Layer Collision Matrix trong Physics 2D.
+Vậy là căn phòng đã có đủ bẫy, cờ hồi sinh và vòng lặp chơi lại cực nhanh rồi đó anh em. Hẹn mọi người ở bài 9, mình sẽ thêm ngọc để nhặt, thùng gỗ đập được, cửa thoát màn và xử lý một cái bẫy rất hay gặp của Layer Collision Matrix trong Physics 2D nhé.

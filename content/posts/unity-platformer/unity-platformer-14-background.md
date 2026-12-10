@@ -12,11 +12,11 @@ published: true
 featured: false
 ---
 
-Bộ art có 6 hoa văn nền `64 × 64` pixel lát liền mạch trong `Backgrounds`. Yêu cầu cho nền là phủ kín khung nhìn bất kể phòng rộng bao nhiêu, tự trôi nhẹ ngay cả khi đứng yên, và cuộn chậm hơn thế giới (parallax) khi camera di chuyển.
+Tiếp tục series nhé mọi người! Hôm nay mình sẽ lo phần hậu cảnh cho căn phòng đỡ trống trải. Bộ art có sẵn 6 hoa văn nền `64 × 64` pixel lát liền mạch trong `Backgrounds`. Yêu cầu nghe rất gọn: phủ kín khung nhìn bất kể phòng rộng tới đâu, tự trôi nhè nhẹ ngay cả khi nhân vật đứng yên, và cuộn chậm hơn thế giới (parallax) lúc camera chạy.
 
 ![Căn phòng với nền hoa văn sọc chéo màu xanh xám phía sau](/images/posts/unity-platformer/14/cover.webp)
 
-Thay vì đặt tấm nền khổng lồ rồi cuộn `material.mainTextureOffset` phụ thuộc kích thước phòng, mình thử giải pháp shader trước rồi bỏ hẳn để quay về sprite lát gạch.
+Thay vì đặt một tấm nền khổng lồ rồi cuộn `material.mainTextureOffset` phụ thuộc kích thước phòng, ban đầu mình ham hố viết shader trước, nhưng làm xong lại bỏ hẳn để quay về sprite lát gạch. Mình kể luôn cả hai lần thử để anh em thấy vì sao cách đơn giản hơn lại thắng.
 
 ## Lần một: shader lấy UV từ toạ độ thế giới
 
@@ -35,7 +35,7 @@ Thay `worldXY = camPos + s` vào được `uv = (s + camPos·p + scroll·t) · t
 | Lớp xa | `-48 px` | `0.250` | `0.25` |
 | Lớp gần | `-106 px` | `0.552` | `0.55` |
 
-Shader chạy đúng toán học, nhưng buộc mình tự xử lý ba vấn đề mà sprite pipeline vốn đã làm sẵn:
+Toán học của shader thì chạy chuẩn không cần chỉnh, nhưng đổi lại mình phải tự đi vá ba thứ mà sprite pipeline của Unity vốn đã lo sẵn (trong đó có một quả bom chỉ nổ khi build WebGL):
 
 | Vấn đề gặp phải trên bản shader | Hệ quả & cách vá |
 |---|---|
@@ -168,11 +168,11 @@ Tạo GameObject `Background` ở gốc scene (`z = 10` cho thoáng Scene view).
 | Kích thước texture | Gõ tay `_Texels` vì `_MainTex_TexelSize` hỏng trên WebGL | Sprite tự biết qua `bounds.size` |
 | Chặn phình float | Tự quấn `_Time` trong shader | Quấn `Drift` bằng một dòng `Wrap` |
 
-Đi chung đường render sprite giúp nền dùng cùng point filter và cùng bước làm tròn pixel với tilemap và nhân vật, không có lý do gì phải tự viết lại bằng shader.
+Đi chung đường render sprite giúp nền hưởng trọn cùng point filter và cùng bước làm tròn pixel với tilemap lẫn nhân vật, nên thật sự chẳng có lý do gì phải tự gánh thêm một file shader nữa cả.
 
 ## "Nhòe" hoá ra là bóp tương phản
 
-Người chơi thử đầu tiên báo nền bị nhòe dù import settings đã đúng chuẩn (`Point`, tắt mipmap, không nén, RGBA32). Soi giá trị màu gốc của hai hoa văn:
+Một pha chẩn đoán khá vui: lúc đưa bản đầu cho người chơi thử, họ kêu nền bị nhòe dù mình đã chỉnh import settings chuẩn từng ly (`Point`, tắt mipmap, không nén, RGBA32). Mở soi lại bảng màu gốc của hai hoa văn mới vỡ lẽ:
 
 | File | Số màu | Giá trị RGB và độ chênh |
 |---|---|---|
@@ -195,6 +195,6 @@ Cách phân biệt nhanh nhòe do filter/mipmap với bóp tương phản là đ
 | Parallax | Tắt trôi, dịch camera `+4` unit | Nền dịch `-1.400` unit so với camera, khớp `4 × 0.35` |
 | Độ nét | Đếm màu mảng `200 × 100` px nền trong ảnh chụp Game view | Đúng `2` màu, không có màu trung gian |
 
-Cửa sổ đo tốc độ bắt buộc ngắn hơn chu kỳ kéo về `6.67s`: nếu đo trong `8s`, `Drift` đã quấn một vòng và hụt mất `4` unit, làm kết quả tụt sai về ~`0.1` unit/giây. Trong Play mode, đổi thử `Direction` sang `(1, 0.5)` để kiểm chứng trôi chéo hoặc `Parallax = 0` để khóa nền dính màn hình.
+Lưu ý nhỏ là cửa sổ đo tốc độ bắt buộc phải ngắn hơn chu kỳ kéo về `6.67s`: nếu đo trong `8s`, `Drift` đã quấn một vòng và hụt mất `4` unit, làm kết quả tụt sai về khoảng `0.1` unit/giây. Trong Play mode, anh em thử đổi `Direction` sang `(1, 0.5)` để xem nền trôi chéo hoặc đặt `Parallax = 0` để khóa nền dính cứng vào màn hình nhé.
 
-Bài 15 nối ba màn chơi qua `LevelCatalog`, lưu tiến trình, dựng màn chọn nhân vật, HUD pixel-perfect và build lên WebGL.
+Vậy là gọn gàng phần hậu cảnh sắc nét rồi nha anh em. Bài 15 mình sẽ nối ba màn chơi qua `LevelCatalog`, lưu tiến trình, dựng màn chọn nhân vật, làm HUD pixel-perfect và build lên WebGL.

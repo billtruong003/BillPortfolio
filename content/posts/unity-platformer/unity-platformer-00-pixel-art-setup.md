@@ -13,15 +13,17 @@ published: true
 featured: false
 ---
 
-Setting import mặc định của Unity được tối ưu cho ảnh chụp và texture 3D, nên đưa pixel art vào là gần như hỏng toàn bộ: ảnh bị co kích thước, cạnh bị mờ, màu bị đổi. Bài này chốt toàn bộ nền tảng kỹ thuật trước khi viết code: sửa import chuẩn pixel, chọn PPU 16 để 1 tile bằng đúng 1 unit, đặt pivot ở chân nhân vật và khoá camera ở đúng khung nhìn 32 × 18 tile.
+Chào anh em, mình là Bill. Chào mừng mọi người đến với series làm game Platformer 2D trong Unity.
+
+Trước khi viết dòng code đầu tiên, có một chuyện rất dễ làm anh em mới vào 2D tụt hứng: setting import mặc định của Unity được tối ưu cho ảnh chụp và texture 3D, nên cứ kéo pixel art thẳng vào là gần như hỏng sạch. Ảnh bị tự ý co kích thước, cạnh mờ nhoè, màu thì loang lổ. Bài mở đầu này mình sẽ cùng anh em chốt gọn toàn bộ nền tảng kỹ thuật: sửa import chuẩn pixel, chọn PPU 16 để 1 tile bằng đúng 1 unit, đặt pivot ở chân nhân vật và khoá camera ở đúng khung nhìn 32 × 18 tile nhé.
 
 ## Chuẩn bị
 
-Mình dùng Unity 6000.3.10f1, dựng từ template Universal 3D vì project chứa chung một game khác. Nếu bạn tạo project mới chỉ để làm platformer thì chọn **Universal 2D**; chỗ nào hai template khác nhau mình sẽ ghi rõ.
+Mình dùng Unity 6000.3.10f1, dựng từ template Universal 3D vì project của mình chứa chung một game khác. Nếu anh em tạo project mới chỉ để làm platformer thì cứ chọn **Universal 2D** cho gọn; chỗ nào hai template khác nhau mình sẽ nhắc rõ trong bài.
 
-Bộ art là Free Simple Platformer Game Kit của CraftPix: tile 16×16, nhân vật vẽ trong ô 32×32, địch trong ô 48×48. Bạn dùng bộ khác cũng được, miễn là nắm đúng kích thước ô tile gốc vì mọi thông số trong series đều suy ra từ đó.
+Bộ art mình dùng là Free Simple Platformer Game Kit của CraftPix: tile 16×16, nhân vật vẽ trong ô 32×32, địch trong ô 48×48. Các bạn dùng bộ khác cũng hoàn toàn được, miễn là nắm chắc kích thước ô tile gốc vì mọi thông số xuyên suốt series đều suy ra từ con số đó.
 
-Tạo cấu trúc thư mục trong `Assets/`:
+Trước hết anh em tạo cấu trúc thư mục trong `Assets/`:
 
 ```
 _Platformer/
@@ -33,31 +35,31 @@ _Platformer/
   Scripts/
 ```
 
-Tiền tố `_` chỉ để tách gọn với game còn lại trong cùng project; nếu làm một game độc lập thì bỏ lớp `_Platformer` cũng không ảnh hưởng tới các bài sau.
+Tiền tố `_` chỉ để mình tách gọn với game còn lại trong cùng project thôi; nếu anh em làm một game độc lập thì bỏ lớp `_Platformer` cũng không ảnh hưởng gì tới các bài sau.
 
 ## Import thử một file trước
 
-Trước khi kéo cả bộ art vào, kéo riêng `Player/Char1/Idle.png` (352×32 pixel, 11 frame đứng thở) vào `Art/Sprites/Player/Char1/` để bắt đúng từng lỗi của import mặc định.
+Đừng vội kéo cả bộ art vào ngay nhé. Anh em kéo riêng `Player/Char1/Idle.png` (352×32 pixel, 11 frame đứng thở) vào `Art/Sprites/Player/Char1/` trước để mình bắt tận tay từng lỗi của import mặc định.
 
-Chọn file trong Project window và nhìn dòng thông số dưới ô preview ở cuối Inspector:
+Chọn file trong Project window rồi nhìn dòng thông số nhỏ dưới ô preview ở cuối Inspector:
 
 ![Inspector của Idle.png với setting mặc định trong project 3D: Texture Type Default, Filter Mode Bilinear, Compression Normal Quality, dòng cuối ghi 256x32 DXT5](/images/posts/unity-platformer/00/import-default.webp)
 
-Dòng đó ghi `256x32 RGBA Compressed DXT5`. File 352 pixel bị ép xuống còn 256 (mất gần một phần ba chiều ngang) mà Console không báo một dòng cảnh báo nào. Có ba thủ phạm nằm trong Inspector.
+Dòng đó ghi `256x32 RGBA Compressed DXT5`. Anh em thấy không: file 352 pixel bị Unity âm thầm ép xuống còn 256 (mất gần một phần ba chiều ngang) mà Console không báo lấy một dòng cảnh báo nào. Có đúng ba thủ phạm nằm ngay trong Inspector.
 
 ### Vì sao file bị co
 
-Đổi Compression sang None nhưng giữ nguyên Texture Type vẫn ra `256×32`. Thủ phạm nằm trong mục **Advanced**:
+Đổi Compression sang None nhưng giữ nguyên Texture Type vẫn ra `256×32`. Thủ phạm nằm giấu trong mục **Advanced**:
 
 ![Mục Advanced mở ra, dòng Non-Power of 2 đang để ToNearest](/images/posts/unity-platformer/00/import-default-npot.webp)
 
-Với Texture Type `Default`, **Non-Power of 2** mặc định là `ToNearest` để ép texture 3D về luỹ thừa của 2 (64, 128, 256, 512...). Vì 352 gần 256 hơn 512 nên Unity tự co chiều ngang xuống 256 và bỏ bớt pixel.
+Với Texture Type `Default`, **Non-Power of 2** mặc định là `ToNearest` để ép texture 3D về luỹ thừa của 2 (64, 128, 256, 512...). Vì 352 gần 256 hơn 512 nên Unity tự co chiều ngang xuống 256 và vứt bớt pixel.
 
-Bạn không cần chỉnh tay dòng này: đổi **Texture Type** sang `Sprite (2D and UI)` thì Unity tự tắt NPOT. Template Universal 2D đặt sẵn Sprite từ đầu nên tránh được lỗi này, còn hai lỗi tiếp theo thì template nào cũng gặp.
+May là anh em không cần chỉnh tay dòng này đâu: cứ đổi **Texture Type** sang `Sprite (2D and UI)` thì Unity tự tắt NPOT. Template Universal 2D đặt sẵn Sprite từ đầu nên né được cú này, còn hai lỗi tiếp theo thì template nào cũng dính.
 
 ### Vì sao ảnh mờ
 
-Mặc định **Filter Mode** là `Bilinear`: khi phóng to, Unity nội suy trộn màu giữa các pixel kề nhau để làm mịn ảnh chụp. Với pixel art, phép nội suy đó phá hỏng toàn bộ cạnh sắc:
+Mặc định **Filter Mode** là `Bilinear`: khi phóng to, Unity nội suy trộn màu giữa các pixel kề nhau để làm mịn ảnh chụp. Với pixel art, phép nội suy này làm cạnh sắc biến thành kiểu mờ nhoè ngay lập tức:
 
 ![Cùng frame Idle phóng to: bên trái Bilinear bị nhoè cạnh, bên phải Point giữ từng khối pixel](/images/posts/unity-platformer/00/filter-bilinear-vs-point.webp)
 
@@ -87,13 +89,13 @@ Sau khi Apply, dòng preview phải hiện `352x32 (NPOT) RGBA8`. `NPOT` chỉ b
 
 ![Inspector sau khi sửa: Sprite, PPU 16, Point, Compression None, dòng cuối ghi 352x32 RGBA8](/images/posts/unity-platformer/00/import-fixed.webp)
 
-Giờ kéo nốt phần còn lại của bộ art vào. Vì import setting gắn với từng file chứ không gắn theo thư mục, hãy chọn toàn bộ file mới, chỉnh một lượt trong Inspector rồi bấm **Apply**.
+Giờ anh em kéo nốt phần còn lại của bộ art vào nhé. Vì import setting gắn với từng file chứ không gắn theo thư mục, các bạn cứ chọn toàn bộ file mới, chỉnh một lượt trong Inspector rồi bấm **Apply** là xong.
 
 ## Pixels Per Unit: vì sao chọn 16
 
-`Pixels Per Unit` quy định bao nhiêu pixel tương ứng 1 unit trong thế giới game. Với mặc định PPU 100, tile 16×16 bị thu còn `0.16 unit`: phòng 64 tile thành `10.24 unit`, bệ cao 5 tile thành `0.8 unit`. Tới bài 3 tính trọng lực và độ cao nhảy bạn sẽ phải làm việc với toàn số lẻ khó đối chiếu.
+`Pixels Per Unit` quy định bao nhiêu pixel tương ứng 1 unit trong thế giới game. Với mặc định PPU 100, tile 16×16 bị thu còn `0.16 unit`: phòng 64 tile thành `10.24 unit`, bệ cao 5 tile thành `0.8 unit`. Tới bài 3 tính trọng lực và độ cao nhảy mà nhìn toàn số lẻ kiểu đó là rất dễ rối mắt.
 
-Đặt PPU bằng đúng cạnh tile (16): 1 tile = 1 unit, phòng 64 tile = 64 unit, bệ cao 5 tile = 5 unit, nhân vật trong ô 32×32 cao đúng 2 unit. Mọi toạ độ đều là số nguyên, nhìn vào biết ngay tương ứng mấy ô gạch. (Series shmup để PPU 100 vì không chạy trên lưới; platformer bám theo lưới tile nên lưới quyết định đơn vị.)
+Mình đặt PPU bằng đúng cạnh tile (16): 1 tile = 1 unit, phòng 64 tile = 64 unit, bệ cao 5 tile = 5 unit, nhân vật trong ô 32×32 cao đúng 2 unit. Mọi toạ độ đều là số nguyên, liếc vào biết ngay tương ứng mấy ô gạch. (Series shmup mình để PPU 100 vì không chạy trên lưới; còn platformer bám lưới tile nên lưới quyết định đơn vị luôn.)
 
 ## Cắt sheet và đặt pivot ở chân
 
@@ -105,13 +107,13 @@ Pivot là điểm `transform.position` trỏ tới (mặc định ở tâm sprit
 
 ![Hai nhân vật cùng y bằng 0: bên trái pivot Center lún nửa người xuống gạch, bên phải pivot Bottom đứng đúng trên mặt gạch](/images/posts/unity-platformer/00/pivot-center-vs-bottom.webp)
 
-Pivot ở tâm buộc bạn phải cộng bù `y = 1` (và đổi số bù theo từng cỡ ô vẽ). Pivot ở đáy thì `transform.position.y` là đúng cao độ chân: sàn ở đâu gõ đúng toạ độ đó.
+Pivot ở tâm buộc anh em phải cộng bù `y = 1` (và đổi số bù theo từng cỡ ô vẽ). Đặt pivot ở đáy thì `transform.position.y` là đúng cao độ chân luôn: sàn ở đâu gõ đúng toạ độ đó.
 
-Trước khi chốt pivot đáy, kiểm tra bộ art có vẽ chân sát mép dưới ô hay không:
+Trước khi chốt pivot đáy, anh em nên kiểm tra xem bộ art có vẽ chân sát mép dưới ô hay không nha:
 
 ![Frame đầu của Idle, Run, Jump, Fall phóng to trong khung 32x32: chân nhân vật chạm đúng mép dưới khung, phần trống dồn lên trên](/images/posts/unity-platformer/00/pivot-art-touches-bottom.webp)
 
-Cả 11 frame của `Idle` đều có chân chạm sát đáy ô, khoảng trống dồn lên trên; `Run` chỉ nhún lên tối đa 4 pixel ở vài frame giữa bước chạy, còn frame tiếp đất vẫn sát đáy. Nếu bộ art của bạn có khoảng trống dưới chân, hãy dùng pivot `Custom` với `Y = khoảng trống / chiều cao ô` để nhân vật không bị lơ lửng.
+Cả 11 frame của `Idle` đều có chân chạm sát đáy ô, khoảng trống dồn lên trên; `Run` chỉ nhún lên tối đa 4 pixel ở vài frame giữa bước chạy, còn frame tiếp đất vẫn sát đáy. Nếu bộ art của các bạn có khoảng trống dưới chân, hãy dùng pivot `Custom` với `Y = khoảng trống / chiều cao ô` để nhân vật không bị đứng lơ lửng nhé.
 
 ### Cắt trong Sprite Editor
 
@@ -137,13 +139,13 @@ Camera orthographic thông thường không ép mức phóng là số nguyên. P
 
 ### Tránh thêm nhầm component cũ
 
-Khi tìm `pixel perfect` trong Add Component sẽ thấy hai component trùng tên: một của Universal RP và một của package 2D Pixel Perfect cũ.
+Khi gõ `pixel perfect` trong Add Component, anh em sẽ thấy hai component trùng tên nhau: một của Universal RP và một của package 2D Pixel Perfect cũ. Chỗ này rất dễ bấm nhầm:
 
 ![Hai component Pixel Perfect Camera: cái trên của URP có các dòng Assets Pixels Per Unit, Reference Resolution, Crop Frame, Grid Snapping; cái dưới có chữ Script và cảnh báo vàng kèm nút Upgrade](/images/posts/unity-platformer/00/two-pixel-perfect-cameras.webp)
 
-Chọn cái của **Universal RP** (không có chữ `(Script)`, có sẵn các ô `Assets Pixels Per Unit`, `Reference Resolution`, `Crop Frame`, `Grid Snapping`). Cái cũ có chữ `(Script)` kèm cảnh báo vàng và nút Upgrade thì gỡ bỏ.
+Chọn cái của **Universal RP** nhé (không có chữ `(Script)`, có sẵn các ô `Assets Pixels Per Unit`, `Reference Resolution`, `Crop Frame`, `Grid Snapping`). Cái cũ có chữ `(Script)` kèm cảnh báo vàng và nút Upgrade thì gỡ bỏ luôn.
 
-Trên template 3D, component URP vẫn hiện cảnh báo cần 2D Renderer vì camera đang dùng Universal Renderer. Đã đo kiểm trong Play mode: phần tính mức phóng, `Crop Frame` và `Grid Snapping` vẫn chạy đúng; chỉ `Upscale Render Texture` không hoạt động (series này không dùng). Template Universal 2D sẽ không hiện cảnh báo này.
+Trên template 3D, component URP vẫn hiện cảnh báo cần 2D Renderer vì camera đang dùng Universal Renderer. Mình đã đo kiểm kỹ trong Play mode rồi: phần tính mức phóng, `Crop Frame` và `Grid Snapping` vẫn chạy đúng; chỉ `Upscale Render Texture` không hoạt động (series này mình không dùng). Nếu anh em tạo bằng template Universal 2D thì sẽ không thấy cảnh báo này.
 
 ### Cấu hình bốn dòng
 
@@ -178,27 +180,27 @@ Pixel Perfect Camera tự tính `Size = 288 / 16 / 2 = 9` (nửa chiều cao khu
 
 ![Crop Frame Windowbox ở 1920x1080: viền đen bốn phía, chỉ còn hai nhân vật ở hai góc khung 32 x 18](/images/posts/unity-platformer/00/crop-windowbox-1080p.webp)
 
-Khung nhìn khoá chặt `32 × 18`, phần thừa thành viền đen bốn phía (an toàn cho mọi tỉ lệ cửa sổ, hơn hẳn `Pillarbox` hay `Letterbox` chỉ cắt một chiều). Bẫy dễ bỏ qua: trong Editor ở `1536 × 864` để `None` vẫn thấy đúng `32 × 18`, nhưng build lên WebGL với canvas `1600 × 900` sẽ lập tức bung thành `40 × 22.5`.
+Khung nhìn khoá chặt `32 × 18`, phần thừa thành viền đen bốn phía (an toàn cho mọi tỉ lệ cửa sổ, hơn hẳn `Pillarbox` hay `Letterbox` chỉ cắt một chiều). Chỗ này có một cái bẫy dễ bỏ qua: trong Editor ở `1536 × 864` để `None` anh em vẫn thấy đúng `32 × 18`, nhưng lúc build lên WebGL với canvas `1600 × 900` nó lập tức bung thành `40 × 22.5` ngay.
 
 ## Cỡ Game view chia hết cho 288
 
 Pixel Perfect Camera chỉ phóng theo số nguyên (1×, 2×, 3×). Ở `1920 × 1080`, `1080 / 288 = 3.75` nên nó lùi về 3× và sinh viền đen quanh khung.
 
-Để làm việc vừa khít trong Editor, mở dropdown độ phân giải của Game view, bấm **+**, tạo Fixed Resolution tên `Platformer 512x288 x3` kích thước `1536 × 864` (đúng `512 × 288` nhân 3) rồi chọn nó:
+Để làm việc vừa khít trong Editor, anh em mở dropdown độ phân giải của Game view, bấm **+**, tạo Fixed Resolution tên `Platformer 512x288 x3` kích thước `1536 × 864` (đúng `512 × 288` nhân 3) rồi chọn nó:
 
 ![Thanh trên của Game view đang chọn Platformer 512x288 x3](/images/posts/unity-platformer/00/gameview-size.webp)
 
-Danh sách độ phân giải được lưu riêng cho từng nền tảng build: khi chuyển sang WebGL ở bài 15 bạn sẽ cần thêm lại mục này một lần nữa.
+Danh sách độ phân giải được lưu riêng cho từng nền tảng build, nên tới bài 15 lúc chuyển sang WebGL anh em sẽ cần thêm lại mục này một lần nữa nha.
 
 ## Kiểm tra
 
-Kéo `Idle_0` vào scene ở `(1, 0, 0)`, nhân bản đặt tại `(31, 16, 0)` rồi bấm Play:
+Kéo `Idle_0` vào scene ở `(1, 0, 0)`, nhân bản đặt tại `(31, 16, 0)` rồi bấm Play để kiểm tra thành quả:
 
 ![Game view lúc Play: một nhân vật ở góc dưới trái với chân chạm mép dưới, một nhân vật ở góc trên phải với đầu sát mép trên](/images/posts/unity-platformer/00/verify-corners.webp)
 
 Kiểm tra ba điểm (ảnh trên có đặt thêm một nhân vật ở giữa để đối chiếu): nhân vật ở `(1, 0)` có chân chạm đúng mép dưới màn hình (pivot đáy và gốc `y = 0` khớp); nhân vật ở `(31, 16)` có đỉnh ô `2 unit` chạm đúng mép trên `y = 18` (khe hở nhỏ là khoảng trống sẵn trong ô vẽ 32×32); và khi chọn `Main Camera` lúc Play, Size là `9` còn Current Pixel Ratio là `3:1`. Zoom vào mép sprite: mỗi pixel gốc phải là khối vuông 3×3 sắc cạnh, không nhoè (Point) và không loang màu (Compression None).
 
-Thoát Play rồi xoá hai sprite thử.
+Thoát Play rồi xoá hai sprite thử đi nhé.
 
 ## Thông số giữ xuyên suốt series
 
@@ -210,4 +212,4 @@ Thoát Play rồi xoá hai sprite thử.
 | Crop Frame | Windowbox | Khoá khung nhìn mọi cỡ cửa sổ |
 | Game view | 1536 × 864 | Phóng tròn 3× |
 
-Bài 1 dùng lưới này dựng căn phòng 64 × 36 tile bằng RuleTile và Composite Collider 2D.
+Được rồi, nền pixel art và camera coi như chốt xong. Hẹn anh em ở bài 1, mình sẽ dùng đúng bộ lưới này để dựng căn phòng 64 × 36 tile bằng RuleTile và Composite Collider 2D nhé.

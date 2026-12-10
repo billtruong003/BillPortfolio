@@ -12,15 +12,15 @@ published: true
 featured: false
 ---
 
-Sau khi build xong ba màn, script kiểm tra hình học (pivot, collider, sorting layer, cao độ sàn) chạy qua toàn bộ 18 scene và báo sạch:
+Chào mừng anh em tới bài cuối cùng của series Platformer! Trước khi tổng kết, mình kể nhanh một pha "quê độ" nhớ đời: ngay sau khi build xong ba màn ở bài 15, mình cho chạy script kiểm tra hình học (pivot, collider, sorting layer, cao độ sàn) qua toàn bộ 18 scene và nhận về dòng kết quả mát lòng mát dạ:
 
 ```
 CLEAN across all 18 scenes
 ```
 
-Ngay sau đó, người chơi thử đầu tiên báo thùng gỗ với lá cờ hỏng và không thể qua màn 1. Script chỉ kiểm tra hình học chứ không kiểm tra luật chơi, còn toàn bộ bài test trước đó đều gọi thẳng API như `room.Complete()` hay `gem.Take()` mà chưa từng cho nhân vật đi bộ từ spawn tới cửa thoát.
+Ấy vậy mà vừa gửi link, người chơi thử đầu tiên đã nhắn lại bảo thùng gỗ với lá cờ bị hỏng, không cách nào qua nổi màn 1. Nhìn lại mới thấm: script kia chỉ kiểm tra hình học chứ không kiểm tra luật chơi, còn mấy bài test trước đó toàn gọi thẳng API như `room.Complete()` hay `gem.Take()` mà chưa từng cho nhân vật tự chạy bộ từ điểm spawn tới cửa thoát.
 
-Bài cuối tập trung vào ba công cụ audit đo đúng ba lớp lỗi mà Console không bao giờ báo.
+Bài cuối này mình sẽ cùng anh em dựng ba công cụ audit bắt đúng ba lớp lỗi mà Unity Console không bao giờ báo.
 
 ## Công cụ 1: đọc pixel thật thay vì ô sprite (`ArtAudit`)
 
@@ -95,7 +95,7 @@ namespace Platformer.Debugging
 #endif
 ```
 
-`ArtAudit` đọc trực tiếp file PNG từ đĩa (không cần bật `Read/Write` cho texture), tìm bounding box của các pixel đục (`a > 0.01f`), đổi sang toạ độ thế giới rồi đối chiếu đáy (`dy`) và tâm ngang (`dx`) với `col.bounds`. Lệch vượt ngưỡng `0.1` unit (`1.6` pixel ở 16 PPU) sẽ bị gắn cờ. Bắt buộc gọi `ArtAudit.Run()` trong **Play mode** (từ menu Editor nhỏ hoặc gọi tạm trong `Start` rồi in Console) vì Charger, Cannon, Flyer và Boss chỉ áp kích thước collider từ `EnemyData` trong `Awake`.
+`ArtAudit` đọc thẳng file PNG từ đĩa (khỏi cần bật `Read/Write` cho texture), tìm bounding box của các pixel đục (`a > 0.01f`), đổi sang toạ độ thế giới rồi đối chiếu đáy (`dy`) và tâm ngang (`dx`) với `col.bounds`. Lệch quá `0.1` unit (`1.6` pixel ở 16 PPU) sẽ bị gắn cờ ngay. Nhớ gọi `ArtAudit.Run()` trong **Play mode** nhé các bạn (qua một menu Editor nhỏ hoặc gọi tạm trong `Start` rồi in Console), vì Charger, Cannon, Flyer và Boss chỉ áp kích thước collider từ `EnemyData` lúc `Awake`.
 
 Kết quả trên màn 3 lúc Play:
 
@@ -361,11 +361,11 @@ Lần chạy đầu trên màn 1 khi lỗi bảng va chạm còn nguyên (đi th
 [2.94s @(29.4,2.0)] end
 ```
 
-Không có bất kỳ sự kiện nào: chỉ 6 giây chạy input thật đã phơi bày trọn ba lỗi (thùng không chặn, cờ không kéo, cửa không nhận) mà toàn bộ test gọi API trước đó bỏ sót suốt mười mấy bài.
+Không có bất kỳ sự kiện nào nổ ra luôn: chỉ 6 giây chạy input thật đã lột trần trọn vẹn ba lỗi (thùng không chặn, cờ không kéo, cửa không nhận) mà cả dàn test gọi API trước đó bỏ lọt suốt mười mấy bài.
 
 ![Nhân vật đứng ngay giữa thùng gỗ ở x = 20, như thể thùng không tồn tại](/images/posts/unity-platformer/16/walk-through-box.webp)
 
-Sau khi sửa, chạy 5 chặng input thật qua toàn bộ màn 1 với 0 lần chết:
+Sau khi sửa xong bảng va chạm, mình cho chạy 5 chặng input thật qua hết màn 1 với 0 lần chết:
 
 ```
 [1.06s @(10.9,7.1)] gem 1/5                     nhảy từ sàn lên bệ 1
@@ -399,8 +399,10 @@ Khi dựng lại từng bài trong project sạch và buộc mọi khẳng đị
 | 13 | `1.2` giây bất tử của bài 8 hoàn toàn vô hình | `GraceUntil` được ghi nhưng không script nào đọc để nhấp nháy |
 | 14 | Nền đọc vị trí camera của frame trước | Lệch một nhịp, chỉ lộ khi camera tăng tốc |
 
-Công cụ audit chặn lỗi cũ quay lại; để bắt lỗi mới thì mọi giả định gameplay phải được kiểm chứng bằng số đo thực tế. Mọi bản vá đợt này đã kiểm trong Editor và cần build lại WebGL để xác nhận trực tiếp trên trình duyệt.
+Công cụ audit giúp chặn lỗi cũ quay lại; còn để bắt lỗi mới thì mọi giả định gameplay đều nên được kiểm chứng bằng số đo thực tế. Toàn bộ bản vá đợt này mình đã kiểm kỹ trong Editor, anh em nhớ build lại WebGL để xác nhận thêm một vòng trên trình duyệt cho yên tâm nhé.
 
 ## Kết series
 
-Sau 17 bài, project đi trọn từ import sprite pixel art tới game 3 màn trên WebGL: nhân vật có coyote time, jump buffer, nhảy đôi, bám/bật tường và 3 profile `PlayerData`; camera hai tầng kẹp phòng và rung an toàn trong `shakeMargin`; bốn loại địch cùng boss dùng chung `StompCheck` và `Probe`; lớp `GameFeel` tách rời hoàn toàn khỏi gameplay; tái sử dụng nguyên vẹn `PrefabPool` và `CameraShake` từ series shmup; và ba công cụ audit (`ArtAudit`, `ReachAudit`, `Playtest`) thay cho việc đợi người chơi phát hiện lỗi.
+Cảm ơn anh em đã đồng hành trọn vẹn 17 bài của series Platformer! Nhìn lại cả chặng đường từ lúc loay hoay sửa import sprite pixel art cho tới khi xuất được con game 3 màn chạy mượt trên WebGL cũng đã tay phết: nhân vật đủ bài coyote time, jump buffer, nhảy đôi, bám/bật tường và 3 profile `PlayerData`; camera hai tầng kẹp phòng và rung an toàn trong `shakeMargin`; bốn loại địch cùng trận boss Brute dùng chung `StompCheck` và `Probe`; lớp `GameFeel` tách rời hoàn toàn khỏi gameplay; tái sử dụng gọn gàng `PrefabPool` và `CameraShake` từ series shmup; và cuối cùng là bộ ba công cụ audit (`ArtAudit`, `ReachAudit`, `Playtest`) thay cho việc đợi người chơi đi báo lỗi giùm.
+
+Chúc anh em tự tay dựng được những màn chơi platformer thật "đã tay" từ bộ nền tảng này. Hẹn gặp lại mọi người ở các series tiếp theo nha!

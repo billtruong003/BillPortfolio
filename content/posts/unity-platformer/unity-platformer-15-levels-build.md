@@ -12,7 +12,7 @@ published: true
 featured: false
 ---
 
-Bài này ghép các scene đã dựng thành game chơi được trên trình duyệt: chuỗi 3 màn nối tiếp có lưu tiến trình, màn chọn nhân vật dùng lại `PlayerData` của bài 7, HUD đếm ngọc cùng thanh máu boss giữ nguyên góc pixel, và cấu hình build WebGL.
+Gần về đích rồi anh em ơi! Ở bài 15 này, mình sẽ ghép toàn bộ các scene lab rời rạc từ đầu series thành một game hoàn chỉnh chơi được ngay trên trình duyệt: chuỗi 3 màn nối tiếp có lưu tiến trình, màn chọn nhân vật xài lại `PlayerData` bài 7, HUD đếm ngọc cùng thanh máu boss giữ nguyên góc pixel, và phần cấu hình build WebGL để né mấy pha "bất ngờ" lúc xuất file.
 
 ![Màn chọn màn: ba ô màn 1, 2, 3 với màn 2 và 3 có ổ khoá; bên dưới là ba nhân vật, nhân vật thứ hai được chọn, tên hiện ở dưới là Nhẹ; dưới cùng là nút Xoá tiến trình](/images/posts/unity-platformer/15/level-select.webp)
 
@@ -136,7 +136,7 @@ namespace Platformer.Core
 }
 ```
 
-Trên WebGL, `PlayerPrefs` lưu vào IndexedDB của trình duyệt nên giữ nguyên sau khi tải lại trang. Dùng `static class` thay vì `MonoBehaviour` singleton `DontDestroyOnLoad` vì toàn bộ trạng thái đã nằm trong `PlayerPrefs`, tránh thêm một nguồn lỗi thứ tự khởi tạo.
+Trên WebGL, `PlayerPrefs` tự lưu vào IndexedDB của trình duyệt nên tải lại trang vẫn giữ nguyên tiến trình. Mình chọn `static class` thay vì `MonoBehaviour` singleton `DontDestroyOnLoad` vì toàn bộ trạng thái vốn đã nằm trong `PlayerPrefs` rồi, đỡ đẻ thêm một nguồn lỗi thứ tự khởi tạo cho mệt người.
 
 ## LevelRunner
 
@@ -293,7 +293,7 @@ namespace Platformer.UI
 }
 ```
 
-Xoá `RoomLog` tạm của bài 9 khỏi `Room`. Trong `HUD`, dựng `GemPlate` neo góc trên trái gồm `Image` Sliced (`Button_05`), icon ngọc `16 × 16` và `TMP_Text`, gắn `HudGems` vào `HUD`. Nhờ `RoomState.Register` ở bài 9 phát `GemChanged` mỗi khi có viên ngọc đăng ký, HUD sẽ không bị kẹt ở `0/0` nếu `Start` của nó chạy trước các viên ngọc.
+Anh em nhớ xoá `RoomLog` tạm của bài 9 khỏi `Room` đi nhé. Trong `HUD`, mình dựng `GemPlate` neo góc trên trái gồm `Image` Sliced (`Button_05`), icon ngọc `16 × 16` và `TMP_Text`, rồi gắn `HudGems` vào `HUD`. Nhờ `RoomState.Register` ở bài 9 phát `GemChanged` mỗi khi có viên ngọc đăng ký, HUD sẽ không bị kẹt ở `0/0` kể cả khi `Start` của nó chạy trước các viên ngọc.
 
 ![Góc trên trái màn chơi: khung xám nhạt với icon ngôi sao và chữ 4/5](/images/posts/unity-platformer/15/hud-gems.webp)
 
@@ -382,7 +382,7 @@ BossBar            BossHealthBar, luôn bật
         └── Fill   Image (Button_15, Sliced), Slider kéo chiều rộng của cái này
 ```
 
-Bắt buộc tách `Body` làm con thay vì gán `root = gameObject`: nếu `BossBar` tự `SetActive(false)` trong `Awake`, Unity gọi `OnDisable` huỷ đăng ký `HealthChanged` và thanh máu sẽ không bao giờ hiện lại khi boss trúng đòn. Object lắng nghe sự kiện phải luôn bật, chỉ tắt phần hiển thị con.
+Một cái bẫy UI khá phổ biến: anh em bắt buộc phải tách `Body` làm con thay vì gán `root = gameObject`. Nếu `BossBar` tự gọi `SetActive(false)` trong `Awake`, Unity chạy ngay `OnDisable` huỷ đăng ký `HealthChanged`, thế là thanh máu im bặt không bao giờ chịu hiện lại khi boss trúng đòn đâu nhé. Object lắng nghe sự kiện phải luôn bật, mình chỉ tắt phần hiển thị con thôi.
 
 ### Bảng qua màn
 
@@ -519,7 +519,7 @@ namespace Platformer.UI
 }
 ```
 
-Cả nút màn lẫn nút nhân vật sinh động từ catalog bằng chung một prefab `48 × 48` (`Button_01` Sliced) có hai `Image` con tên `Number` (giữa) và `Badge` (góc dưới phải). Chú ý bắt buộc copy `var scene = entry.sceneName;` và `var index = i;` trong vòng `for` vì lambda trong C# bắt theo biến chứ không theo giá trị. Dựng scene `LevelSelect` với cùng Canvas Scaler như HUD, thêm `Grid` (Grid Layout Group `48 × 48`, spacing `12`, 5 cột), `CharacterRow` (Horizontal Layout Group, spacing `12`), `CharacterLabel` và nút "Xoá tiến trình" gắn vào `ResetProgress`.
+Cả nút màn lẫn nút nhân vật đều sinh động từ catalog bằng chung một prefab `48 × 48` (`Button_01` Sliced) có hai `Image` con tên `Number` (giữa) và `Badge` (góc dưới phải). Nhớ kỹ là phải copy `var scene = entry.sceneName;` và `var index = i;` trong vòng `for` nhé các bạn, vì lambda trong C# bắt theo biến chứ không theo giá trị, quên dòng này là bấm nút nào cũng nhảy vô cùng một màn đấy. Dựng scene `LevelSelect` với cùng Canvas Scaler như HUD, thêm `Grid` (Grid Layout Group `48 × 48`, spacing `12`, 5 cột), `CharacterRow` (Horizontal Layout Group, spacing `12`), `CharacterLabel` và nút "Xoá tiến trình" gắn vào `ResetProgress`.
 
 ## Tổng kết lỗi thứ tự khởi tạo
 
@@ -535,6 +535,8 @@ Bốn lỗi xuyên suốt series đều xuất phát từ việc giả định t
 Unity chỉ đảm bảo hai điều: trên cùng một object thì `Awake` rồi tới `OnEnable`; còn `Start` của mọi object luôn chạy sau khi toàn bộ `Awake`/`OnEnable` trong scene đã xong.
 
 ## Build lên web
+
+Phần build WebGL trong Unity hay có mấy quả bất ngờ lúc bấm Build xong mở trình duyệt lên mới thấy (trắng trang, lỗi header nén, hoặc khung hình bị giãn). Mình gom lại gọn thành hai phần dưới đây để anh em né hết từ đầu.
 
 ### Khoá khung nhìn bằng Windowbox
 
@@ -564,4 +566,4 @@ Bản build nặng ~50 MB (`wasm` 41 MB, `data` 10.7 MB), nên host riêng thay 
 
 Khởi chạy từ `LevelSelect` sau khi xoá tiến trình: màn 1 mở, màn 2-3 khoá, nhân vật mặc định Cân bằng. Chọn nhân vật thứ hai đổi tên sang "Nhẹ"; vào màn 1 motor nhận đúng tốc độ chạy `10.5`, lực nhảy `30.95`, 2 lần nhảy và controller `Char2`. Nhặt đủ 5 ngọc -> HUD `5/5`, cửa mở, chạm cửa hiện `ClearPanel` và mở khoá màn 2 khi về bản đồ; màn 3 thanh máu boss ẩn ban đầu, hiện ra ở cú giẫm đầu tiên và tụt về `2/3` giữ nguyên góc 9-slice; tải lại trang giữ nguyên tiến trình và nhân vật, bấm "Xoá tiến trình" đặt lại từ đầu.
 
-Game đã chạy trên web nhưng người chơi thử đầu tiên báo không qua nổi màn 1. Bài 16 chốt series bằng ba công cụ audit giúp bắt trọn nhóm lỗi im lặng này.
+Game lên web chạy ngon rồi đấy, nhưng khoan ăn mừng vội nha anh em: người chơi thử đầu tiên mở lên lại báo không qua nổi màn 1! Bài 16 cũng là bài chốt series, mình sẽ chia sẻ ba công cụ audit giúp tóm gọn cả nhóm lỗi im lặng kiểu này.

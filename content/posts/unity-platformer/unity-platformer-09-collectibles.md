@@ -12,17 +12,17 @@ published: true
 featured: false
 ---
 
-Bài này thêm mục tiêu cho căn phòng: 5 viên ngọc rải khắp phòng, cửa thoát chỉ mở khi nhặt đủ, và 2 thùng gỗ chắn đường có thể giẫm vỡ hoặc nhảy qua.
+Chào anh em, tới bài 9 là căn phòng của mình bắt đầu có "mục tiêu" thật sự rồi đây: rải 5 viên ngọc khắp phòng, nhặt đủ mới mở cửa thoát, kèm thêm 2 thùng gỗ chắn đường để giẫm vỡ hoặc nhảy qua.
 
 ![Toàn cảnh căn phòng: 5 viên ngọc, 2 thùng, 2 lá cờ, 2 bẫy, điểm Spawn và cửa thoát sau hai cột](/images/posts/unity-platformer/09/room-goals.webp)
 
-Trong lúc dựng mình gặp ba lỗi hoàn toàn im lặng trong Console: bộ đếm ngọc đứng im ở 0 dù ngọc biến mất khỏi màn hình, thùng gỗ lơ lửng cách mặt cỏ 5 pixel, và nhân vật đi xuyên qua thùng, cờ lẫn cửa thoát.
+Cũng ngay bài này, lúc dựng mình dính liền ba lỗi cực kỳ khó chịu vì Unity Console im phăng phắc, không báo đỏ một dòng nào: bộ đếm ngọc đứng im ở 0 dù ngọc biến mất khỏi màn hình, thùng gỗ lơ lửng cách mặt cỏ 5 pixel, và nhân vật đi thẳng xuyên qua thùng, cờ lẫn cửa thoát.
 
 ## Luật giẫm dùng chung (StompCheck)
 
-Thùng gỗ ở bài này và toàn bộ địch ở bài 10-12 đều dùng chung một quy tắc giẫm. Viết rải rác mỗi nơi một kiểu rất dễ dính hai lỗi kinh điển của platformer: nhảy từ dưới lên đội đầu vào thùng treo hoặc địch mà vẫn tính là giẫm, hoặc rơi đúng lên đầu nhưng chết oan vì lúc Unity báo va chạm hai collider đã lún nhẹ vào nhau.
+Thùng gỗ ở bài này và toàn bộ địch ở bài 10-12 đều xài chung một quy tắc giẫm. Nếu anh em viết rải rác mỗi nơi một kiểu thì rất dễ dính hai lỗi kinh điển của game platformer: nhảy từ dưới lên đội đầu vào thùng treo hay địch mà vẫn tính là giẫm, hoặc rơi đúng lên đầu nhưng chết oan vì tới lúc Unity báo va chạm hai collider đã lún nhẹ vào nhau rồi.
 
-Điều kiện đúng chỉ gồm hai vế: nhân vật đang rơi (hoặc đứng yên theo chiều dọc), và chân không thấp hơn đỉnh mục tiêu quá một khoảng dung sai nhỏ.
+Điều kiện chuẩn chỉ gồm hai vế thôi: nhân vật phải đang rơi (hoặc đứng yên theo chiều dọc), và chân không thấp hơn đỉnh mục tiêu quá một khoảng dung sai nhỏ.
 
 ![Ba trường hợp: đang rơi và chân trên đỉnh thùng thì tính là giẫm; đang bay lên đội đầu thì không tính; đụng cạnh với chân thấp hơn đỉnh quá 0.35 thì không tính](/images/posts/unity-platformer/09/stomp-check.webp)
 
@@ -50,17 +50,17 @@ namespace Platformer.Common
 }
 ```
 
-Đặt `static class` vì phép kiểm tra không cần giữ trạng thái; overload thứ hai nhận thẳng hai `Collider2D` để lấy `bounds.min.y` (chân nhân vật) và `bounds.max.y` (đỉnh mục tiêu). Ngưỡng `0.01f` thay vì `0` để tránh nhiễu vận tốc dọc khi đang đứng trên mặt đất. Với thùng gỗ, lúc Unity báo va chạm chân nhân vật vẫn nằm trên đỉnh thùng 0.015 unit (khoảng đệm Physics 2D ở bài 1); `tolerance = 0.35f` dành để gánh độ lún giữa hai collider khi giẫm địch ở bài 10.
+Mình để `static class` vì phép kiểm tra này không cần giữ trạng thái; overload thứ hai nhận thẳng hai `Collider2D` để lấy `bounds.min.y` (chân nhân vật) và `bounds.max.y` (đỉnh mục tiêu). Mình chọn ngưỡng `0.01f` thay vì `0` để tránh nhiễu vận tốc dọc khi đang đứng trên mặt đất. Với thùng gỗ, lúc Unity báo va chạm chân nhân vật vẫn nằm trên đỉnh thùng 0.015 unit (khoảng đệm Physics 2D ở bài 1); còn `tolerance = 0.35f` là để gánh độ lún giữa hai collider khi giẫm địch ở bài 10 nhé.
 
 ## Thùng gỗ
 
 ### Pivot và collider theo hình vẽ thật
 
-Mở `Objects/Boxes/1_Idle.png` trong Sprite Editor: ô sprite rộng 32 × 32 pixel nhưng thùng chỉ chiếm 22 × 22 ở giữa, thừa 5 pixel trống ở cả bốn cạnh.
+Anh em mở `Objects/Boxes/1_Idle.png` trong Sprite Editor lên xem thử: ô sprite rộng 32 × 32 pixel nhưng hình cái thùng chỉ chiếm 22 × 22 ở giữa, thừa tới 5 pixel trống ở cả bốn cạnh.
 
 ![Sprite Editor của 1_Idle.png: thùng 22x22 nằm giữa ô 32x32, khoảng trống 5 pixel ở đáy được đánh dấu, Pivot Custom 0.5, 0.15625](/images/posts/unity-platformer/09/box-sprite-editor.webp)
 
-Nếu dùng `Bottom Center`, pivot nằm ở đáy ô, thấp hơn đáy hình vẽ 5 pixel. Đặt thùng tại `y = 2` (mặt sàn) thì hình vẽ bắt đầu từ `y = 2.3125` và lơ lửng; để pivot `Center` đặt tại `y = 3` cũng bị y hệt. Phải đặt pivot đúng đáy hình vẽ trong Sprite Editor:
+Nếu dùng `Bottom Center`, pivot nằm ở đáy ô, tức là thấp hơn đáy hình vẽ 5 pixel. Lúc đặt thùng tại `y = 2` (mặt sàn) thì hình vẽ bắt đầu từ `y = 2.3125` và trông lơ lửng ngay; để pivot `Center` đặt tại `y = 3` cũng bị y hệt. Cách sạch nhất là đặt pivot đúng đáy hình vẽ ngay trong Sprite Editor:
 
 | Thiết lập | Giá trị | Ghi chú |
 |---|---|---|
@@ -68,13 +68,13 @@ Nếu dùng `Bottom Center`, pivot nằm ở đáy ô, thấp hơn đáy hình v
 | Custom Pivot | `(0.5, 0.15625)` | `5 / 32` cho khoảng trống 5 pixel ở đáy ô |
 | Box Collider 2D | Size `(1.375, 1.375)`, Offset `(0, 0.6875)` | 22 px = 1.375 unit; tâm collider cao hơn pivot nửa chiều cao |
 
-Frame 0 của `1_Hit.png` là thùng ép dẹp màu trắng để tạo chớp lúc bị giẫm, không phải lỗi import. Box Collider 2D mặc định lấy kích thước cả ô 2 × 2 unit sẽ chặn nhân vật từ xa 5 pixel và cho giẫm trúng khoảng không phía trên thùng, nên buộc phải chỉnh ôm sát 1.375. Ở độ zoom bình thường, khe hở 5 pixel giữa thùng và mặt cỏ rất dễ lọt mắt cho tới khi người chơi thử đầu tiên chỉ ra.
+Frame 0 của `1_Hit.png` là thùng ép dẹp màu trắng để tạo chớp lúc bị giẫm, chứ không phải lỗi import đâu nhé các bạn. Box Collider 2D mặc định lấy kích thước cả ô 2 × 2 unit sẽ chặn nhân vật từ xa 5 pixel và cho giẫm trúng khoảng không phía trên thùng, nên buộc phải chỉnh ôm sát 1.375. Để zoom bình thường nhìn thoáng qua rất dễ bỏ sót khe hở 5 pixel này, tới lúc có người vào test game mới giật mình nhận ra.
 
 ![Bên trái: pivot giữa ô, collider cả ô 2x2, hình thùng lơ lửng trên cỏ. Bên phải: pivot ở đáy hình vẽ, collider 1.375 ôm sát thùng nằm trên cỏ](/images/posts/unity-platformer/09/box-pivot-wrong-vs-right.webp)
 
 ### Thùng đặc và BreakableBox
 
-Tiêu chí dùng xuyên suốt series: thứ gì chặn đường hoặc đứng lên được thì dùng collider đặc (`OnCollisionEnter2D`), thứ chỉ cần phát hiện chạm thì dùng trigger (`OnTriggerEnter2D`). Tạo `Assets/_Platformer/Scripts/Level/BreakableBox.cs`:
+Mình thống nhất một tiêu chí xuyên suốt series cho dễ nhớ: thứ gì chặn đường hoặc đứng lên được thì dùng collider đặc (`OnCollisionEnter2D`), còn thứ chỉ cần phát hiện chạm thì dùng trigger (`OnTriggerEnter2D`). Anh em tạo `Assets/_Platformer/Scripts/Level/BreakableBox.cs`:
 
 ```csharp
 using UnityEngine;
@@ -174,15 +174,15 @@ Dựng `Box_1` tại `(20, 2, 0)` trong `Level`, rồi nhân bản thành `Box_2
 
 ## Bảng va chạm (Layer Collision Matrix)
 
-Trong **Edit > Project Settings > Physics 2D > Layer Collision Matrix**, cặp layer nào bỏ tick sẽ bỏ qua nhau hoàn toàn cả va chạm đặc lẫn trigger, không có bất kỳ cảnh báo nào. Project này dùng chung với series shmup nên ô `Default × Player` đã bị tắt từ game trước:
+Đây là chỗ làm khối anh em đau đầu khi làm game trong Unity. Trong **Edit > Project Settings > Physics 2D > Layer Collision Matrix**, cặp layer nào bỏ tick sẽ lờ nhau hoàn toàn cả va chạm đặc lẫn trigger, và Unity không hề báo một lời cảnh báo nào. Vì project này dùng chung với series shmup nên ô `Default × Player` đã bị tắt từ game trước:
 
 ![Layer Collision Matrix: ô hàng Default cột Player bỏ trống, được khoanh đỏ](/images/posts/unity-platformer/09/collision-matrix.webp)
 
-Khi để thùng, cờ và cửa ở layer `Default`, nhân vật chạy từ `x = 16` đi thẳng xuyên qua `Box_1` (vượt qua `x = 20.5` thay vì dừng tại `x = 18.70`), cờ không kéo lên, cửa không nhận, cả màn không thắng nổi mà Console sạch trơn.
+Hậu quả là khi để thùng, cờ và cửa ở layer `Default`, nhân vật chạy từ `x = 16` đi thẳng xuyên qua `Box_1` (vượt qua `x = 20.5` thay vì dừng tại `x = 18.70`), cờ không kéo lên, cửa không nhận, cả màn không thắng nổi mà Console vẫn sạch trơn.
 
 ![Bên trái: thùng ở layer Ground, nhân vật bị chặn ngay trước thùng. Bên phải: thùng ở layer Default, nhân vật đi xuyên qua thùng](/images/posts/unity-platformer/09/box-blocked-vs-through.webp)
 
-Bảng va chạm là một phần luật chơi nhưng nằm ngoài code, scene và prefab, nên đọc code bao nhiêu lần cũng không thấy. Đừng gom gameplay object vào `Default`; thêm User Layer `Pickup`, phân bổ rõ rồi kiểm tra hàng `Player` tick đủ cả bốn layer sau (sau đó gán `Box_1`, `Box_2` sang `Ground`):
+Bảng va chạm là một phần luật chơi nhưng lại nằm ngoài code, scene lẫn prefab, nên anh em có đọc đi đọc lại code bao nhiêu lần cũng không thấy lỗi đâu. Kinh nghiệm là đừng gom gameplay object vào `Default`; mình thêm User Layer `Pickup`, phân bổ rõ ràng rồi kiểm tra hàng `Player` tick đủ cả bốn layer dưới đây (xong xuôi nhớ chuyển `Box_1`, `Box_2` sang `Ground` nhé):
 
 | Object | Layer | Lý do |
 |---|---|---|
@@ -195,7 +195,7 @@ Bảng va chạm là một phần luật chơi nhưng nằm ngoài code, scene v
 
 ### RoomState tự đếm ngọc
 
-Thay vì gõ tay `gemsTotal = 5` vào Inspector của cửa (rất dễ lệch khi thêm viên thứ 6), mỗi viên ngọc tự đăng ký với `RoomState` lúc khởi chạy. Tạo `Assets/_Platformer/Scripts/Level/RoomState.cs` và gắn lên object `Room`:
+Thay vì gõ tay `gemsTotal = 5` vào Inspector của cửa (sau này thêm viên thứ 6 mà quên sửa là lệch ngay), mình cho mỗi viên ngọc tự đăng ký với `RoomState` lúc khởi chạy. Anh em tạo `Assets/_Platformer/Scripts/Level/RoomState.cs` rồi gắn lên object `Room`:
 
 ```csharp
 using System.Collections.Generic;
@@ -348,7 +348,7 @@ Viên 3 là chỗ nhảy đôi (bài 4) phát huy tác dụng: bệ 3 cao hơn b
 
 ## Lỗi bộ đếm ngọc đứng im ở 0
 
-Khi chưa có HUD (bài 15), gắn tạm `Assets/_Platformer/Scripts/Debug/RoomLog.cs` vào `Room` để log Console (dùng namespace `Platformer.Debugging` thay vì `Platformer.Debug` để khỏi che `UnityEngine.Debug`):
+Khi chưa có HUD (bài 15), mình gắn tạm `Assets/_Platformer/Scripts/Debug/RoomLog.cs` vào `Room` để log Console (nhớ dùng namespace `Platformer.Debugging` thay vì `Platformer.Debug` để khỏi đụng `UnityEngine.Debug` nha anh em):
 
 ```csharp
 using UnityEngine;
@@ -405,7 +405,7 @@ Ngọc 0/4
 Ngọc 0/5
 ```
 
-Nguyên nhân: cả `Take()` lẫn `RoomState.Collect()` đều kiểm tra `Taken` để chống đếm trùng. Vì `Take()` đặt `Taken = true` trước, đến lúc `Collect()` chạy `if (!gems.Contains(gem) || gem.Taken) return;` thì thoát im lặng, không tăng bộ đếm và không phát sự kiện. Đảo thứ tự gọi `room.Collect(this)` trước khi gán `Taken = true` thì log chạy đủ cả vòng:
+Lý do rất gọn: cả `Take()` lẫn `RoomState.Collect()` đều kiểm tra `Taken` để chống đếm trùng. Vì `Take()` đặt `Taken = true` trước, tới lúc `Collect()` chạy `if (!gems.Contains(gem) || gem.Taken) return;` là thoát im lặng luôn, không tăng bộ đếm mà cũng chẳng phát sự kiện. Chỉ cần đảo thứ tự gọi `room.Collect(this)` trước khi gán `Taken = true` là log chạy mượt cả vòng:
 
 ```
 Ngọc 0/1
@@ -509,6 +509,6 @@ Kết quả đo bằng input thật:
 ![Ba khung: giẫm lần 1 thùng chớp trắng và người nảy lên, thùng về dáng cũ, giẫm lần 2 thùng vỡ](/images/posts/unity-platformer/09/stomp-sequence.webp)
 
 - Nhặt 4 viên rồi đi vào cúp trắng: đi xuyên qua, không có `Qua phòng`. Nhặt nốt viên thứ 5: Console in `Ngọc 5/5` và `Đủ ngọc, cửa mở`, cúp sáng vàng; chạy từ `x = 57` chạm mép trigger tại `x = 57.18` (mép phải collider `57.78` chạm mép trái trigger `57.75`) in `Qua phòng`.
-- Kiểm tra nhanh các cạnh: chết ở bẫy sau khi nhặt vài viên thì số ngọc giữ nguyên; nhân bản thêm viên thứ 6 thì Console tự in `Ngọc 0/6`; tạm bỏ tick `Interactable × Player` trong bảng va chạm sẽ thấy cờ và cửa tê liệt ngay (nhớ tick lại).
+- Mẹo kiểm tra nhanh vài ca biên cho chắc ăn: chết ở bẫy sau khi nhặt vài viên thì số ngọc giữ nguyên; nhân bản thêm viên thứ 6 thì Console tự in `Ngọc 0/6`; thử bỏ tick `Interactable × Player` trong bảng va chạm sẽ thấy cờ và cửa tê liệt ngay (xong nhớ tick lại nhé).
 
-Khi xong HUD ở bài 15, xoá `RoomLog` khỏi `Room`. Bài 10 thêm kẻ địch đi tuần trên bệ dùng lại đúng `StompCheck` vừa viết.
+Khi làm xong HUD ở bài 15 thì anh em nhớ gỡ `RoomLog` khỏi `Room` đi cho gọn. Hẹn gặp anh em ở bài 10, mình sẽ thêm kẻ địch đi tuần trên bệ và xài lại đúng hàm `StompCheck` vừa viết hôm nay.

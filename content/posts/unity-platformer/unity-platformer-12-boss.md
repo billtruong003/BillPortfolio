@@ -12,13 +12,13 @@ published: true
 featured: false
 ---
 
-Bộ art không có động tác tấn công cho nhân vật, chỉ chạy, nhảy và giẫm. Vì vậy trận boss không bào máu bằng vũ khí mà buộc boss tự đặt mình vào thế hở: báo hiệu, lao hết tốc lực đâm vào vách rồi đứng thở dốc.
+Tới bài 12 rồi, làm boss thôi anh em! Có một điểm khá thú vị ở bộ art này là nhân vật của mình không có vũ khí hay động tác đánh đấm gì cả, chỉ biết chạy, nhảy và giẫm. Thế nên trận boss Brute không đi theo kiểu đứng xa spam đạn bào máu, mà phải thiết kế để chính con boss tự lộ sơ hở: khựng lại báo hiệu, lao hết tốc lực đâm vào vách rồi đứng thở dốc chờ anh em nhảy xuống giẫm.
 
 ![Bốn khung trận đấu: boss khựng lại báo hiệu, lao tới với chiếc lưỡi quét ra, đâm vách và đứng thở dốc trong lúc người chơi nhảy lên, người chơi giẫm trúng và boss chớp trắng](/images/posts/unity-platformer/12/boss-cycle.webp)
 
 ## Vòng trận và nhịp nhanh dần
 
-Boss lao qua lại giữa hai vách theo nhịp đoán được (không đuổi theo nhân vật), giữ đỉnh vách luôn là chỗ đứng an toàn:
+Boss sẽ lao qua lại giữa hai vách theo nhịp đọc được (chứ không đuổi bám sát nhân vật), để đỉnh vách lúc nào cũng là điểm an toàn cho anh em đứng căn thời cơ:
 
 | Trạng thái | Hành vi | Thời lượng | Khi chạm vào |
 |---|---|---|---|
@@ -31,7 +31,7 @@ Boss lao qua lại giữa hai vách theo nhịp đoán được (không đuổi 
 
 Ba thông số chốt nhịp trận đấu: `Telegraph 0.9s` là thời gian phản ứng (xuống `0.3s` không kịp né, lên `2s` bị lê thê); `Charge 13` unit/giây nhanh hơn tốc độ chạy `9` nên không thể chạy thoát mà phải nhảy lên vách; `Recover 1.8s` vừa đủ nhảy xuống trừng phạt (kéo lên `4s` trận sẽ chán). Hết `Recover` hoặc `Hurt`, boss quay đầu vào `Telegraph`.
 
-Thay vì thêm chiêu mới, mỗi lần trúng đòn thời gian `Telegraph` và `Recover` nhân với `rampPerHit = 0.75` để tăng nhịp dần:
+Thay vì phải vẽ hay code thêm chiêu thức mới cho từng pha, mình dùng một mẹo nhỏ nhưng cực hiệu quả: sau mỗi lần boss trúng đòn, cả `Telegraph` lẫn `Recover` đều nhân với `rampPerHit = 0.75` để nhịp trận siết dần lại, đánh tới pha cuối tim đập rõ nhanh hơn hẳn:
 
 | Lần trúng đòn | Telegraph | Recover |
 |---|---|---|
@@ -45,7 +45,7 @@ Nhân bản scene hiện tại thành `Room_Boss` (`Ctrl+D` trong Project), xoá
 
 ![Scene view: bên trái là khối vách 4 ô, mặt trên ở y = 6; bên phải là đấu trường từ x 52 tới 62 với boss đứng ở x 58 trước cúp](/images/posts/unity-platformer/12/arena.webp)
 
-Vách cao 4 ô thấp hơn cú nhảy thường (`5.2` unit) để nhân vật đứng chờ trên đỉnh `y = 6`, còn đấu trường rộng 10 ô (`x = 52..62`) chứa sẵn Ngọc 4 và cửa thoát. Lưu ý: sửa tile bằng Tile Palette thì Unity tự cập nhật collider, nhưng nếu sửa tile bằng code lúc runtime thì `TilemapCollider2D` không tự báo đổi và `CompositeCollider2D` vẫn giữ tường vô hình cũ; phải ép dựng lại hình:
+Vách cao 4 ô thấp hơn cú nhảy thường (`5.2` unit) để nhân vật đứng chờ gọn trên đỉnh `y = 6`, còn đấu trường rộng 10 ô (`x = 52..62`) chứa sẵn Ngọc 4 và cửa thoát. Nhắn nhẹ một lưu ý dễ dính chưởng cho anh em: sửa tile bằng Tile Palette thì Unity tự cập nhật collider, nhưng nếu sửa tile bằng code lúc runtime thì `TilemapCollider2D` không tự báo đổi và `CompositeCollider2D` vẫn giữ tường vô hình cũ; lúc đó phải ép dựng lại hình như thế này:
 
 ```csharp
 tilemapCollider.enabled = false;
@@ -59,11 +59,11 @@ Cắt 5 sheet trong `Enemies/Brute` (`Idle`, `Run`, `Run_Attack`, `Attack`, `Hit
 
 ![Hai ô 72 x 48 phóng to: ở Idle thân con boss nằm lệch về nửa phải ô, tâm thân ở 48.5 pixel trong khi tâm ô ở 36 pixel; ở Run_Attack chiếc lưỡi quét ra tới tận mép trái ô](/images/posts/unity-platformer/12/brute-cell.webp)
 
-Nếu dùng `Bottom Center` (`x = 36`), pivot lệch trái tới `12.5` pixel (`0.78` unit). Bản đầu mình còn đặt collider `2.6 × 2.6` theo ô, khiến nhân vật đứng cách xa nửa ô bên trái vẫn chết còn nhảy đúng đầu lại hụt vào khoảng không:
+Nếu dùng `Bottom Center` (`x = 36`), pivot lệch trái tới `12.5` pixel (`0.78` unit). Bản đầu mình còn lỡ đặt collider `2.6 × 2.6` theo nguyên ô, thế là nhân vật đứng cách xa nửa ô bên trái vẫn lăn ra chết, còn nhảy đúng đầu boss lại hụt vào khoảng không:
 
 ![Collider theo ô 2.6 x 2.6 màu đỏ lệch hẳn sang trái và cao quá đầu boss, collider theo thân 1.7 x 1.6 màu xanh ôm vừa con boss](/images/posts/unity-platformer/12/collider-cell-vs-body.webp)
 
-Khi Slice cả 5 sheet, đặt **Pivot** `Custom` ở `(0.6736, 0)` (`48.5 / 72`) rồi **Apply**: lúc `flipX` lật hướng, thân boss xoay quanh đúng tâm thân nên không bị nhảy vị trí. Collider trong `Enemy_Brute` thu gọn thành `1.7 × 1.6`, offset `(0, 0.8)`.
+Lúc Slice cả 5 sheet, anh em đặt **Pivot** `Custom` ở `(0.6736, 0)` (`48.5 / 72`) rồi bấm **Apply**: nhờ vậy khi `flipX` lật hướng, thân boss xoay quanh đúng tâm thân mà không bị nhảy vị trí. Collider trong `Enemy_Brute` mình thu gọn về `1.7 × 1.6`, offset `(0, 0.8)`.
 
 ## EnemyData của Brute
 
@@ -293,11 +293,11 @@ Log thực tế khi nhân vật nhảy xuống giẫm boss rồi giữ yên trê
 2.56  player died: Brute
 ```
 
-Địch thường chết ngay sau cú giẫm đầu tiên nên không có lần chạm thứ hai. Boss thì sống sót và sang `Hurt`. Sau 0.58s nhân vật rơi lại đúng đầu boss lúc `Vulnerable == false`, lọt vào nhánh `else` và chết oan vì chính cú đánh trúng. Phải tách rạch ròi `Vulnerable` (chỉ `Recover` nhận sát thương) khỏi `Dangerous` (chỉ `Idle`, `Telegraph`, `Charge` mới giết nhân vật). Khi `Recover`, `Hurt` hoặc `Dead`, chạm ngang hay rơi trúng boss đều an toàn.
+Địch thường chết ngay sau cú giẫm đầu tiên nên chẳng bao giờ có lần chạm thứ hai. Boss thì khác: nó còn sống và chuyển pha sang `Hurt`. Đúng 0.58s sau nhân vật rơi lại lên đầu boss lúc `Vulnerable == false`, lọt thẳng vào nhánh `else` rồi chết oan ngay vì chính cú đánh trúng của mình. Vậy nên phải tách rạch ròi `Vulnerable` (chỉ `Recover` mới nhận sát thương) khỏi `Dangerous` (chỉ `Idle`, `Telegraph`, `Charge` mới giết nhân vật). Còn lúc boss đang `Recover`, `Hurt` hay `Dead` thì chạm ngang hay rơi trúng đều an toàn hết nhé anh em.
 
 ### Hộp dò vách suy từ collider
 
-Bản đầu gõ cứng chiều cao hộp dò `2.0` quanh tâm collider. Khi thu collider về `1.7 × 1.6`, tâm collider hạ xuống `0.8` trên chân khiến hộp cao `2.0` thò xuống dưới mặt cỏ `0.2` unit: boss vừa vào `Charge` đã coi chính mặt sàn là vách và đứng im tại chỗ. Dùng `Probe.WallAhead` thì chiều cao tự tính thành `1.6 - 2 × 0.25 = 1.1`, luôn nằm gọn trong thân.
+Lỗi thứ hai từng làm mình đứng hình vài phút: bản đầu gõ cứng chiều cao hộp dò `2.0` quanh tâm collider. Khi thu collider về `1.7 × 1.6`, tâm collider hạ xuống `0.8` trên chân khiến hộp cao `2.0` thò xuống dưới mặt cỏ `0.2` unit. Kết quả là boss vừa vào `Charge` đã tưởng chính mặt sàn là vách và đứng im ru tại chỗ. Chuyển sang `Probe.WallAhead` thì chiều cao tự tính thành `1.6 - 2 × 0.25 = 1.1`, nằm gọn lỏn trong thân boss.
 
 ![Bên trái con boss là hộp dò cao 2.0 màu đỏ thò xuống dưới mặt cỏ; bên phải là hộp dò tính từ collider, cao 1.1, nằm gọn trong chiều cao thân](/images/posts/unity-platformer/12/probe-typed-vs-derived.webp)
 
@@ -325,6 +325,6 @@ Cho nhân vật đứng trên đỉnh vách `x = 49.6`, mỗi lần boss đâm v
 | `9.44 -> 10.46 s` | `Recover` `1.02s` |
 | `12.26 s` | Giẫm lần 3: máu `1 -> 0`, boss chết |
 
-Hai điểm dừng `53.06` và `61.12` khớp kỳ vọng `53.05` và `60.95` (`mặt vách ± (0.85 + 0.05 + 0.15)`, sai số bên phải 0.17 nhỏ hơn một bước lao `0.26` unit), và các mốc thời gian khớp bảng `Ramp` trong vòng một bước vật lý. Chọn `Boss_Brute` lúc Play có thể quan sát khung gizmo đổi đỏ khi nguy hiểm và xanh khi `Recover`.
+Hai điểm dừng `53.06` và `61.12` khớp kỳ vọng `53.05` và `60.95` (`mặt vách ± (0.85 + 0.05 + 0.15)`, sai số bên phải 0.17 nhỏ hơn một bước lao `0.26` unit), và các mốc thời gian khớp bảng `Ramp` trong vòng một bước vật lý. Lúc Play anh em thử chọn `Boss_Brute` trong Scene view, nhìn khung gizmo đổi đỏ khi nguy hiểm và bật xanh lúc `Recover` rất trực quan.
 
-Bài 13 thêm rung camera, chớp sprite, âm thanh và nhấp nháy bất tử bằng một lớp phản hồi đứng ngoài, không sửa dòng nào trong code gameplay.
+Xong trọn vẹn trận boss 3 pha nhịp nhanh dần rồi nha các bạn. Sang bài 13 mình sẽ gắn thêm rung camera, chớp sprite, âm thanh và nhấp nháy bất tử bằng một lớp phản hồi đứng hoàn toàn bên ngoài, không đụng vào một dòng code gameplay nào luôn.

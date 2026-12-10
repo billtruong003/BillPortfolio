@@ -12,13 +12,13 @@ published: true
 featured: false
 ---
 
-Bộ art có sẵn ba nhân vật. Thay vì chỉ đổi sprite, bài này tách toàn bộ 19 con số cảm giác điều khiển ra `ScriptableObject` để cùng một prefab chạy thành ba tính cách rõ rệt: Cân bằng, Nhẹ chạy nhanh nhảy cao, và Nặng trượt dài, nhảy thấp, không có double jump.
+Bộ art CraftPix cho mình tới ba nhân vật lận, mà chỉ đổi mỗi sprite thì hơi phí. Sang bài 7, anh em mình tách toàn bộ 19 con số cảm giác điều khiển ra `ScriptableObject` để dùng đúng một prefab duy nhất nhưng lái thành ba tính cách hoàn toàn khác nhau: Cân bằng, Nhẹ chạy nhanh nhảy cao, và Nặng trượt dài, nhảy thấp, không có double jump.
 
 ![Ba nhân vật đứng cạnh nhau trong game: Cân bằng, Nhẹ, Nặng](/images/posts/unity-platformer/07/three-chars.webp)
 
 ## Vì sao tách số ra khỏi motor
 
-Hiện mọi thông số đang nằm trên Inspector của `PlayerMotor`. Tới bài 15 game có 3 màn chơi: nhân bản thành 3 nhân vật × 3 màn sẽ đẻ ra 9 bộ số phải đồng bộ bằng tay mỗi lần cân chỉnh. Tách dữ liệu ra `ScriptableObject` asset giúp mọi scene trỏ chung một nguồn duy nhất: chỉnh asset một lần là tất cả màn tự cập nhật. (Pattern giống asset + `Apply` gọi trong `OnEnable` của series shmup, nhưng ở đây thay đổi trực tiếp game feel như độ trượt khi phanh hay lực bật tường.)
+Hiện tại mọi thông số vẫn đang nằm cứng trên Inspector của `PlayerMotor`. Tới bài 15 game có 3 màn chơi: nhân bản thành 3 nhân vật × 3 màn sẽ đẻ ra 9 bộ số, mỗi lần muốn chỉnh lại tốc độ chạy mà phải mở 9 chỗ gõ tay là rất dễ quên sót. Tách dữ liệu ra `ScriptableObject` asset giúp mọi scene trỏ chung một nguồn duy nhất: sửa asset một lần là tất cả màn tự cập nhật. (Pattern giống asset + `Apply` gọi trong `OnEnable` của series shmup, nhưng ở đây thay đổi trực tiếp game feel như độ trượt khi phanh hay lực bật tường.)
 
 ## PlayerData
 
@@ -173,13 +173,13 @@ public void ApplyData()
 }
 ```
 
-Kéo `Player_Balanced` vào ô **Data** trên `Player`. Lưu ý đầu tiên khi đổi nhân vật mà không thấy gì thay đổi là kiểm tra ô này có đang để `None (Player Data)` hay không:
+Kéo `Player_Balanced` vào ô **Data** trên `Player` nhé. Kinh nghiệm nhỏ cho anh em: nếu đổi asset nhân vật rồi bấm Play mà thấy không khác gì cả, chỗ đầu tiên cần ngó lại luôn là ô này xem có đang bị bỏ trống `None (Player Data)` hay không nha:
 
 ![Inspector Player Motor: nhóm Character với Data là Player_Balanced, bên dưới là các field Run, Jump như cũ](/images/posts/unity-platformer/07/motor-data-field.webp)
 
 ## Prefab dùng chung và đổi nhân vật lúc chạy
 
-Kéo `Player` từ Hierarchy thả vào `Assets/_Platformer/Prefabs` để biến thành prefab dùng chung cho mọi màn chơi (object trong scene chuyển sang biểu tượng màu xanh). Từ đây collider, Rigidbody, motor và animator đều nằm chung trong prefab, sửa một chỗ là mọi màn cùng cập nhật; nhân vật nào ra sân chỉ phụ thuộc vào ô Data:
+Kéo `Player` từ Hierarchy thả vào `Assets/_Platformer/Prefabs` để biến thành prefab dùng chung cho mọi màn chơi (object trong scene chuyển sang biểu tượng màu xanh). Từ đây collider, Rigidbody, motor và animator đều nằm gọn trong prefab, sửa một chỗ là mọi màn cùng cập nhật; nhân vật nào ra sân chỉ phụ thuộc đúng vào ô Data:
 
 ![Hierarchy: Player có biểu tượng xanh của prefab](/images/posts/unity-platformer/07/hierarchy-prefab.webp)
 
@@ -213,4 +213,4 @@ Mọi độ cao đo được đều hụt đúng nửa bước vật lý như b�
 - Đổi sang `Player_Light`: sprite vàng, tốc độ cao, nhảy vượt hẳn mặt bệ 1.
 - Đổi sang `Player_Heavy`: con cáo, trượt rõ khi phanh, bấm nhảy lần hai trên không vô tác dụng, nhảy sát bệ 1 không tới (`4.23 < 5`), nhưng vào khe leo bật tường rất chắc.
 
-Bài 8 thêm bẫy, checkpoint và chuỗi chết/hồi sinh `0.8 s` không load lại scene kèm `1.2 s` bất tử chống vòng lặp chết.
+Prefab nhân vật giờ vừa gọn vừa đổi tính cách trong một nốt nhạc rồi. Sang bài 8, anh em mình cho căn phòng có độ nguy hiểm thật sự: thêm bẫy, checkpoint và chuỗi chết/hồi sinh `0.8 s` không cần load lại scene kèm `1.2 s` bất tử chống vòng lặp chết nhé.

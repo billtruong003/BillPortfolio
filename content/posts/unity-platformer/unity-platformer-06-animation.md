@@ -12,11 +12,11 @@ published: true
 featured: false
 ---
 
-Nhân vật đã chạy, nhảy, double jump và bám tường nhưng vẫn đứng cứng một frame `Idle` từ bài 0. Với 7 animation, nối Animator bằng mũi tên transition theo kiểu quen thuộc sẽ tạo ra mạng nhện 42 mũi tên khó lần lỗi và khó mở rộng mỗi khi thêm động tác mới:
+Camera bám mượt rồi, chuyển động cũng đầy đủ chạy, nhảy, double jump và bám tường, mỗi tội nhân vật vẫn đứng đơ đúng một frame `Idle` suốt từ bài 0 tới giờ. Với 7 animation, nếu nối Animator bằng mũi tên transition theo cách quen thuộc thì anh em sẽ nhanh chóng có một mạng nhện 42 mũi tên vừa rối mắt vừa ngại mở rộng mỗi lần thêm chiêu mới:
 
 ![Animator với 7 state nối với nhau bằng 42 mũi tên transition](/images/posts/unity-platformer/06/animator-spiderweb.webp)
 
-Bài này bỏ sạch transition: Animator chỉ chứa 7 state đứng rời nhau, còn một script C# đọc trạng thái vật lý từ `PlayerMotor` rồi ra lệnh thẳng bằng `Animator.Play`.
+Bài 6 này mình bỏ sạch transition luôn: Animator chỉ giữ 7 state đứng rời nhau cho gọn, còn một script C# sẽ đọc trạng thái vật lý từ `PlayerMotor` rồi gọi thẳng `Animator.Play` nhé.
 
 ## Cắt các sheet còn lại
 
@@ -32,13 +32,13 @@ Cắt nốt 4 sheet nhiều frame của nhân vật theo đúng quy trình bài 
 
 ![Sprite Editor của Run.png: 12 ô 32 x 32, ô Run_0 được chọn với Pivot Bottom Center](/images/posts/unity-platformer/06/sprite-editor-run.webp)
 
-Mọi sheet bắt buộc đồng nhất pivot ở đáy; chỉ cần một sheet (như `Hit`) bị lệch về tâm thì lúc chuyển trạng thái nhân vật sẽ giật lên nửa ô.
+Mọi sheet bắt buộc đồng nhất pivot ở đáy nha; chỉ cần lỡ để một sheet (như `Hit`) bị lệch về tâm là lúc chuyển trạng thái nhân vật giật nhảy lên nửa ô liền.
 
 ## Tạo 7 clip và Controller `Player_Char1`
 
 Tạo thư mục `Assets/_Platformer/Animation/Player/Char1`. Chọn toàn bộ 12 sprite `Run_0` tới `Run_11` rồi kéo thả thẳng lên `Player` trong Hierarchy, lưu clip thành `Run.anim`. Unity tự tạo clip, gắn component **Animator** và sinh controller `Player.controller`; đổi tên controller thành `Player_Char1` vì bài 7 sẽ thêm `Char2` và `Char3`.
 
-Clip Unity mới tạo chạy mặc định ở 12 fps, khá chậm so với bộ art vẽ cho 20 fps. Mở **Window > Animation > Animation** khi đang chọn `Player`. Trong Unity 6 ô Samples bị ẩn mặc định: bấm dấu ba chấm góc trên phải cửa sổ Animation, chọn **Show Sample Rate**, rồi đổi Samples thành `20` (12 frame ở 20 fps = `0.6 s` một vòng chạy):
+Clip Unity mới tạo chạy mặc định ở 12 fps, hơi chậm so với bộ art vẽ cho 20 fps. Anh em mở **Window > Animation > Animation** khi đang chọn `Player`. Một điểm nhỏ hay làm nhiều người tìm đỏ mắt trong Unity 6 là ô Samples bị ẩn mặc định: các bạn bấm dấu ba chấm góc trên phải cửa sổ Animation, chọn **Show Sample Rate**, rồi đổi Samples thành `20` (12 frame ở 20 fps = `0.6 s` một vòng chạy) nhé:
 
 ![Cửa sổ Animation: clip Run, Samples 20, 12 keyframe Sprite trải từ 0:00 tới 0:11](/images/posts/unity-platformer/06/animation-window-run.webp)
 
@@ -191,7 +191,7 @@ Thứ tự này quyết định trực tiếp hành vi. `Hit` đứng đầu đ�
 
 ### `Animator.Play` và giới hạn thời gian `Double_Jump`
 
-`animator.Play(hash, 0, 0f)` chỉ gọi khi `next != Current` để không reset các clip đang lặp. Chuỗi truyền vào `StringToHash` phải khớp chính xác tên state trong Animator; gõ sai một ký tự sẽ không báo lỗi mà nhân vật cứ đứng nguyên tư thế cũ.
+`animator.Play(hash, 0, 0f)` chỉ gọi khi `next != Current` để không reset các clip đang lặp. Anh em lưu ý chuỗi truyền vào `StringToHash` phải khớp từng chữ với tên state trong Animator nhé; gõ lệch một ký tự là Unity không báo lỗi gì đâu, nhân vật cứ đứng trơ tư thế cũ luôn.
 
 Clip `Double_Jump` dài 6 frame ở 20 fps (`0.3 s`) và không lặp. Biến `doubleJumpUntil` giữ clip này đúng `0.3 s`, hết hạn thì `Derive()` tự trả về `Jump` hoặc `Fall` theo vận tốc dọc thay vì bị đơ ở frame cuối suốt quãng rơi.
 
@@ -199,7 +199,7 @@ Clip `Double_Jump` dài 6 frame ở 20 fps (`0.3 s`) và không lặp. Biến `d
 
 ![5 frame của Wall_Jump.png phóng to: nhân vật áp người vào mép phải, mặt nhìn sang trái](/images/posts/unity-platformer/06/walljump-sheet.webp)
 
-Dù file mang tên `Wall_Jump`, 5 frame bên trong là tư thế áp lưng vào vách bên phải, mặt nhìn sang trái. Vì vậy code đặt enum là `WallSlide` cho rõ nghĩa trong khi hash vẫn trỏ vào state `Wall_Jump`, còn pha bật tường dùng clip `Jump`. Khi trượt tường `FacingSign` đang hướng về phía vách nên dòng `sprite.flipX = motor.FacingSign < 0` tự cho hướng lật đúng cho cả hai vách.
+Dù file mang tên `Wall_Jump`, mở ra xem kỹ thì 5 frame bên trong thật ra là tư thế áp lưng vào vách bên phải, mặt nhìn sang trái. Vì vậy mình đặt enum là `WallSlide` cho rõ nghĩa trong khi hash vẫn trỏ vào state `Wall_Jump`, còn pha bật tường dùng clip `Jump`. Khi trượt tường `FacingSign` đang hướng về phía vách nên dòng `sprite.flipX = motor.FacingSign < 0` tự cho hướng lật đúng cho cả hai vách.
 
 Dùng `sprite.flipX` thay cho `transform.localScale.x = -1` để không lật luôn collider offset, gizmo và mọi object con lệch trục gắn vào nhân vật sau này (như điểm bắn hay hiệu ứng dưới chân).
 
@@ -213,6 +213,6 @@ Kiểm tra thực tế trong Play mode: vừa rời đất chuyển `Jump`, qua 
 
 ![Hai tư thế chụp trong game: bám tường trái với hình đã lật, và cú lộn vòng của double jump](/images/posts/unity-platformer/06/poses.webp)
 
-Khi cần thêm động tác mới (ví dụ `Dash`), với Animator mạng nhện bạn phải nối hai chiều với cả 6 state cũ và viết điều kiện cho từng mũi tên. Ở đây chỉ cần ba bước: tạo clip `Dash` để Unity tự thêm state, bổ sung `Dash` vào enum `State` cùng hash tương ứng, rồi chèn đúng một dòng `if (motor.IsDashing) return State.Dash;` ngay dưới `Hit` trong `Derive()`. Thứ tự ưu tiên của toàn bộ nhân vật luôn nằm gọn trong một hàm chục dòng.
+Khi cần thêm động tác mới (ví dụ `Dash`), với Animator mạng nhện các bạn phải nối hai chiều với cả 6 state cũ rồi viết điều kiện cho từng mũi tên. Ở đây anh em chỉ cần ba bước: tạo clip `Dash` để Unity tự thêm state, bổ sung `Dash` vào enum `State` cùng hash tương ứng, rồi chèn đúng một dòng `if (motor.IsDashing) return State.Dash;` ngay dưới `Hit` trong `Derive()`. Thứ tự ưu tiên của toàn bộ nhân vật luôn nằm gọn trong một hàm chục dòng.
 
-Bài 7 tách toàn bộ 19 thông số cảm giác của motor ra thành `ScriptableObject` để dựng ba nhân vật khác hẳn tính cách trên cùng một prefab.
+Nhân vật giờ đã có hồn hẳn rồi. Sang bài 7, mình sẽ tách toàn bộ 19 thông số cảm giác của motor ra thành `ScriptableObject` để cùng một prefab chạy thành ba nhân vật khác hẳn tính cách nhé.

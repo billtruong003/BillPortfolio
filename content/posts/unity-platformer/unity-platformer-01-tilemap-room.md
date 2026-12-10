@@ -12,7 +12,7 @@ published: true
 featured: false
 ---
 
-Bài 0 đã khoá khung nhìn 32 × 18 tile. Bài này dựng căn phòng đầu tiên rộng 64 × 36 tile (gấp đôi mỗi chiều để bài 5 camera có chỗ di chuyển theo nhân vật), đầy đủ sàn, tường, trần, ba bệ nhảy, bậc thang, khe nhảy tường và collider liền mạch.
+Ở bài 0 mình đã khoá xong khung nhìn 32 × 18 tile sắc nét rồi. Giờ sang bài 1, anh em mình sẽ dựng căn phòng đầu tiên rộng 64 × 36 tile (gấp đôi mỗi chiều để bài 5 camera có chỗ chạy theo nhân vật), đủ sàn, tường, trần, ba bệ nhảy, bậc thang, khe nhảy tường và collider liền mạch.
 
 ![Toàn bộ căn phòng 64 x 36 tile với vị trí các bệ, bậc và khe](/images/posts/unity-platformer/01/room-layout.webp)
 
@@ -36,7 +36,7 @@ Mỗi vị trí mép trái, góc cỏ uốn, cạnh đáy đều có ô riêng. 
 
 ![Đầu trái của bệ 1: sơn tay bằng 2 ô bị cắt phẳng, RuleTile có viền tối quanh cạnh và ô góc cỏ uốn](/images/posts/unity-platformer/01/edge-two-tiles-vs-ruletile.webp)
 
-Bản dưới có viền tối bao quanh, cạnh dưới có đường kết thúc và góc trên trái có mép cỏ uốn riêng. Căn phòng này có 528 ô, và mỗi lần chỉnh một bệ lại phải đổi lại toàn bộ ô xung quanh; **RuleTile** của Unity tự chọn đúng sprite dựa trên trạng thái các ô hàng xóm.
+Bản dưới có viền tối bao quanh, cạnh dưới có đường kết thúc và góc trên trái có mép cỏ uốn riêng, nhìn khác hẳn liền. Căn phòng này có tới 528 ô, nếu tô tay thì mỗi lần nhích một cái bệ là phải ngồi sửa lại toàn bộ ô xung quanh rất cực; **RuleTile** của Unity sẽ tự chọn đúng sprite dựa trên trạng thái các ô hàng xóm cho anh em.
 
 ## Cắt tileset
 
@@ -51,7 +51,7 @@ Bấm Slice rồi Apply:
 
 ![Sprite Editor của Tileset.png sau khi cắt lưới 16x16, ô Tileset_0 được chọn](/images/posts/unity-platformer/01/tileset-sliced.webp)
 
-Dòng **Keep Empty Rects** dễ bị bỏ sót nhất. Tileset này có nhiều ô trống: nếu tắt mục này, Unity chỉ đánh số các ô có hình khiến chỉ số bị dồn lệch khỏi vị trí lưới. Bật lên thì `Tileset_17` luôn nằm đúng hàng 2 cột 2, và bạn nhận đủ 176 sprite từ `Tileset_0` đến `Tileset_175`. Pivot để `Center` vì Tilemap căn tâm sprite khớp tâm ô lưới 1 × 1 unit.
+Dòng **Keep Empty Rects** là chỗ rất hay bị bỏ sót nha. Tileset này có nhiều ô trống: nếu tắt mục này, Unity chỉ đánh số các ô có hình khiến chỉ số bị dồn lệch khỏi vị trí lưới. Bật lên thì `Tileset_17` luôn nằm đúng hàng 2 cột 2, và anh em nhận đủ 176 sprite từ `Tileset_0` đến `Tileset_175`. Pivot để `Center` vì Tilemap căn tâm sprite khớp tâm ô lưới 1 × 1 unit.
 
 ## Dựng RuleTile với 15 quy tắc
 
@@ -67,7 +67,7 @@ Thêm 15 mục vào danh sách **Tiling Rules**. Ở mỗi quy tắc, gán sprit
 
 ![Sơ đồ 15 rule: 9 rule cho khối dày, 6 rule cho hàng đơn và cột đơn, mỗi rule có lưới hàng xóm và sprite](/images/posts/unity-platformer/01/ruletile-15-rules.webp)
 
-Chín quy tắc đầu phục vụ khối đất dày tối thiểu 2 ô mỗi chiều. Nếu chỉ dừng ở 9 quy tắc này, một bệ chỉ cao 1 ô sẽ vừa trống trên vừa trống dưới, không khớp rule nào và rơi về Default Sprite `Tileset_17` (mất cỏ). Sáu quy tắc sau xử lý trọn vẹn hàng đơn (đầu trái, giữa, đầu phải) và cột đơn (đỉnh, giữa, đáy) để sau này bạn tự vẽ màn không phải quay lại bổ sung tile.
+Chín quy tắc đầu phục vụ khối đất dày tối thiểu 2 ô mỗi chiều. Nếu chỉ dừng ở 9 quy tắc này, một bệ chỉ cao 1 ô sẽ vừa trống trên vừa trống dưới, không khớp rule nào và rơi về Default Sprite `Tileset_17` (mất sạch cỏ). Sáu quy tắc sau xử lý trọn vẹn hàng đơn (đầu trái, giữa, đầu phải) và cột đơn (đỉnh, giữa, đáy) để sau này các bạn tự vẽ màn không phải quay lại vá thêm tile.
 
 Bốn ô chéo luôn để trống vì bộ art không có tile góc lõm (chỗ tường đứng gặp mặt sàn), dẫn tới góc trong hơi cụt:
 
@@ -103,7 +103,7 @@ Mở **Window > 2D > Tile Palette**, tạo palette mới tên `PAL_Grass` (Grid 
 
 Mọi kích thước đều gắn trực tiếp với gameplay: bệ 1 cao đúng 5 ô để kiểm bằng mắt công thức nhảy bài 3, còn khe rộng 4 ô vừa đủ cho nhân vật rộng ~1 ô bật qua lại giữa hai vách.
 
-Toàn bộ 528 ô chỉ dùng duy nhất `RT_Grass`. Thử chọn công cụ Eraser xoá một ô giữa đỉnh bệ 1: hai ô bên cạnh tự đổi thành ô góc, ô bên dưới tự mọc cỏ; bấm Ctrl+Z để hoàn tác.
+Toàn bộ 528 ô chỉ dùng duy nhất `RT_Grass`. Anh em thử chọn công cụ Eraser xoá một ô giữa đỉnh bệ 1 xem: hai ô bên cạnh tự đổi thành ô góc, ô bên dưới tự mọc cỏ liền; xong bấm Ctrl+Z hoàn tác lại nhé.
 
 ## Gộp collider bằng Composite Collider 2D
 
@@ -111,11 +111,11 @@ Gắn **Tilemap Collider 2D** lên `Tilemap_Ground`. Component này đọc colli
 
 ![Gizmo collider khi chưa gộp: mỗi ô gạch là một hình vuông riêng](/images/posts/unity-platformer/01/gizmo-no-composite.webp)
 
-528 ô rời gây ra lỗi kinh điển trong platformer Unity: sai số dấu phẩy động tại đường nối giữa hai ô phẳng làm mép ô sau nhô nhẹ, đủ để nhân vật vấp khựng hoặc nảy bất thường giữa đường chạy.
+528 ô rời gây ra một lỗi kinh điển trong platformer Unity: sai số dấu phẩy động tại đường nối giữa hai ô phẳng làm mép ô sau nhô nhẹ, đủ để nhân vật chạy bình thường tự dưng vấp khựng hoặc nảy bất thường giữa sàn.
 
-Gộp toàn bộ thành đường bao liền bằng ba bước:
+Mình gộp toàn bộ thành đường bao liền bằng ba bước gọn gàng:
 1. Thêm **Composite Collider 2D** vào `Tilemap_Ground` (Unity tự thêm kèm **Rigidbody 2D**).
-2. Đổi **Body Type** của Rigidbody 2D từ `Dynamic` sang `Static` (để Dynamic là cả căn phòng rơi khỏi màn hình ngay khi bấm Play).
+2. Đổi **Body Type** của Rigidbody 2D từ `Dynamic` sang `Static` nhé (quên bước này mà để Dynamic là bấm Play phát cả căn phòng rơi tuột khỏi màn hình luôn).
 3. Ở Tilemap Collider 2D, đổi **Composite Operation** từ `None` sang `Merge` để chuyển toàn bộ hình sang Composite gộp.
 
 ![Inspector của Tilemap_Ground: Rigidbody 2D Static, Tilemap Collider 2D với Composite Operation Merge, Composite Collider 2D](/images/posts/unity-platformer/01/tilemap-ground-inspector.webp)
@@ -144,4 +144,4 @@ Thả thử một khối vật lý: kéo `Tileset_92` (khối vuông xanh) vào 
 
 Chọn khối lúc Play, Position Y nằm ở khoảng `7.515`: đáy khối ở `7.0` (đỉnh bệ 1) cộng khoảng đệm `0.015` do Physics 2D giữ khoảng cách tối thiểu giữa hai collider (`Default Contact Offset = 0.01` trong Project Settings > Physics 2D) để chúng không lồng vào nhau. `0.015` unit chưa tới một phần tư pixel nên mắt không thấy.
 
-Thoát Play rồi xoá khối thử. Bài 2 đặt nhân vật vào phòng với `Rigidbody2D` Dynamic và viết chuyển động chạy ngang đo chính xác thời gian tăng tốc, phanh và quãng trượt.
+Thoát Play rồi xoá khối thử đi nhé. Căn phòng đã cứng cáp xong xuôi, sang bài 2 mình sẽ thả nhân vật vào phòng với `Rigidbody2D` Dynamic và viết chuyển động chạy ngang đo rõ từng nhịp tăng tốc, phanh và quãng trượt.

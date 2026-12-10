@@ -12,7 +12,7 @@ published: true
 featured: false
 ---
 
-Bài này mở rộng phím Space thêm hai cơ chế: double jump giữa không trung và trượt/bật tường để leo cái khe rộng 4 ô ở cuối phòng.
+Nhảy từ mặt sàn đã ổn áp rồi, giờ mình nâng cấp phím Space thêm hai chiêu nữa: double jump giữa không trung và trượt/bật tường để leo thử cái khe rộng 4 ô anh em mình dựng sẵn ở cuối phòng từ bài 1 nha.
 
 ![Nhân vật đang trượt dọc vách phải của khe hẹp](/images/posts/unity-platformer/04/shaft-slide.webp)
 
@@ -22,7 +22,7 @@ Mỗi bước `FixedUpdate` khi `bufferCounter > 0`, motor quyết định kiể
 
 ![Sơ đồ: có lệnh nhảy thì kiểm coyoteCounter, không được thì kiểm wallCoyoteCounter, không được thì kiểm JumpsThisAirtime nhỏ hơn maxJumps, không được thì giữ lệnh trong buffer](/images/posts/unity-platformer/04/jump-priority.webp)
 
-Nhảy từ đất (`coyoteCounter > 0`) luôn đứng đầu vì đây là cú nhảy mạnh nhất. Bật tường (`wallCoyoteCounter > 0`) bắt buộc phải đứng trước double jump (`JumpsThisAirtime < maxJumps`): nếu đảo ngược, người chơi đang trượt sát vách bấm Space sẽ đốt mất lượt nhảy trên không và bay thẳng dọc tường thay vì bật ra. Nếu cả ba nhánh đều trượt, lệnh vẫn nằm lại trong buffer tối đa `0.1 s` để kịp bắt khi chạm đất hoặc chạm vách.
+Nhảy từ đất (`coyoteCounter > 0`) luôn đứng đầu vì đây là cú nhảy mạnh nhất. Bật tường (`wallCoyoteCounter > 0`) bắt buộc phải nằm trước double jump (`JumpsThisAirtime < maxJumps`): nếu anh em đảo ngược thứ tự này, người chơi đang trượt sát vách bấm Space sẽ bị đốt mất lượt nhảy trên không rồi bay thẳng dọc tường thay vì bật ra. Còn nếu cả ba nhánh đều trượt, lệnh vẫn nằm lại trong buffer tối đa `0.1 s` để kịp bắt lúc chạm đất hoặc chạm vách.
 
 ## PlayerMotor sau khi mở rộng
 
@@ -270,7 +270,7 @@ Bấm lần hai đúng đỉnh cú đầu: tổng lên `9.63 unit` (`5.225 + 4.4
 
 ![Scene view lúc đang bám tường: hai hộp dò tường màu magenta ngắn hơn collider ở cả hai đầu, hộp dò đất màu vàng dưới chân](/images/posts/unity-platformer/04/wall-probe-gizmo.webp)
 
-Hộp cao `1.2` (ngắn hơn collider `1.7` đúng `0.25` mỗi đầu) để tránh tín hiệu giả ở mép bệ. Nếu để cao đủ `1.7`, ngay bước chạy rời mép phải bệ 1, đáy hộp trái sẽ quét trúng góc bệ và báo có tường bên trái, có nguy cơ biến cú nhảy thường thành cú bật ngược vào bệ.
+Hộp cao `1.2` (ngắn hơn collider `1.7` đúng `0.25` mỗi đầu) để tránh bắt nhầm tín hiệu ở mép bệ. Nếu anh em để cao đủ `1.7`, ngay bước chạy rời mép phải bệ 1, đáy hộp trái sẽ quét trúng góc bệ rồi báo có tường bên trái, rất dễ biến cú nhảy thường thành cú bật ngược vào bệ.
 
 ## Trượt tường
 
@@ -282,7 +282,7 @@ Hộp cao `1.2` (ngắn hơn collider `1.7` đúng `0.25` mỗi đầu) để tr
 
 Khi bật tường (bao gồm cả cửa sổ `wallCoyoteTime = 0.1 s` sau khi vừa rời vách), motor đặt `v.y = WallJumpVelocity ≈ 26.09` (90% độ cao cú nhảy chuẩn), `v.x = -lastWallSign × 10` (nhanh hơn tốc độ chạy `9` để tạo lực hất rõ), đảo `FacingSign` ra xa tường và bật `wallLockCounter = 0.15`.
 
-Thử đặt `Wall Jump Lock = 0`, vào khe, giữ phím về phía tường rồi bấm Space để xem điều gì xảy ra:
+Anh em thử đặt `Wall Jump Lock = 0`, nhảy vào khe, giữ phím ép vào tường rồi bấm Space xem chuyện gì xảy ra nha:
 
 ![Hai đồ thị: vx sau khi bật tường, bản không khoá bị kéo về ngay từ bước sau, bản khoá giữ -10 trong 8 bước; khoảng cách rời tường, bản không khoá chỉ ra 1.06 rồi quay lại dính tường, bản khoá ra 2.46](/images/posts/unity-platformer/04/walljump-lock.webp)
 
@@ -290,7 +290,7 @@ Khi không khoá (đường đỏ), người chơi vẫn đang giữ phím về 
 
 ## Bật tường giữ lại lượt double jump
 
-Nhánh wall jump gán `JumpsThisAirtime = 1` chứ không cộng dồn, nên sau mỗi pha bật tường nhân vật luôn còn một lượt double jump dự phòng. Nhờ vậy người chơi leo khe bao nhiêu nhịp cũng được và vẫn cứu được pha bật hụt. Nếu game của bạn muốn cấm double jump sau khi bật tường thì chỉ cần chỉnh đúng dòng này.
+Nhánh wall jump gán `JumpsThisAirtime = 1` chứ không cộng dồn, nên sau mỗi pha bật tường nhân vật luôn còn một lượt double jump dự phòng. Nhờ vậy người chơi leo khe bao nhiêu nhịp cũng được và vẫn kịp cứu pha bật hụt. Nếu game của các bạn muốn cấm double jump sau khi bật tường thì chỉ cần sửa đúng dòng này là xong.
 
 ## Kiểm tra
 
@@ -299,4 +299,4 @@ Nhánh wall jump gán `JumpsThisAirtime = 1` chứ không cộng dồn, nên sau
 - Đang trượt bấm Space rồi đảo hướng: bật qua lại leo tới đỉnh khe.
 - Thử đặt `Wall Jump Lock = 0` và bấm bật khi vẫn giữ phím vào tường để thấy lực kéo ngược, sau đó trả lại `0.15`.
 
-Bài 5 viết `CameraFollow` bám nhân vật có dead zone, look-ahead, khoá trục dọc khi nhảy tại chỗ và clamp sát biên phòng 64 × 36.
+Vậy là bộ di chuyển chạy, nhảy, double jump và bật tường đã đủ bộ. Sang bài 5, anh em mình giải phóng cái camera đang đứng im một góc từ bài 0: viết `CameraFollow` có dead zone, look-ahead, khoá trục dọc khi nhảy tại chỗ và clamp sát biên phòng 64 × 36 nhé.
