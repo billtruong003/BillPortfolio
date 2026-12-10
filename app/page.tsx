@@ -56,10 +56,10 @@ export default function Home() {
                 Interactive Lab
               </span>
               <h2 className="text-3xl md:text-4xl font-bold text-zinc-100 tracking-tight">
-                Play the builds. Read the breakdowns.
+                Play the builds. Read the shaders.
               </h2>
               <p className="text-zinc-500 text-sm max-w-xl leading-relaxed">
-                {gameCount} playable Unity WebGL games in the browser, {labPostCount} step-by-step Unity 6 &amp; shader lessons, and hands-on algorithm docs.
+                {gameCount} playable Unity WebGL games in the browser, {labPostCount} Unity 6 &amp; URP shader breakdowns, and hands-on Vietnamese engineering docs.
               </p>
               <div className="flex flex-wrap justify-center gap-4 pt-2">
                 <Link
