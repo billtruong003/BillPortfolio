@@ -79,7 +79,7 @@ TASKS = [
                         "python", "-c",
                         "p=open('content/posts/shader/shader-toon-urp.md',encoding='utf-8').read(); "
                         "d=open('content/docs/hlsl/01-shader-la-gi.md',encoding='utf-8').read(); "
-                        "assert 'Hello ae, lại là Bill đây' in p, 'Missing Bill opener'; "
+                        "assert 'Hello anh em, lại là Bill đây' in p, 'Missing Bill opener'; "
                         "assert '—' not in p and '—' not in d, 'Em-dash found'; "
                         "assert 'class=\"lesson-' not in p, 'HTML box found'; "
                         "print('VOICE_CALIBRATED_V2')"

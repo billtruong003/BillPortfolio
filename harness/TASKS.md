@@ -2,7 +2,7 @@
 
 File này sinh tự động bằng `run report` từ dữ liệu ở `harness/tasks/*.py`. Muốn đổi task thì sửa file dữ liệu rồi sinh lại, đừng sửa tay.
 
-Hiện có 20 task trong 3 phase. 0 tiêu chí chưa có check.
+Hiện có 27 task trong 4 phase. 0 tiêu chí chưa có check.
 
 ## Thứ tự nhóm
 
@@ -30,6 +30,13 @@ Task cùng nhóm không đụng file của nhau nên chạy song song được. 
 | DEAI | 5 | T-DEAI-05 (L) |
 | DEAI | 6 | T-DEAI-06 (S) |
 | DEAI | 7 | T-DEAI-GATE (S) |
+| VOICE | 1 | T-VOICE-01 (S) |
+| VOICE | 2 | T-VOICE-02 (S) |
+| VOICE | 3 | T-VOICE-03 (L) |
+| VOICE | 4 | T-VOICE-04 (L) |
+| VOICE | 5 | T-VOICE-05 (L) |
+| VOICE | 6 | T-VOICE-06 (S) |
+| VOICE | 7 | T-VOICE-GATE (S) |
 
 ## Ý tưởng và task phủ nó
 
@@ -50,6 +57,7 @@ Task cùng nhóm không đụng file của nhau nên chạy song song được. 
 | I-QA | Full static build + automated browser visual audit | T-REFA-05, T-REFA-06 |
 | I-QA2 | Full static build + real browser screenshot audit of rewritten content | T-REWR-04 |
 | I-SECTIONS | High-signal ImpactNumbers, de-AI YouTubeChannels & authentic About page | T-REWR-02 |
+| I-VOICE-PILOT | Calibrate Bill's playful conversational voice on 2 flagship pages | T-VOICE-01, T-VOICE-02, T-VOICE-03, T-VOICE-04, T-VOICE-05, T-VOICE-06 |
 
 ## REFA: Portfolio A-Refined (Classic 3D + Clean Lab)
 
@@ -465,4 +473,148 @@ Nguồn: -
 - **Tiêu chí chấp nhận và cách kiểm:**
   1. Mọi task đã tích hợp của phase vẫn xanh → audit mọi task của phase DEAI
   2. Bill reviews de-AI Dev Lab & Docs at http://localhost:3000 and approves before merging to main → người duyệt xác nhận (`gate`): Bill reviews de-AI Dev Lab & Docs at http://localhost:3000 and approves before merging to main
+
+
+## VOICE: Bill Personal Voice & Playful Tone
+
+Shift Dev Lab & Docs from dry neutral documentation to Bill's warm, conversational, playfully witty game-dev voice without reintroducing AI cliches, HTML boxes, or em-dashes.
+
+Cổng: Bill confirms voice calibration on pilot articles and approves full rollout before merging to main.
+
+### T-VOICE-01: Calibrate Bill's personal playful voice on shader-toon-urp and docs/hlsl/01-shader-la-gi
+
+```task
+ID: T-VOICE-01
+Phase: VOICE
+Nhóm song song: 1
+Cỡ: S
+Phụ thuộc: -
+Ý tưởng: I-VOICE-PILOT
+Sở hữu file: content/posts/shader/shader-toon-urp.md, content/docs/hlsl/01-shader-la-gi.md
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Rewrite prose in shader-toon-urp.md and docs/hlsl/01-shader-la-gi.md into Bill's friendly, casual, playfully witty Vietnamese game-dev voice (personal greeting, relatable dev humor, self-aware banter) while preserving 100% of technical accuracy, HLSL/C# code, images, download links, zero em-dashes, and zero HTML lesson boxes.
+- **Không làm:** Never reintroduce AI cliches, emojis, em-dashes (—), or <div class='lesson-...'> boxes.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Zero em-dashes, zero HTML boxes, personal Bill voice present, and static build passes → lệnh `python -c p=open('content/posts/shader/shader-toon-urp.md',encoding='utf-8').read(); d=open('content/docs/hlsl/01-shader-la-gi.md',encoding='utf-8').read(); assert '—' not in p and '—' not in d, 'Em-dash found'; assert 'class="lesson-' not in p, 'HTML box found'; assert 'Bill' in p and 'Bill' in d, 'Missing personal Bill voice'; print('VOICE_PILOT_CLEAN')` thoát 0, output có `VOICE_PILOT_CLEAN`
+  2. Static production build succeeds cleanly → lệnh `cmd /c npm run build` thoát 0, output có `Generating static pages`
+
+### T-VOICE-02: Recalibrate pilot voice to Bill's exact relaxed YouTube-dev tone on shader-toon-urp & 01-shader-la-gi
+
+```task
+ID: T-VOICE-02
+Phase: VOICE
+Nhóm song song: 2
+Cỡ: S
+Phụ thuộc: T-VOICE-01
+Ý tưởng: I-VOICE-PILOT
+Sở hữu file: content/posts/shader/shader-toon-urp.md, content/docs/hlsl/01-shader-la-gi.md
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Rewrite shader-toon-urp.md and docs/hlsl/01-shader-la-gi.md in Bill's exact relaxed, natural conversational Vietnamese dev tone (matching Bill's own sample opener 'Hello ae, lại là Bill đây... Oke rồi không chần chừ nữa let's gooo' without forced try-hard jokes).
+- **Không làm:** No forced jokes every paragraph, no em-dashes (—), no HTML boxes, no emojis.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Pilot matches Bill's relaxed tone with zero em-dashes or HTML boxes → lệnh `python -c p=open('content/posts/shader/shader-toon-urp.md',encoding='utf-8').read(); d=open('content/docs/hlsl/01-shader-la-gi.md',encoding='utf-8').read(); assert 'Hello ae, lại là Bill đây' in p, 'Missing Bill opener'; assert '—' not in p and '—' not in d, 'Em-dash found'; assert 'class="lesson-' not in p, 'HTML box found'; print('VOICE_CALIBRATED_V2')` thoát 0, output có `VOICE_CALIBRATED_V2`
+  2. Static production build succeeds cleanly → lệnh `cmd /c npm run build` thoát 0, output có `Generating static pages`
+
+### T-VOICE-03: Apply clean Bill conversational voice (zero chat slang) to 6 Shader + 24 Shmup posts
+
+```task
+ID: T-VOICE-03
+Phase: VOICE
+Nhóm song song: 3
+Cỡ: L
+Phụ thuộc: T-VOICE-02
+Ý tưởng: I-VOICE-PILOT
+Sở hữu file: content/posts/shader/**, content/posts/unity-shmup/**
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Apply Bill's relaxed, friendly, conversational dev voice across all 6 Shader posts and all 24 Shmup posts (12 VI + 12 EN), spelling out all Vietnamese words completely (zero chat abbreviations like 'ae', 'ko', 'dc', 'oke'). Vary intros/outros naturally; preserve 100% of code, images, and ZIP downloads.
+- **Không làm:** No chat abbreviations (ae, ko, dc, oke), no forced stand-up jokes, no em-dashes (—), no HTML lesson boxes.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Zero chat abbreviations, zero em-dashes, and zero HTML boxes across Shader & Shmup → lệnh `python -c import pathlib, re; root=pathlib.Path('.'); files=sorted((root/'content/posts/shader').glob('*.md'))+sorted((root/'content/posts/unity-shmup').glob('*.md')); assert len(files)==30; slang_re=re.compile(r'\b(ae|ko|dc|oke)\b', re.I); bad_slang=[str(f) for f in files if slang_re.search(re.sub(r'```[\s\S]*?```','',f.read_text(encoding='utf-8')))]; bad_em=[str(f) for f in files if '—' in f.read_text(encoding='utf-8')]; bad_div=[str(f) for f in files if 'class="lesson-' in f.read_text(encoding='utf-8')]; assert not bad_slang, f'Chat abbreviations found: {bad_slang}'; assert not bad_em, f'Em-dashes found: {bad_em}'; assert not bad_div, f'HTML boxes found: {bad_div}'; print('VOICE_SHADER_SHMUP_OK')` thoát 0, output có `VOICE_SHADER_SHMUP_OK`
+  2. Compile posts cleanly → lệnh `cmd /c node scripts/compile-posts.mjs` thoát 0
+
+### T-VOICE-04: Apply clean Bill conversational voice (zero chat slang) to 17 Platformer posts
+
+```task
+ID: T-VOICE-04
+Phase: VOICE
+Nhóm song song: 4
+Cỡ: L
+Phụ thuộc: T-VOICE-03
+Ý tưởng: I-VOICE-PILOT
+Sở hữu file: content/posts/unity-platformer/**
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Apply Bill's relaxed, friendly, conversational Vietnamese dev voice across all 17 Platformer posts with varied natural intros/outros and zero chat abbreviations ('ae', 'ko', 'dc', 'oke'). Preserve 100% of all 129 Unity screenshots, 73 code blocks, math formulas, and ZIP downloads.
+- **Không làm:** No chat abbreviations, no em-dashes (—), no forced jokes, no bloated padding.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Zero chat abbreviations, zero em-dashes, and all 129 Unity screenshots preserved → lệnh `python -c import pathlib, re; root=pathlib.Path('.'); files=sorted((root/'content/posts/unity-platformer').glob('*.md')); assert len(files)==17; slang_re=re.compile(r'\b(ae|ko|dc|oke)\b', re.I); imgs=sum(len(re.findall(r'!\[[^\]]*\]\(([^)]+)\)', f.read_text(encoding='utf-8'))) for f in files); bad_slang=[str(f) for f in files if slang_re.search(re.sub(r'```[\s\S]*?```','',f.read_text(encoding='utf-8')))]; bad_em=[str(f) for f in files if '—' in f.read_text(encoding='utf-8')]; assert imgs>=125, f'Lost screenshots: {imgs}'; assert not bad_slang, f'Chat abbreviations found: {bad_slang}'; assert not bad_em, f'Em-dashes found: {bad_em}'; print(f'VOICE_PLATFORMER_OK imgs={imgs}')` thoát 0, output có `VOICE_PLATFORMER_OK`
+  2. Compile posts cleanly → lệnh `cmd /c node scripts/compile-posts.mjs` thoát 0
+
+### T-VOICE-05: Apply clean Bill conversational voice (zero chat slang) to 15 HLSL + 33 C# Docs
+
+```task
+ID: T-VOICE-05
+Phase: VOICE
+Nhóm song song: 5
+Cỡ: L
+Phụ thuộc: T-VOICE-04
+Ý tưởng: I-VOICE-PILOT
+Sở hữu file: content/docs/hlsl/**, content/docs/csharp/**
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Apply Bill's warm, relaxed, natural Vietnamese dev voice across all 15 HLSL docs and 33 C# docs with complete spelled-out Vietnamese (zero 'ae', 'ko', 'dc', 'oke'). Keep technical accuracy, SRP Batcher / Unity caveats, code snippets, and zero em-dashes (—).
+- **Không làm:** No chat abbreviations, no em-dashes (—), no anime imagePrompt frontmatter, no uniform AI stencil.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Zero chat abbreviations, zero em-dashes, and zero imagePrompt across all 48 Docs → lệnh `python -c import pathlib, re; root=pathlib.Path('.'); files=sorted((root/'content/docs').rglob('*.md')); assert len(files)==48; slang_re=re.compile(r'\b(ae|ko|dc|oke)\b', re.I); bad_slang=[str(f) for f in files if slang_re.search(re.sub(r'```[\s\S]*?```','',f.read_text(encoding='utf-8')))]; bad_em=[str(f) for f in files if '—' in f.read_text(encoding='utf-8')]; bad_img=[str(f) for f in files if 'imagePrompt:' in f.read_text(encoding='utf-8')]; assert not bad_slang, f'Chat abbreviations found: {bad_slang}'; assert not bad_em, f'Em-dashes found: {bad_em}'; assert not bad_img, f'imagePrompt found: {bad_img}'; print('VOICE_DOCS_48_OK')` thoát 0, output có `VOICE_DOCS_48_OK`
+  2. Compile docs cleanly → lệnh `cmd /c node scripts/compile-docs.mjs` thoát 0
+
+### T-VOICE-06: Full static build & final voice-hygiene verification
+
+```task
+ID: T-VOICE-06
+Phase: VOICE
+Nhóm song song: 6
+Cỡ: S
+Phụ thuộc: T-VOICE-05
+Ý tưởng: I-VOICE-PILOT
+Sở hữu file: -
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Run full npm run build (118 static pages) and verify zero chat abbreviations, zero em-dashes, zero HTML lesson boxes, and clean preview at http://localhost:3000/.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Full static production build succeeds cleanly (118 pages) → lệnh `cmd /c npm run build` thoát 0, output có `Generating static pages`
+
+### T-VOICE-GATE: Cổng VOICE
+
+```task
+ID: T-VOICE-GATE
+Phase: VOICE
+Nhóm song song: 7
+Cỡ: S
+Phụ thuộc: mọi task của phase
+Ý tưởng: -
+Sở hữu file: -
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Chạy audit của phase, sinh báo cáo cổng (run gate VOICE), gom mục cần người duyệt xem.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Mọi task đã tích hợp của phase vẫn xanh → audit mọi task của phase VOICE
+  2. Bill reviews full personal-voice Dev Lab & Docs at http://localhost:3000 and approves merge to main → người duyệt xác nhận (`gate`): Bill reviews full personal-voice Dev Lab & Docs at http://localhost:3000 and approves merge to main
 
