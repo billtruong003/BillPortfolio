@@ -75,6 +75,8 @@
   "T-DEAI-02": {
    "attempts": 0,
    "base": "80a63f8ec86b27bfaa29616529a436ef0ed359e1",
+   "commit": "5574dad2c55c97c77f51518705a3ba70d4f44788",
+   "debt": [],
    "extra_attempts": 0,
    "green_before": [],
    "history": [
@@ -87,8 +89,14 @@
      "at": "2026-12-10T16:14:09",
      "event": "post",
      "overall": "green"
+    },
+    {
+     "at": "2026-12-10T16:14:17",
+     "commit": "5574dad2c55c97c77f51518705a3ba70d4f44788",
+     "event": "integrate"
     }
    ],
+   "integrated_at": "2026-12-10T16:14:17",
    "last_check": {
     "at": "2026-12-10T16:14:09",
     "dir": "harness/logs/T-DEAI-02/1",
@@ -99,7 +107,7 @@
    },
    "posts": 1,
    "started_at": "2026-12-10T16:04:21",
-   "status": "green"
+   "status": "integrated"
   },
   "T-DEAI-03": {
    "attempts": 0,
