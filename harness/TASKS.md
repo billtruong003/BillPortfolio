@@ -2,7 +2,7 @@
 
 File này sinh tự động bằng `run report` từ dữ liệu ở `harness/tasks/*.py`. Muốn đổi task thì sửa file dữ liệu rồi sinh lại, đừng sửa tay.
 
-Hiện có 6 task trong 1 phase. 0 tiêu chí chưa có check.
+Hiện có 7 task trong 1 phase. 0 tiêu chí chưa có check.
 
 ## Thứ tự nhóm
 
@@ -15,17 +15,18 @@ Task cùng nhóm không đụng file của nhau nên chạy song song được. 
 | REFA | 3 | T-REFA-03 (M) |
 | REFA | 4 | T-REFA-04 (M) |
 | REFA | 5 | T-REFA-05 (S) |
-| REFA | 6 | T-REFA-GATE (S) |
+| REFA | 6 | T-REFA-06 (S) |
+| REFA | 7 | T-REFA-GATE (S) |
 
 ## Ý tưởng và task phủ nó
 
 | Mã | Ý tưởng | Task |
 |---|---|---|
-| I-3D | Raw Three.js close-up hologram + soft circular particles | T-REFA-02 |
+| I-3D | Raw Three.js close-up hologram + soft circular particles | T-REFA-02, T-REFA-06 |
 | I-FONT | Hybrid Outfit (EN) + Be Vietnam Pro (VI) & clean prose | T-REFA-01 |
 | I-HOME | Pure Hero without topbar clutter, scroll-reveal nav, zero broken images | T-REFA-03 |
 | I-LAB | De-AI Dev Lab & Docs (zero emojis, editorial dark-amber) | T-REFA-04 |
-| I-QA | Full static build + automated browser visual audit | T-REFA-05 |
+| I-QA | Full static build + automated browser visual audit | T-REFA-05, T-REFA-06 |
 
 ## REFA: Portfolio A-Refined (Classic 3D + Clean Lab)
 
@@ -133,12 +134,32 @@ Nguồn: -
   1. Full static production build succeeds cleanly (205 pages) → lệnh `cmd /c npm run build` thoát 0, output có `Generating static pages`
   2. Visual verification report recorded with Desktop & Mobile evidence → tài liệu `harness/results/visual-verification.md` có: 1440, 390, Console errors: 0, Horizontal overflow: 0
 
+### T-REFA-06: Enable live raw Three.js 3D & starfield on all WebGL browsers (remove SwiftShader block)
+
+```task
+ID: T-REFA-06
+Phase: REFA
+Nhóm song song: 6
+Cỡ: S
+Phụ thuộc: T-REFA-05
+Ý tưởng: I-3D, I-QA
+Sở hữu file: hooks/useLive3D.ts, components/canvas/Hero3D.tsx, components/canvas/LiveBackground.tsx, harness/results/visual-verification.md
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Remove the SwiftShader/llvmpipe block in hooks/useLive3D.ts so raw Three.js Hero3D and LiveBackground mount live on all WebGL-capable browsers (including embedded webviews and ANGLE software renderers). Respect prefers-reduced-motion by pausing auto-spin rather than hiding 3D. Tune Hero3D framing so the full fox hologram (ears to feet) fits cleanly with dramatic presence, rebuild static export, and visually verify 2 live WebGL canvases in browser.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. useLive3D does not block SwiftShader and raw Three.js stays R3F-free → lệnh `python -c u=open('hooks/useLive3D.ts',encoding='utf-8').read(); assert 'swiftshader' not in u.lower(), 'SwiftShader block still in useLive3D'; print('LIVE_3D_UNBLOCKED')` thoát 0, output có `LIVE_3D_UNBLOCKED`
+  2. Static export builds cleanly after 3D fix → lệnh `cmd /c npm run build` thoát 0, output có `Generating static pages`
+  3. Live 2-canvas WebGL verification recorded → tài liệu `harness/results/visual-verification.md` có: canvasCount: 2, Console errors: 0
+
 ### T-REFA-GATE: Cổng REFA
 
 ```task
 ID: T-REFA-GATE
 Phase: REFA
-Nhóm song song: 6
+Nhóm song song: 7
 Cỡ: S
 Phụ thuộc: mọi task của phase
 Ý tưởng: -

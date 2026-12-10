@@ -6,6 +6,13 @@
    "phase": "REFA",
    "red": [],
    "tasks": 5
+  },
+  {
+   "at": "2026-12-10T07:14:43",
+   "dir": "harness/logs/audit/20261210T071412",
+   "phase": "REFA",
+   "red": [],
+   "tasks": 6
   }
  ],
  "tasks": {

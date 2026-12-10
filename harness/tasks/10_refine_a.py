@@ -283,5 +283,48 @@ TASKS = [
             ),
         ],
     ),
-    gate_task("REFA", 7, "Bill reviews local preview at http://localhost:3000 and approves before merging to main"),
+    T(
+        "T-REFA-07",
+        "Restore exact b06bfde moving starfield, fix Hero tab alignment & rewrite non-AI Hero tabs",
+        "REFA",
+        7,
+        "S",
+        deps=["T-REFA-06"],
+        owns=[
+            "components/canvas/LiveBackground.tsx",
+            "components/canvas/Hero3D.tsx",
+            "components/sections/Hero.tsx",
+            "harness/results/visual-verification.md",
+        ],
+        ideas=["I-3D", "I-HOME"],
+        work=(
+            "Match b06bfde's exact moving starfield physics (outer group rotation.z = PI/4, inner points continuous rotation.x -= dt/15 & rotation.y -= dt/20, fov 75, z=1, 4000 desktop particles) "
+            "and never freeze LiveBackground or Hero3D on OS prefers-reduced-motion so the space backdrop & 3D fox always animate smoothly. "
+            "Replace the misaligned rainbow vertical icon rail + AI-sounding SYSTEM_CAPABILITIES v.2.6.0 / RUNTIME_LOGS tabs in Hero.tsx with a pixel-aligned monochrome-amber horizontal tab strip "
+            "(01 Profile, 02 Craft, 03 Highlights) featuring authentic career proof from data/resume.json."
+        ),
+        avoid="Never use layoutId with -translate-y-1/2; never freeze Three.js animation on prefers-reduced-motion; never write sci-fi AI boilerplate like v.2.6.0 or RUNTIME_LOGS.",
+        criteria=[
+            C(
+                "Hero tabs contain no AI boilerplate and LiveBackground never freezes on reducedMotion",
+                cmd(
+                    [
+                        "python", "-c",
+                        "h=open('components/sections/Hero.tsx',encoding='utf-8').read(); "
+                        "b=open('components/canvas/LiveBackground.tsx',encoding='utf-8').read(); "
+                        "assert 'SYSTEM_CAPABILITIES' not in h and 'RUNTIME_LOGS' not in h and 'active-indicator' not in h, 'Old AI tabs or buggy layoutId remain'; "
+                        "assert 'prefers-reduced-motion' not in b, 'LiveBackground still freezes on reducedMotion'; "
+                        "print('HERO_AND_STARFIELD_CLEAN')"
+                    ],
+                    name="hero-starfield-check",
+                    expect="HERO_AND_STARFIELD_CLEAN",
+                ),
+            ),
+            C(
+                "Static export builds cleanly after Hero & Starfield polish",
+                cmd(["cmd", "/c", "npm run build"], name="next-build-07", expect="Generating static pages", tier="fast"),
+            ),
+        ],
+    ),
+    gate_task("REFA", 8, "Bill reviews local preview at http://localhost:3000 and approves before merging to main"),
 ]
