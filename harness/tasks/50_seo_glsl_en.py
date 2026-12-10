@@ -292,6 +292,7 @@ TASKS = [
         6,
         "M",
         deps=["T-SEOG-05"],
+        owns=["lib/glsl-runner.ts", "app/globals.css"],
         new=["harness/results/seog-verification.md"],
         ideas=["I-SEOG-QA"],
         work=(
