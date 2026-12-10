@@ -4,7 +4,7 @@ date: "2026-09-27"
 lang: vi
 series: "shader"
 order: 1
-excerpt: "Viết toon shader cho Unity 6 URP từng bước một: ramp, bóng đổ, specular, rim, viền inverted hull. Mỗi bước đều có ảnh render thật để bạn so với màn hình của mình."
+excerpt: "Hello anh em, mình là Bill. Bài này ta cùng code một con toon shader Unity 6 URP từ số 0: ramp, shadow, specular, rim tới viền inverted hull, có ảnh render thật từng bước để so ngay trên máy."
 coverImage: "/images/lab/shaders/toon-map-still.webp"
 category: "shader"
 tags: ["Unity", "Unity 6", "URP", "Shader", "HLSL", "Toon"]
@@ -14,17 +14,21 @@ featured: true
 
 ![Toon shader trên map prototype: Burrow nhảy, Cacti đung đưa, mọi vật thể cùng một shader](/images/lab/shaders/toon-map.webp)
 
-Toàn bộ cảnh trên dùng đúng một shader: sàn, tường, khối prototype, tảng đá, cái cây, và cả hai con quái. Bài này viết shader đó từ con số không. Mình bắt đầu trên một quả cầu, vì trên quả cầu mọi lỗi ánh sáng đều lộ ra rất rõ, rồi mới đưa lên cả map.
+Hello anh em, lại là Bill đây. Nhìn cái cảnh phía trên thấy đủ thứ từ sàn, tường, khối hộp, cục đá, cái cây tới hai con quái nhảy nhót đúng không? Nghe hơi khó tin nhưng toàn bộ cái map đó đang chạy đúng **một con shader duy nhất**.
 
-Mỗi phần thêm đúng một ý vào shader, và đi kèm một ảnh chụp từ Unity của đúng đoạn code đó. Bạn gõ tới đâu thì so với ảnh tới đó. Nếu màn hình của bạn khác ảnh, lỗi nằm ở phần vừa gõ chứ không phải ở chỗ khác.
+Hôm nay mình với bạn sẽ tự tay gõ lại nó từ con số 0. Đừng vội ném lên cả map ngay kẻo lỗi tùm lum không biết đường lần, ta cứ hành hạ một quả cầu trước. Quả cầu có đủ mọi góc cong, ánh sáng sai chỗ nào là lộ nguyên hình chỗ đó. Xong xuôi ngon lành rồi mới thả lên cả map.
 
-**Môi trường:** Unity 6 (6000.3), URP 17.3, Forward+. Cần bật **Depth Texture** trên URP Asset nếu bạn định dùng shader này cạnh các hiệu ứng đọc depth như nước hay fog.
+Mỗi bước mình chỉ thêm đúng một thứ, kèm ảnh chụp trực tiếp từ Unity. Bạn gõ tới đâu cứ liếc ảnh tới đó. Nếu màn hình của bạn ra màu hồng cánh sen huyền thoại hay bóng đổ nhìn hơi sai sai, thì 99% lỗi nằm đúng ở đoạn vừa gõ chứ không phải do máy bị ám đâu.
 
-**Tải mã nguồn:** [bill-toon-urp.zip](/downloads/shaders/bill-toon-urp.zip), gồm shader hoàn chỉnh, shader của từng bước, texture, material và script bake normal cho phần viền. Danh sách chi tiết ở [cuối bài](#file-và-texture-trong-bài).
+**Đồ nghề mình dùng:** Unity 6 (6000.3), URP 17.3, Forward+. Nhớ tick bật **Depth Texture** trên URP Asset nếu sau này bạn định ghép chung với mấy hiệu ứng đọc depth như nước hay fog.
 
-## Chuẩn bị: file input dùng chung
+**Tải mã nguồn:** [bill-toon-urp.zip](/downloads/shaders/bill-toon-urp.zip), mình gói sẵn từ bản hoàn chỉnh, bản từng bước, texture, material tới script bake normal cho phần viền. Danh sách chi tiết mình để ở [cuối bài](#file-và-texture-trong-bài) cho gọn.
 
-Một shader URP thường có nhiều pass: pass vẽ màu, pass đổ bóng, pass ghi depth. Người mới hay khai báo biến riêng trong từng pass, rồi thấy material không còn chạy với SRP Batcher. SRP Batcher chỉ gộp được draw call khi mọi pass của shader nhìn thấy **cùng một khối** `UnityPerMaterial`. Vì vậy mình tách hết property ra một file input, pass nào cũng include file này.
+## Chuẩn bị: gom hết biến vào một file input dùng chung
+
+Một con shader URP tử tế không chỉ có mỗi pass vẽ màu, nó còn có pass đổ bóng, pass ghi depth đủ kiểu. Hồi mới tập viết shader, mình hay tiện tay khai báo biến riêng trong từng pass, xong mở Frame Debugger lên thấy SRP Batcher không thèm chạy, draw call nhảy loạn xạ. Hóa ra SRP Batcher khá khó tính: nó chỉ chịu gộp draw call khi **tất cả các pass** nhìn thấy y hệt một khối `UnityPerMaterial`.
+
+Vậy nên ngay từ đầu mình tống hết property vào một file input chung, pass nào cần thì cứ `#include` vào cho khỏe thân.
 
 **Shaders/Toon/BillToonInput.hlsl**
 
@@ -62,11 +66,11 @@ half4 SampleBaseColor(float2 uv)
 #endif
 ```
 
-Texture nằm ngoài `CBUFFER`, còn mọi số và màu nằm bên trong, kể cả `_BaseMap_ST` (tiling và offset của texture). Một vài biến như `_EmissionColor` hay `_OutlineWidth` tới cuối bài mới dùng, nhưng khai báo sẵn từ đầu để khối này không phải đổi nữa.
+Quy tắc nhớ nhanh: texture đứng ngoài `CBUFFER`, còn mọi con số và màu mè (kể cả `_BaseMap_ST` dùng để tiling/offset) nhét hết vào trong. Vài biến như `_EmissionColor` hay `_OutlineWidth` tận cuối bài mới đụng tới, nhưng cứ khai báo sẵn từ giờ để lát nữa khỏi sửa đi sửa lại cái CBUFFER.
 
-## Bước 1: màu phẳng
+## Bước 1: màu phẳng (cho nó hiện hình cái đã)
 
-Bắt đầu bằng shader đơn giản nhất: lấy màu texture nhân với màu tint, trả về luôn, không có ánh sáng.
+Bắt đầu từ thứ đơn giản nhất đời: đọc texture, nhân với màu tint rồi ném thẳng ra màn hình, chưa đèn đóm gì hết.
 
 **Shaders/Toon/BillToon.shader** (khung ban đầu)
 
@@ -140,15 +144,15 @@ half4 ToonFragment(Varyings input) : SV_Target
 }
 ```
 
-Vertex shader đã chuẩn bị sẵn vị trí world và normal world cho các bước sau. `GetVertexPositionInputs` là hàm của URP, tính luôn một lần cả vị trí object, world, view và clip, nên không phải tự nhân từng ma trận.
+Trong `ToonVertex`, mình tiện tay tính sẵn luôn vị trí world và normal world để mấy bước sau xài. `GetVertexPositionInputs` là hàng URP làm sẵn, gọi một phát ra đủ tọa độ object, world, view, clip, khỏi phải ngồi nhân ma trận bằng cơm.
 
 ![Bước 1: quả cầu tô một màu, trông như hình tròn dán lên màn hình](/images/lab/toon/toon-01-unlit.webp)
 
-Quả cầu giờ chỉ là một hình tròn. Mắt người đọc hình khối nhờ chỗ sáng chỗ tối, và shader này chưa có chỗ tối nào.
+Quả cầu lúc này nhìn y chang miếng sticker cắt dán lên màn hình. Mắt người nhận ra khối 3D nhờ chỗ sáng chỗ tối, còn giờ nó phẳng lì như... kế hoạch làm game xong trong cuối tuần của anh em vậy. Giờ ta thêm đèn cho nó có hồn.
 
-## Bước 2: Lambert
+## Bước 2: Lambert (cho biết đâu là mặt sáng)
 
-Cách đơn giản nhất để có sáng tối là định luật Lambert: một mặt càng quay thẳng về phía đèn thì càng sáng. Tích vô hướng `dot(N, L)` giữa normal và hướng tới đèn cho đúng giá trị đó: 1 khi mặt nhìn thẳng vào đèn, 0 khi vuông góc, âm khi quay lưng.
+Cách cổ điển nhất để có sáng tối là định luật Lambert: mặt nào quay thẳng về phía đèn thì sáng rực, quay ngang thì tối dần, quay lưng thì khỏi thấy mặt trời. Tích vô hướng `dot(N, L)` giữa normal và hướng tới đèn tính đúng chuyện này: 1 là đối mặt trực tiếp, 0 là vuông góc, âm là quay lưng bỏ đi.
 
 ```hlsl
 half4 ToonFragment(Varyings input) : SV_Target
@@ -163,15 +167,15 @@ half4 ToonFragment(Varyings input) : SV_Target
 }
 ```
 
-Normal phải `normalize` lại trong fragment, vì khi nội suy giữa ba đỉnh của tam giác, độ dài của nó ngắn đi. `saturate` kẹp giá trị âm về 0.
+Nhớ `normalize` lại `normalWS` trong fragment nhé: lúc GPU nội suy normal giữa ba đỉnh của tam giác, độ dài vector bị co ngắn lại một chút. Còn `saturate` dùng để kẹp đám số âm về 0 cho đỡ ra màu kỳ dị.
 
 ![Bước 2: Lambert, nửa quay lưng với đèn đen kịt](/images/lab/toon/toon-02-lambert.webp)
 
-Hình khối đã hiện ra, nhưng đây là ánh sáng kiểu vật lý: chuyển sáng tối mềm, và cả nửa quay lưng với đèn thì đen kịt. Toon shading muốn điều ngược lại: chỉ vài mảng màu rõ ràng, và vùng tối vẫn phải có màu.
+Khối 3D hiện ra rồi đó, nhưng nhìn nửa quay lưng với đèn đen kịt như bị cúp điện. Mình đang làm game toon dễ thương chứ có làm game kinh dị sinh tồn đâu mà tối om vậy? Toon shading cần hai thứ ngược hẳn lại: ranh giới sáng tối phải sắc thành mảng, và vùng tối vẫn phải có màu đàng hoàng.
 
-## Bước 3: tách thành hai tông
+## Bước 3: chặt ánh sáng thành hai tông
 
-Muốn có mảng màu thì phải chặt giá trị ánh sáng thành bậc. Trước khi chặt, mình đổi Lambert sang **half-Lambert**: `nDotL * 0.5 + 0.5`. Giá trị đi từ 0 tới 1 trên cả quả cầu, thay vì bị kẹp về 0 ở nguyên nửa sau. Cách này Valve dùng từ Half-Life, và nó cho ngưỡng tách tông một khoảng giá trị đều để làm việc.
+Muốn ra mảng màu thì cứ chặt thẳng giá trị ánh sáng theo ngưỡng. Nhưng trước khi chặt, mình đổi Lambert sang **half-Lambert**: `nDotL * 0.5 + 0.5`. Công thức này Valve nghĩ ra từ thời Half-Life, kéo dải giá trị từ `[-1, 1]` về `[0, 1]` trải đều cả quả cầu, thay vì kẹp bẹt dí về 0 nguyên nửa sau. Có cả dải đều tay thì chọn ngưỡng cắt sướng hơn hẳn.
 
 ```hlsl
 half halfLambert = nDotL * 0.5h + 0.5h;
@@ -179,15 +183,15 @@ half lit = smoothstep(0.49h, 0.51h, halfLambert);
 half3 color = albedo * lerp(0.35h, 1.0h, lit) * light.color;
 ```
 
-Để tách tông, nhiều người dùng `step(0.5, halfLambert)`. Kết quả đúng là hai tông, nhưng đường ranh giới bị răng cưa, vì `step` nhảy từ 0 lên 1 trong đúng một pixel. `smoothstep` với khoảng 0.49 tới 0.51 làm việc tương tự, nhưng có một dải chuyển rất hẹp để khử răng cưa.
+Nhiều bài trên mạng dùng `step(0.5, halfLambert)` cho lẹ. Đúng là ra hai tông thật, nhưng mép cắt bị răng cưa nhìn hơi đau mắt vì `step` nhảy từ 0 lên 1 trong đúng một pixel. Đổi sang `smoothstep(0.49, 0.51, ...)` là có ngay một dải chuyển siêu mỏng khử răng cưa mà nhìn vẫn sắc lẹm.
 
 ![Bước 3: hai tông rõ ràng, nhưng vùng tối chỉ là màu gốc bị làm đục](/images/lab/toon/toon-03-twotone.webp)
 
-Đã ra chất toon. Nhưng vùng tối lúc này chỉ là màu cam nhân với 0.35, nên trông đục và bẩn. Nhìn các game cel-shaded bạn sẽ thấy vùng tối thường ngả sang một màu khác hẳn: tím, xanh, đỏ gạch. Đó là quyết định của họa sĩ, và quyết định đó không nên nằm cứng trong code.
+Ra dáng toon rồi đó! Nhưng nhìn kỹ phần tối đi: màu cam nhân với 0.35 trông cứ đục đục bùn bùn kiểu gì. Ngó qua mấy game cel-shaded đẹp như Zelda hay anime, vùng tối người ta ngả hẳn sang tím, xanh hoặc đỏ gạch nhìn sang hơn hẳn. Mà gu chọn màu vùng tối là sân chơi của họa sĩ, đừng cứng đầu hardcode số `0.35` trong shader kẻo artist qua gõ đầu đấy.
 
-## Bước 4: ramp texture
+## Bước 4: giao quyền chọn màu cho ramp texture
 
-Ramp là một texture nằm ngang, rất mỏng. Trục U là lượng ánh sáng: bên trái là chỗ tối nhất, bên phải là chỗ sáng nhất. Shader không tự quyết màu vùng tối nữa, chỉ tra màu trong ramp theo half-Lambert.
+Ramp thực chất là một tấm texture nằm ngang siêu mỏng. Trục U đại diện cho độ sáng: mép trái là chỗ tối nhất, mép phải là chỗ sáng nhất. Thay vì tự nhân màu tối bằng code, shader chỉ việc cầm giá trị half-Lambert chạy qua tấm ramp mà tra màu.
 
 ```hlsl
 half lightAmount = nDotL * 0.5h + 0.5h;
@@ -195,39 +199,39 @@ half3 ramp = SAMPLE_TEXTURE2D_LOD(_RampMap, sampler_RampMap, half2(saturate(ligh
 half3 color = albedo * ramp * light.color;
 ```
 
-Thêm vào khối `Properties`:
+Thêm hai dòng này vào khối `Properties`:
 
 ```hlsl
 [NoScaleOffset] _RampMap ("Ramp (U = light amount)", 2D) = "white" {}
 _RampOffset ("Ramp Offset", Range(-0.5, 0.5)) = 0
 ```
 
-`_RampOffset` dịch cả dải sáng tối sang trái hoặc phải, để chỉnh vùng tối rộng hay hẹp ngay trong Inspector mà không cần vẽ lại ramp.
+Thanh trượt `_RampOffset` để đẩy ranh giới sáng tối qua trái hoặc phải trực tiếp trong Inspector, khỏi mất công mở Photoshop vẽ lại ramp mỗi lần muốn chỉnh nắng gắt hay nắng dịu.
 
-Ramp mình dùng rộng 256 pixel, cao 4 pixel: nửa trái màu tím nhạt, nửa phải màu trắng, ở giữa có 3 pixel chuyển. Khi import có ba thiết lập bắt buộc:
+Tấm ramp mình dùng kích thước 256x4 pixel: nửa trái tím nhạt, nửa phải trắng tinh, giữa có đúng 3 pixel chuyển mềm. Lúc import ramp vào Unity có ba thứ **bắt buộc** phải chỉnh nếu không muốn ăn hành:
 
-- **Wrap Mode: Clamp.** Nếu để Repeat, giá trị sát 1 sẽ lấy nhầm màu ở mép trái, và chỗ sáng nhất trên vật thể lóe lên một chấm tối.
-- **Generate Mipmaps: tắt.** Ở xa, mipmap trộn hai tông thành một màu xám ở giữa, và vật thể mất chất toon.
-- **Compression: None.** Nén block làm lem mép giữa các tông.
+- **Wrap Mode: Clamp.** Để Repeat là chỗ sáng nhất (gần 1.0) vòng đầu lấy nhầm màu tối ở mép trái, thế là ngay giữa mặt nhân vật tự dưng mọc lên một nốt ruồi đen xì, trông khá là vô duyên.
+- **Generate Mipmaps: tắt.** Để bật thì nhân vật đứng xa một tí là mipmap trộn hai tông thành một cục xám xịt, mất hết chất toon.
+- **Compression: None.** Nén texture theo block 4x4 làm lem nhem ranh giới giữa hai tông màu. Tấm ảnh có 256x4 pixel, bỏ nén chẳng tốn bao nhiêu RAM đâu.
 
-Ramp không có mip, nên trong code mình đọc nó bằng `SAMPLE_TEXTURE2D_LOD` ở mức 0 thay vì `SAMPLE_TEXTURE2D`. Kết quả y hệt, nhưng GPU không phải tính đạo hàm để chọn mip. Chuyện này thành quan trọng ở bước sau: hàm ánh sáng sẽ chạy trong vòng lặp đèn Forward+, và nếu shader có `clip` phía trước (như shader dissolve), compiler sẽ từ chối một lệnh cần đạo hàm nằm trong vòng lặp có số lần chạy thay đổi.
+Vì tắt mipmap rồi nên trong code mình đọc ramp bằng `SAMPLE_TEXTURE2D_LOD` mức 0 thay vì `SAMPLE_TEXTURE2D`. Nhìn thì giống nhau, nhưng GPU đỡ phải tính đạo hàm để chọn mip. Cái mẹo nhỏ này cứu mạng mình ở cuối bài: lúc hàm lighting chạy trong vòng lặp đèn Forward+ mà shader có `clip` ở trên (như mấy bài dissolve sau), compiler sẽ nổi cáu nếu thấy lệnh cần đạo hàm nằm trong vòng lặp động.
 
 ![Bước 4: vùng tối giờ là màu tím đỏ do ramp quyết định](/images/lab/toon/toon-04-ramp.webp)
 
-Đổi ramp là đổi cả phong cách. Ramp ba bậc cho ra kiểu anime có vùng bán tối, còn ramp ấm cho ra ánh chiều. Trong gói tải về có sẵn cả ba loại.
+Ngon lành! Đổi tấm ramp là đổi luôn cả không khí game: ramp 3 bậc ra kiểu anime có vùng bán tối, ramp ấm ra kiểu hoàng hôn chiều tà. Mình nhét sẵn cả ba tấm trong gói ZIP cho anh em đổi qua đổi lại chơi.
 
-## Bước 5: bóng đổ
+## Bước 5: bóng đổ (đừng để bóng với vùng tối đánh nhau)
 
-Quả cầu chưa đổ bóng xuống sàn, và cũng chưa nhận bóng của vật khác. Việc này gồm hai phần tách biệt: một pass mới để quả cầu **ghi** vào shadow map, và phần sửa trong pass màu để **đọc** shadow map.
+Nhìn kỹ bước 4 sẽ thấy quả cầu đang lơ lửng giả trân vì chẳng đổ bóng xuống sàn, cũng chẳng nhận bóng từ vật khác. Muốn có bóng chuẩn URP thì làm hai việc: viết thêm một pass để quả cầu **ghi** hình mình vào shadow map, và sửa pass màu để **đọc** shadow map.
 
-Phần đọc cần các keyword shadow của URP. Không có chúng, `GetMainLight` luôn trả về vật không bị che.
+Đầu tiên, khai báo keyword shadow của URP. Quên mấy dòng `#pragma` này là `GetMainLight` cứ tỉnh bơ báo không có bóng nào hết, ngồi debug mỏi mắt luôn:
 
 ```hlsl
 #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
 #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
 ```
 
-Trong fragment, truyền tọa độ shadow vào `GetMainLight`, rồi đưa bóng vào **trước khi** tra ramp:
+Trong fragment, truyền tọa độ shadow vào `GetMainLight`, rồi nhét `shadowAttenuation` vào **trước khi** tra ramp:
 
 ```hlsl
 Light light = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
@@ -236,9 +240,9 @@ half lightAmount = (nDotL * 0.5h + 0.5h) * light.shadowAttenuation;
 half3 ramp = SAMPLE_TEXTURE2D_LOD(_RampMap, sampler_RampMap, half2(saturate(lightAmount + _RampOffset), 0.5h), 0).rgb;
 ```
 
-Người mới hay nhân bóng vào **sau** ramp: `color *= shadowAttenuation`. Làm vậy thì bóng đổ là một màu đen riêng, còn vùng tối của vật là màu tím trong ramp, hai thứ không ăn nhập với nhau. Đưa bóng vào tọa độ U của ramp thì mọi chỗ không có ánh sáng, dù do quay lưng với đèn hay do bị che, đều rơi vào cùng một màu.
+Chỗ này nhiều bạn mới làm hay lấy `color *= shadowAttenuation` nhân thẳng sau khi tra ramp. Kết quả là bóng đổ đen thui một nẻo, còn vùng tối trên thân vật tím mộng mơ một nẻo, hai đứa nhìn chẳng liên quan gì nhau. Đưa bóng vào trục U trước khi tra ramp thì dù tối vì quay lưng với nắng hay tối vì bị cây che, tất cả đều ăn chung một màu tím êm ru.
 
-Phần ghi là pass `ShadowCaster`. Mình để nó trong một file riêng, vì shader nước và các shader khác cũng dùng lại.
+Phần ghi bóng là pass `ShadowCaster`. Mình tách nó ra file dùng chung để qua bài shader nước hay dissolve khỏi phải copy-paste lại.
 
 **Shaders/Common/BillUtilityPasses.hlsl** (trích phần shadow)
 
@@ -273,15 +277,15 @@ UtilityVaryings ShadowCasterVertex(UtilityAttributes input)
 }
 ```
 
-`_LightDirection` và `_LightPosition` do URP gán trước khi vẽ shadow map, mình chỉ việc khai báo. `ApplyShadowBias` đẩy đỉnh lùi một chút theo hướng đèn và theo normal, để bề mặt không tự đổ bóng lên chính nó. Hai dòng kẹp `z` cuối cùng giữ lại những vật nằm sau near plane của đèn, nếu không thì bóng của chúng biến mất.
+`_LightDirection` và `_LightPosition` là hàng URP tự bơm vào trước khi vẽ shadow map, mình chỉ cần khai báo đúng tên. `ApplyShadowBias` đẩy đỉnh lùi nhẹ một tí để vật không tự đổ bóng lên chính mặt mình. Hai dòng kẹp `z` ở cuối giúp giữ lại bóng của mấy vật đứng sau near plane của đèn, bỏ đi là bóng tụi nó bốc hơi không dấu vết.
 
 ![Bước 5: quả cầu đổ bóng xuống sàn, mép vùng tối sạch](/images/lab/toon/toon-05-shadows.webp)
 
-Nếu mép vùng tối của bạn bị răng cưa thành từng bậc, đó là shadow acne: bề mặt tự đổ bóng lên chính nó. Với shader thường thì acne chỉ là những vệt mờ, còn với toon, ramp khuếch đại nó thành những mảng tối lởm chởm. Chọn đèn, đổi **Bias** sang Custom, rồi tăng Depth và Normal lên khoảng 1. Toon cần bias cao hơn một shader lit bình thường.
+Nhỡ chạy lên mà thấy mép vùng tối bị lởm chởm từng mảng như... bị ghẻ, thì chúc mừng, bạn vừa gặp **shadow acne**. Với shader thường nó chỉ lấm tấm mờ mờ, còn với toon, cái ramp phóng đại nó lên nhìn cực kỳ thảm họa. Cách trị cực lẹ: bấm vào Directional Light, đổi **Bias** sang Custom rồi kéo Depth và Normal lên tầm `1`. Toon cần bias mạnh tay hơn Lit bình thường.
 
-## Bước 6: ánh sáng môi trường
+## Bước 6: ánh sáng môi trường (cho vật ăn nhập vào map)
 
-Nhìn lại ảnh bước 5, vùng tối là màu phẳng giống hệt nhau ở mọi hướng. Ngoài đời, mặt quay lên trời nhận chút ánh sáng trời, mặt quay xuống đất nhận ánh sáng dội từ đất. URP gói phần này thành spherical harmonics (SH), đọc bằng một dòng:
+Soi kỹ ảnh bước 5 sẽ thấy nguyên phần tối có đúng một màu phẳng lì. Ngoài đời thì mặt hướng lên trời vẫn ăn chút ánh sáng bầu trời, mặt úp xuống đất ăn chút ánh sáng dội từ sàn. URP gói gọn cả bầu trời lẫn mặt đất vào Spherical Harmonics (SH), lấy ra bằng đúng một dòng:
 
 ```hlsl
 color += SampleSH(normalWS) * albedo;
@@ -289,11 +293,11 @@ color += SampleSH(normalWS) * albedo;
 
 ![Bước 6: vùng tối sáng lên và đổi sắc nhẹ theo hướng mặt](/images/lab/toon/toon-06-ambient.webp)
 
-Thay đổi nhìn nhỏ, nhưng quan trọng khi đặt vật vào map: nếu bầu trời trong Lighting settings màu xanh, vùng tối sẽ ngả xanh theo, và vật thể thuộc về cảnh chứ không còn dán lên cảnh.
+Nhìn riêng trên quả cầu thì thấy đổi nhẹ thôi, nhưng thả vào map là khác liền: bầu trời xanh thì vùng tối tự ngả xanh nhẹ, vật thể trông như đang đứng thật trong cảnh chứ không bị cảm giác cắt ghép Photoshop.
 
-## Bước 7: specular
+## Bước 7: specular (chấm bóng cho đỡ khô)
 
-Specular kiểu Blinn-Phong so normal với half vector, tức hướng nằm giữa hướng tới đèn và hướng tới mắt. Giá trị càng gần 1 thì mặt đó càng phản chiếu đèn thẳng vào mắt.
+Specular kiểu Blinn-Phong lấy góc giữa normal và `halfDir` (hướng nằm giữa đèn và mắt mình). Càng gần 1 thì mặt đó càng hắt đèn thẳng vào mắt.
 
 ```hlsl
 half3 viewDirWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
@@ -303,13 +307,13 @@ specular = smoothstep(0.5h - _SpecularSoftness, 0.5h + _SpecularSoftness, specul
 color += _SpecularColor.rgb * specular * light.color;
 ```
 
-Specular thật mềm dần ra ngoài. Toon cần một chấm có mép rõ, nên mình lại dùng `smoothstep` quanh ngưỡng 0.5. `_Glossiness` quyết định chấm to hay nhỏ. Hai điều kiện cuối giữ cho chấm không hiện ra ở mặt quay lưng với đèn, hoặc nằm trong bóng.
+Blinn-Phong gốc mờ dần ra ngoài, còn toon mình cần một chấm sáng gọn gàng kiểu hoạt hình, nên lại móc `smoothstep` ra chặt quanh ngưỡng `0.5`. `_Glossiness` chỉnh độ to nhỏ của chấm. Hai phép nhân `step(0.0h, nDotL)` và `shadowAttenuation` ở cuối để chặn cảnh trớ trêu: mặt đang nằm trong bóng tối mà vẫn có chấm bóng sáng loáng.
 
 ![Bước 7: một chấm sáng mép rõ phía trên bên trái](/images/lab/toon/toon-07-specular.webp)
 
-## Bước 8: rim light
+## Bước 8: rim light (viền sáng tách nền)
 
-Rim là viền sáng quanh rìa vật thể, thứ tách nhân vật khỏi nền trong rất nhiều game cel-shaded. Rìa là nơi mặt vật thể gần vuông góc với hướng nhìn, nên `1 - dot(V, N)` lớn nhất ở đó.
+Rim light là vệt sáng chạy dọc rìa vật thể, món vũ khí ruột giúp nhân vật nổi bần bật khỏi nền trong game cel-shaded. Ở rìa thì bề mặt gần vuông góc với hướng mắt nhìn, nên `1 - dot(V, N)` đạt đỉnh ngay đó.
 
 ```hlsl
 half rimDot = 1.0h - saturate(dot(viewDirWS, normalWS));
@@ -318,15 +322,15 @@ rim = smoothstep(_RimSize - 0.01h, _RimSize + 0.01h, rim) * light.shadowAttenuat
 color += _RimColor.rgb * rim * light.color;
 ```
 
-Nếu chỉ lấy `rimDot`, viền sáng bao kín cả vòng quanh vật thể và trông như vật tự phát sáng. Nhân thêm với `nDotL` (có mũ `_RimLightAlign` để chỉnh độ lan) thì rim chỉ nằm ở phía có đèn, giống ánh sáng hắt từ phía sau. Ý tưởng này mình học từ bài toon shader của [Roystan](https://roystan.net/articles/toon-shader/).
+Nếu dùng mỗi `rimDot`, viền sáng sẽ ôm tròn 360 độ quanh vật, nhìn nhân vật cứ như vừa mới hóa siêu Saiyan tự phát sáng. Nhân thêm với `nDotL` (kèm mũ `_RimLightAlign` chỉnh độ lan) thì rim chỉ hiện ở mép có đèn chiếu tới, tự nhiên hơn nhiều. Mẹo này mình học lỏm từ bài toon shader kinh điển của [Roystan](https://roystan.net/articles/toon-shader/).
 
 ![Bước 8: viền sáng mảnh ở rìa trái, phía có đèn](/images/lab/toon/toon-08-rim.webp)
 
-## Bước 9: viền bằng inverted hull
+## Bước 9: viền đen bằng inverted hull
 
-Có hai cách phổ biến để vẽ viền. Cách hậu kỳ quét depth và normal trên toàn màn hình. Cách **inverted hull** vẽ thêm một lớp vỏ to hơn vật thể một chút, lật mặt, tô màu tối. Mình chọn inverted hull vì viền đi theo từng vật: đổi màu viền cho riêng nhân vật, hay tắt viền cho sàn, đều chỉ là một thông số trên material.
+Vẽ viền toon có hai trường phái lớn: một là post-process quét depth + normal toàn màn hình, hai là **inverted hull** vẽ thêm một lớp vỏ phình to hơn vật một chút, lật mặt trong ra ngoài rồi tô màu tối. Bài này mình chọn inverted hull vì nó cực kỳ linh hoạt theo từng material: muốn nhân vật viền đen, boss viền đỏ, còn sàn nhà tắt viền cho đỡ rối mắt thì cứ chỉnh thẳng trên Inspector là xong.
 
-Pass viền dùng `Cull Front`: chỉ vẽ mặt sau của lớp vỏ. Phần vỏ nằm sau vật thể bị chính vật thể che, chỉ còn phần lòi ra quanh rìa, và phần đó thành viền.
+Pass viền bật `Cull Front` để chỉ vẽ mặt sau của lớp vỏ. Phần mặt sau nằm khuất sau thân vật bị depth test che hết, chỉ còn đúng phần mép lòi ra xung quanh tạo thành viền.
 
 ```hlsl
 Pass
@@ -343,9 +347,9 @@ Pass
 }
 ```
 
-`SRPDefaultUnlit` là LightMode mà URP vẽ thêm ngay sau pass chính. Nhờ vậy một shader có được hai pass màu mà không cần renderer feature nào.
+Đặt `LightMode = SRPDefaultUnlit` là một mẹo hay trong URP: nó tự vẽ thêm ngay sau pass chính mà chẳng cần viết thêm Renderer Feature nào cho cồng kềnh.
 
-Lần đầu viết, gần như ai cũng đẩy đỉnh theo normal trong object space: `positionOS + normalOS * width`. Viền khi đó to lên khi vật lại gần và mỏng dần khi vật ra xa. Muốn viền luôn dày đúng số pixel, phải đẩy trong clip space:
+Lần đầu code outline, gần như 10 ông thì 9 ông đẩy đỉnh theo normal trong object space: `positionOS + normalOS * width`. Chạy lên thấy camera lại gần thì viền dày cộm như vẽ bằng bút lông bảng, lùi ra xa thì viền mất tăm luôn. Muốn viền giữ đúng độ dày theo pixel ở mọi khoảng cách, ta đẩy nó trong clip space:
 
 ```hlsl
 float4 OutlineVertex(OutlineAttributes input) : SV_POSITION
@@ -360,15 +364,17 @@ float4 OutlineVertex(OutlineAttributes input) : SV_POSITION
 }
 ```
 
-Nhân với `positionCS.w` vì GPU sẽ chia cho `w` khi chuyển sang tọa độ màn hình. Nhân trước để triệt tiêu phép chia đó, thì độ lệch còn nguyên số pixel ở mọi khoảng cách.
+Chỗ nhân với `positionCS.w` nhìn hơi lạ nhưng cực kỳ hợp lý: bước tiếp theo GPU sẽ lấy `xy` chia cho `w` để chiếu lên màn hình. Mình nhân `w` trước để triệt tiêu phép chia đó, thế là độ dày viền giữ nguyên đúng số pixel dù nhân vật đứng sát mặt camera hay tít đằng xa.
 
-Trên quả cầu, viền này chạy tốt. Đặt một khối lập phương bên cạnh là thấy vấn đề ngay:
+Trên quả cầu thì viền chạy mượt rồi đó. Nhưng thử thả cục Cube kế bên xem chuyện gì xảy ra:
 
 ![Trái: viền theo normal của mesh, hở ở các góc. Phải: viền theo normal đã làm mượt, liền một vòng](/images/lab/toon/toon-outline-compare.webp)
 
-Khối lập phương có cạnh sắc, nên mỗi góc thực ra là ba đỉnh chồng lên nhau, mỗi đỉnh mang normal của một mặt. Đẩy theo ba hướng khác nhau thì lớp vỏ bị xé ra ở góc, như ảnh bên trái. Cách sửa là tính cho mỗi vị trí một normal trung bình, lưu vào một kênh UV còn trống (mình dùng UV3), rồi pass viền đẩy theo normal đó.
+Lộ nguyên hình ngay! Khối lập phương có cạnh sắc, nên mỗi góc thực chất là ba đỉnh chồng khít lên nhau, mỗi đỉnh mang normal chỉa về một mặt. Lúc đẩy ra theo ba hướng khác nhau, lớp vỏ bị xé toạc ở các góc nhìn tàn tạ luôn (ảnh trái).
 
-Việc tính chỉ cần làm một lần lúc import model, bằng `AssetPostprocessor`:
+Cách trị dứt điểm: tính cho mỗi vị trí đỉnh một vector normal trung bình (làm mượt), cất vào một kênh UV còn trống (mình dùng UV3), rồi bảo pass viền đẩy theo kênh đó thay vì normal gốc.
+
+Mình viết một `AssetPostprocessor` nhỏ để Unity tự bake mỗi khi import model, làm một lần xài cả đời:
 
 **Editor/SmoothNormalBaker.cs**
 
@@ -410,7 +416,7 @@ public class SmoothNormalBaker : AssetPostprocessor
 }
 ```
 
-Các đỉnh trùng vị trí được gom bằng một key làm tròn tới 0.1 mm, cộng dồn normal rồi chuẩn hóa. Trong shader, pass viền đọc kênh này và quay về normal thường nếu kênh trống:
+Đỉnh nào trùng tọa độ (làm tròn tới 0.1 mm) thì gom chung một nhóm, cộng dồn normal rồi chuẩn hóa. Bên shader, pass viền đọc UV3 trước, không có thì mới lùi về normal thường:
 
 ```hlsl
 struct OutlineAttributes
@@ -423,15 +429,15 @@ struct OutlineAttributes
 float3 normalOS = dot(input.smoothNormalOS, input.smoothNormalOS) > 0.01 ? input.smoothNormalOS : input.normalOS;
 ```
 
-Có một cái bẫy mình vấp phải khi làm bài này: mesh có sẵn của Unity như Sphere hay Cube **không có** UV3, và khi mesh thiếu kênh đó, giá trị shader đọc được không chắc là 0. Viền trên quả cầu của mình bị đứt từng đoạn cho tới khi bake UV3 cho nó. Mesh tạo bằng code hay primitive cũng phải chạy `SmoothNormalBaker.Bake`, không riêng file model.
+Kể anh em nghe cú lừa mình dính ngay lúc viết bài này: mấy cục Sphere, Cube primitive có sẵn trong Unity **không có** UV3, và khi thiếu kênh UV thì dữ liệu shader đọc được đôi khi là rác chứ không chắc bằng 0 đâu. Hôm đó mình ngồi nhìn cái viền quả cầu đứt từng khúc muốn đập phím, tới lúc chạy `SmoothNormalBaker.Bake` cho cả primitive mới êm ru. Nên nhớ: mesh tạo bằng code hay đồ có sẵn của Unity cũng phải bake luôn nhé.
 
 ![Bước 9: quả cầu và khối lập phương cùng có viền liền](/images/lab/toon/toon-09b-outlinesmoothnormals.webp)
 
 ## Hai pass ít ai nhắc: DepthOnly và DepthNormals
 
-Tới đây shader nhìn đã xong, nhưng còn thiếu hai pass không làm thay đổi gì trên màn hình, và chính vì vậy mà hay bị bỏ quên. Khi renderer có SSAO, hoặc bất cứ thứ gì cần normal của cảnh, URP dựng depth texture bằng một lượt vẽ trước chỉ gọi pass `DepthNormals`. Vật nào dùng shader thiếu pass này thì không có mặt trong depth texture.
+Tới đây nhìn quả cầu đã đẹp trai sáng láng rồi, nhưng vẫn còn thiếu hai pass âm thầm không đổi màu gì trên màn hình, và chính vì vậy nên rất dễ bị bỏ quên. Khi dự án bật SSAO hoặc bất kỳ hiệu ứng nào cần đọc depth/normal của cảnh, URP sẽ chạy một lượt vẽ trước chỉ gọi pass `DepthNormals`. Vật nào dùng shader thiếu pass này coi như tàng hình hoàn toàn trong mắt depth texture.
 
-Mình biết điều này vì đã mất cả buổi với nó. Shader nước trong bài sau đọc depth để tính độ sâu, và nước cứ sâu như nhau ở khắp nơi. Hóa ra các tảng đá dùng một bản toon shader cũ không có pass `DepthNormals`, nên với depth texture, dưới nước không có gì cả.
+Mình nhớ vụ này rất sâu vì từng mất nguyên một buổi chiều ngồi chửi thầm. Lúc làm bài shader nước tiếp theo, nước đọc depth để tính độ sâu mà soi kiểu gì cũng thấy nước sâu bằng nhau từ bờ ra khơi. Hóa ra mấy tảng đá dưới hồ dùng bản toon cũ thiếu pass `DepthNormals`, nên trong mắt cái hồ thì dưới đáy chẳng có cục đá nào tồn tại hết, ảo thật đấy.
 
 ```hlsl
 Pass
@@ -449,11 +455,11 @@ Pass
 }
 ```
 
-Pass `DepthOnly` giống hệt nhưng chỉ ghi depth. Hai hàm fragment nằm trong `BillUtilityPasses.hlsl` của gói tải về.
+Pass `DepthOnly` cũng y chang vậy nhưng chỉ ghi depth. Hai hàm fragment nằm sẵn trong `BillUtilityPasses.hlsl` ở gói ZIP bên dưới rồi.
 
 ## Đưa lên cả map
 
-Shader hoàn chỉnh gom các bước trên thành một hàm `ToonLighting(light, ...)`, rồi gọi hàm đó cho đèn chính và cho từng đèn phụ. Với Forward+, URP duyệt đèn phụ theo cluster, nên vòng lặp có hai phần:
+Bản hoàn chỉnh mình gom toàn bộ logic ánh sáng phía trên vào một hàm `ToonLighting(light, ...)`, rồi gọi cho đèn chính và lặp qua hết đám đèn phụ. Với Forward+, URP chia đèn phụ theo cluster nên vòng lặp nhìn hơi hai tầng một chút:
 
 ```hlsl
 #if defined(_ADDITIONAL_LIGHTS)
@@ -477,27 +483,29 @@ Shader hoàn chỉnh gom các bước trên thành một hàm `ToonLighting(ligh
 #endif
 ```
 
-`LIGHT_LOOP_BEGIN` là macro của URP. Với Forward+ nó duyệt các đèn thuộc cluster của pixel, còn với Forward thường nó là vòng `for` bình thường. Biến `inputData` phải có vị trí và UV màn hình vì macro dùng hai giá trị đó để tìm cluster. Vòng `for` phía trên xử lý riêng các đèn directional phụ, vì Forward+ không xếp chúng vào cluster.
+`LIGHT_LOOP_BEGIN` là macro URP làm sẵn: chạy Forward+ thì nó duyệt đèn theo cluster của pixel, còn chạy Forward thường thì nó tự hóa thành vòng `for` bình thường. Nhớ nạp đủ `positionWS` và `normalizedScreenSpaceUV` vào `inputData` để macro biết đường tìm cluster. Vòng `for` ở trên xử lý riêng đám đèn directional phụ vì Forward+ không nhét directional light vào cluster.
 
-Ngoài ra shader hoàn chỉnh còn có: alpha clip cho lá cây, emission map, SSAO nhân vào phần ambient, và fog. Mỗi phần chỉ vài dòng, bạn đọc trong file tải về.
+Bản full trong gói ZIP mình có gắn thêm mấy món gia vị quen thuộc: alpha clip cho lá cây, emission map, SSAO nhân vào ambient, và fog. Mỗi món chỉ vài dòng, mở file ra liếc phát là hiểu liền.
 
 ![Toon shader trên map prototype](/images/lab/shaders/toon-map-still.webp)
 
-Map dùng texture prototype dạng lưới, mỗi ô lớn là 1 mét. Để lưới không bị kéo giãn trên các khối có kích thước khác nhau, UV của từng khối được tính theo mét lúc tạo mesh, chứ không dùng khối Cube có sẵn rồi scale lên. Đá, xương rồng và cây mỗi thứ chỉ là một material toon với base map khác nhau. Lá cây bật alpha clip, tắt viền, và render hai mặt.
+Tiện khoe nhẹ cách dựng map: texture prototype dạng lưới mình để mỗi ô lớn đúng 1 mét. Để ô lưới không bị kéo dãn méo mó trên mấy khối hộp dài ngắn khác nhau, UV của từng khối được tính theo mét ngay lúc tạo mesh, chứ không lấy cục Cube kéo scale bừa bãi. Đá, xương rồng, cây cối mỗi thứ chỉ là một material toon đổi base map; riêng lá cây bật alpha clip, tắt viền và render hai mặt.
+
+Xong xuôi rồi đó! Anh em tải gói ZIP bên dưới về vọc thử, đổi qua đổi lại mấy tấm ramp xem thích vibe nào. Gặp pha hồng cánh sen hay lỗi viền nào dị dị cứ nhắn Bill nhé.
 
 ## File và texture trong bài
 
-**[bill-toon-urp.zip](/downloads/shaders/bill-toon-urp.zip)** (49 KB). Giải nén rồi chép nguyên thư mục `BillShaderLab` vào `Assets`. Các file `.meta` đi kèm giữ sẵn import settings và nối material với texture, nên mở ra là dùng được ngay, không phải chỉnh lại gì.
+**[bill-toon-urp.zip](/downloads/shaders/bill-toon-urp.zip)** (49 KB). Giải nén rồi quăng nguyên thư mục `BillShaderLab` vào `Assets`. Mình giữ sẵn đủ file `.meta` nên mở lên là import settings, material, texture khớp hết luôn, khỏi phải ngồi nối lại bằng tay.
 
 | Thư mục | Nội dung |
 | --- | --- |
 | `Shaders/Toon` | Shader `Bill/Toon` hoàn chỉnh cùng ba file HLSL: input, forward pass, outline pass |
 | `Shaders/Common` | Pass ShadowCaster, DepthOnly, DepthNormals dùng chung |
-| `Shaders/Tutorial/Toon` | Mỗi bước trong bài là một shader riêng, từ `01 Unlit` tới `09b Outline Smooth Normals`, để bạn gán lên quả cầu và so sánh |
-| `Editor` | `SmoothNormalBaker.cs`, bake normal cho viền vào UV3 lúc import model |
+| `Shaders/Tutorial/Toon` | Mỗi bước trong bài là một shader riêng, từ `01 Unlit` tới `09b Outline Smooth Normals`, gán lên quả cầu so sánh trực tiếp |
+| `Editor` | `SmoothNormalBaker.cs`, tự bake normal mượt vào UV3 lúc import model |
 | `Materials` | `Toon_Studio` của quả cầu và năm material prototype của map |
 
-Từng file lẻ ở dưới. Đường dẫn trong ngoặc đơn là thư mục cần đặt file vào, tính từ `BillShaderLab`: các shader include nhau bằng đường dẫn tương đối, đặt sai thư mục là Unity báo không tìm thấy file.
+Nếu thích tải từng file lẻ thì ở ngay dưới. Đường dẫn trong ngoặc đơn là thư mục phải đặt file vào (tính từ `BillShaderLab`): mấy file shader include nhau theo đường dẫn tương đối, đặt sai chỗ là Unity báo không tìm thấy file ngay.
 
 - **Shader hoàn chỉnh** (`Shaders/Toon`): [BillToon.shader](/downloads/shaders/files/toon/BillToon.shader) (5 KB), [BillToonInput.hlsl](/downloads/shaders/files/toon/BillToonInput.hlsl) (1 KB), [BillToonForwardPass.hlsl](/downloads/shaders/files/toon/BillToonForwardPass.hlsl) (4 KB), [BillToonOutlinePass.hlsl](/downloads/shaders/files/toon/BillToonOutlinePass.hlsl) (2 KB)
 - **Pass dùng chung** (`Shaders/Common`): [BillUtilityPasses.hlsl](/downloads/shaders/files/toon/BillUtilityPasses.hlsl) (3 KB)
@@ -517,7 +525,7 @@ Texture dùng trong bài (bấm vào tên để tải ảnh gốc):
 | ![Prototype xanh ngọc](/downloads/shaders/textures/toon/Proto_Teal.png) | [Proto_Teal](/downloads/shaders/textures/toon/Proto_Teal.png) | Bệ đứng và dốc |
 | ![Prototype tím](/downloads/shaders/textures/toon/Proto_Purple.png) | [Proto_Purple](/downloads/shaders/textures/toon/Proto_Purple.png) | Cột |
 
-Ramp import với **Wrap Mode: Clamp**, tắt **Generate Mip Maps**, **Compression: None**. Prototype import với **Wrap Mode: Repeat** để lưới lặp liền mạch trên các khối lớn.
+Nhớ set import cho chuẩn: Ramp để **Wrap Mode: Clamp**, tắt **Generate Mip Maps**, **Compression: None**; còn đám Prototype để **Wrap Mode: Repeat** cho ô lưới nối nhau liền mạch.
 
 ## Tham khảo
 
@@ -527,4 +535,4 @@ Ramp import với **Wrap Mode: Clamp**, tắt **Generate Mip Maps**, **Compressi
 - [Minions Art](https://minionsart.github.io/tutorials/), nguồn cảm hứng cho phong cách và rất nhiều mẹo toon.
 - [Unity: cấu trúc shader URP](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/writing-shaders-urp-basic-unlit-structure.html).
 
-Nhân vật, cây và đá trong ảnh là asset từ Asset Store (Monsters Ultimate Pack, Stylized Vegetation của LuxArt, Low Poly Desert), chỉ dùng để minh họa và không có trong gói tải về.
+Nhân vật, cây và đá trong ảnh là asset từ Asset Store (Monsters Ultimate Pack, Stylized Vegetation của LuxArt, Low Poly Desert), mình mượn làm người mẫu minh họa thôi chứ không bỏ vào gói ZIP nhé.
