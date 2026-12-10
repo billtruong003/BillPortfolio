@@ -2,7 +2,7 @@
 
 File này sinh tự động bằng `run report` từ dữ liệu ở `harness/tasks/*.py`. Muốn đổi task thì sửa file dữ liệu rồi sinh lại, đừng sửa tay.
 
-Hiện có 7 task trong 1 phase. 0 tiêu chí chưa có check.
+Hiện có 8 task trong 1 phase. 0 tiêu chí chưa có check.
 
 ## Thứ tự nhóm
 
@@ -16,15 +16,16 @@ Task cùng nhóm không đụng file của nhau nên chạy song song được. 
 | REFA | 4 | T-REFA-04 (M) |
 | REFA | 5 | T-REFA-05 (S) |
 | REFA | 6 | T-REFA-06 (S) |
-| REFA | 7 | T-REFA-GATE (S) |
+| REFA | 7 | T-REFA-07 (S) |
+| REFA | 8 | T-REFA-GATE (S) |
 
 ## Ý tưởng và task phủ nó
 
 | Mã | Ý tưởng | Task |
 |---|---|---|
-| I-3D | Raw Three.js close-up hologram + soft circular particles | T-REFA-02, T-REFA-06 |
+| I-3D | Raw Three.js close-up hologram + soft circular particles | T-REFA-02, T-REFA-06, T-REFA-07 |
 | I-FONT | Hybrid Outfit (EN) + Be Vietnam Pro (VI) & clean prose | T-REFA-01 |
-| I-HOME | Pure Hero without topbar clutter, scroll-reveal nav, zero broken images | T-REFA-03 |
+| I-HOME | Pure Hero without topbar clutter, scroll-reveal nav, zero broken images | T-REFA-03, T-REFA-07 |
 | I-LAB | De-AI Dev Lab & Docs (zero emojis, editorial dark-amber) | T-REFA-04 |
 | I-QA | Full static build + automated browser visual audit | T-REFA-05, T-REFA-06 |
 
@@ -154,12 +155,32 @@ Nguồn: -
   2. Static export builds cleanly after 3D fix → lệnh `cmd /c npm run build` thoát 0, output có `Generating static pages`
   3. Live 2-canvas WebGL verification recorded → tài liệu `harness/results/visual-verification.md` có: canvasCount: 2, Console errors: 0
 
+### T-REFA-07: Restore exact b06bfde moving starfield, fix Hero tab alignment & rewrite non-AI Hero tabs
+
+```task
+ID: T-REFA-07
+Phase: REFA
+Nhóm song song: 7
+Cỡ: S
+Phụ thuộc: T-REFA-06
+Ý tưởng: I-3D, I-HOME
+Sở hữu file: components/canvas/LiveBackground.tsx, components/canvas/Hero3D.tsx, components/sections/Hero.tsx, harness/results/visual-verification.md
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Match b06bfde's exact moving starfield physics (outer group rotation.z = PI/4, inner points continuous rotation.x -= dt/15 & rotation.y -= dt/20, fov 75, z=1, 4000 desktop particles) and never freeze LiveBackground or Hero3D on OS prefers-reduced-motion so the space backdrop & 3D fox always animate smoothly. Replace the misaligned rainbow vertical icon rail + AI-sounding SYSTEM_CAPABILITIES v.2.6.0 / RUNTIME_LOGS tabs in Hero.tsx with a pixel-aligned monochrome-amber horizontal tab strip (01 Profile, 02 Craft, 03 Highlights) featuring authentic career proof from data/resume.json.
+- **Không làm:** Never use layoutId with -translate-y-1/2; never freeze Three.js animation on prefers-reduced-motion; never write sci-fi AI boilerplate like v.2.6.0 or RUNTIME_LOGS.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Hero tabs contain no AI boilerplate and LiveBackground never freezes on reducedMotion → lệnh `python -c h=open('components/sections/Hero.tsx',encoding='utf-8').read(); b=open('components/canvas/LiveBackground.tsx',encoding='utf-8').read(); assert 'SYSTEM_CAPABILITIES' not in h and 'RUNTIME_LOGS' not in h and 'active-indicator' not in h, 'Old AI tabs or buggy layoutId remain'; assert 'prefers-reduced-motion' not in b, 'LiveBackground still freezes on reducedMotion'; print('HERO_AND_STARFIELD_CLEAN')` thoát 0, output có `HERO_AND_STARFIELD_CLEAN`
+  2. Static export builds cleanly after Hero & Starfield polish → lệnh `cmd /c npm run build` thoát 0, output có `Generating static pages`
+
 ### T-REFA-GATE: Cổng REFA
 
 ```task
 ID: T-REFA-GATE
 Phase: REFA
-Nhóm song song: 7
+Nhóm song song: 8
 Cỡ: S
 Phụ thuộc: mọi task của phase
 Ý tưởng: -
