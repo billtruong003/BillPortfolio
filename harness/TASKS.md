@@ -2,7 +2,7 @@
 
 File này sinh tự động bằng `run report` từ dữ liệu ở `harness/tasks/*.py`. Muốn đổi task thì sửa file dữ liệu rồi sinh lại, đừng sửa tay.
 
-Hiện có 13 task trong 2 phase. 0 tiêu chí chưa có check.
+Hiện có 20 task trong 3 phase. 0 tiêu chí chưa có check.
 
 ## Thứ tự nhóm
 
@@ -23,6 +23,13 @@ Task cùng nhóm không đụng file của nhau nên chạy song song được. 
 | REWR | 3 | T-REWR-03 (S) |
 | REWR | 4 | T-REWR-04 (S) |
 | REWR | 5 | T-REWR-GATE (S) |
+| DEAI | 1 | T-DEAI-01 (S) |
+| DEAI | 2 | T-DEAI-02 (L) |
+| DEAI | 3 | T-DEAI-03 (L) |
+| DEAI | 4 | T-DEAI-04 (M) |
+| DEAI | 5 | T-DEAI-05 (L) |
+| DEAI | 6 | T-DEAI-06 (S) |
+| DEAI | 7 | T-DEAI-GATE (S) |
 
 ## Ý tưởng và task phủ nó
 
@@ -31,9 +38,15 @@ Task cùng nhóm không đụng file của nhau nên chạy song song được. 
 | I-3D | Raw Three.js close-up hologram + soft circular particles | T-REFA-02, T-REFA-06, T-REFA-07 |
 | I-COPY | Builder-voice Arcade descriptions, HLSL-prioritized Docs & tight Lab copy | T-REWR-03 |
 | I-CORE | Unified email, sharp personal positioning & curated resume data | T-REWR-01 |
+| I-DEAI-QA | Full static export + automated AI-hygiene audit + browser QA | T-DEAI-06 |
+| I-DOCS-CS | Rewrite 33 C# Docs shattering the 33/33 AI template | T-DEAI-05 |
+| I-DOCS-HLSL | Rewrite 15 HLSL Docs in real Technical Artist voice | T-DEAI-04 |
 | I-FONT | Hybrid Outfit (EN) + Be Vietnam Pro (VI) & clean prose | T-REFA-01 |
 | I-HOME | Pure Hero without topbar clutter, scroll-reveal nav, zero broken images | T-REFA-03, T-REFA-07 |
 | I-LAB | De-AI Dev Lab & Docs (zero emojis, editorial dark-amber) | T-REFA-04 |
+| I-LAB-PL | Tighten & de-Claude Platformer (17) keeping all 129 Unity screenshots | T-DEAI-03 |
+| I-LAB-SH | Strip 70+ HTML lesson boxes & de-Claude Shader (6) + Shmup (24) | T-DEAI-02 |
+| I-PRUNE | Prune SwiftUI, duplicate C# Lab, 13 dead drafts & 3 W3Schools doc tracks | T-DEAI-01 |
 | I-QA | Full static build + automated browser visual audit | T-REFA-05, T-REFA-06 |
 | I-QA2 | Full static build + real browser screenshot audit of rewritten content | T-REWR-04 |
 | I-SECTIONS | High-signal ImpactNumbers, de-AI YouTubeChannels & authentic About page | T-REWR-02 |
@@ -307,4 +320,149 @@ Nguồn: -
 - **Tiêu chí chấp nhận và cách kiểm:**
   1. Mọi task đã tích hợp của phase vẫn xanh → audit mọi task của phase REWR
   2. Bill reviews rewritten content at http://localhost:3000 and approves before merging to main → người duyệt xác nhận (`gate`): Bill reviews rewritten content at http://localhost:3000 and approves before merging to main
+
+
+## DEAI: De-AI Dev Lab & Docs Deep Rewrite
+
+Eliminate all 4 AI hotspots across Dev Lab and Docs: prune filler tracks & drafts, strip 70+ inline HTML lesson boxes & em-dash titles, tighten Claude prose across Shader/Shmup/Platformer, and rewrite all 48 core HLSL & C# Docs out of the factory template.
+
+Cổng: Zero inline lesson HTML boxes, zero em-dash titles, zero anime imagePrompt frontmatter, zero hotlink warnings, full static build passes cleanly, and Desktop+Mobile browser visual QA passes at http://localhost:3000.
+
+### T-DEAI-01: Prune SwiftUI, duplicate C# Lab, 13 drafts & 3 W3Schools doc tracks
+
+```task
+ID: T-DEAI-01
+Phase: DEAI
+Nhóm song song: 1
+Cỡ: S
+Phụ thuộc: -
+Ý tưởng: I-PRUNE
+Sở hữu file: lib/series.ts, lib/docs-tracks.ts, app/docs/page.tsx, content/posts/unity-shmup/unity-shmup-00-setup.md, content/posts/unity-shmup/unity-shmup-00-setup-en.md
+File mới: -
+Xoá hoặc chuyển đi: content/posts/swift/**, content/posts/csharp/**, content/posts/unity/**, content/posts/hidden-features-in-games.md, content/posts/game-dev-journey.md, content/posts/game-performance-optimization.md, content/posts/scene-switcher-tool-unity.md, content/posts/shader/shader-basic-unity-hlsl.md, content/posts/shader/gpu-instancing-interactive-foliage.md, content/posts/shader/toon-shading-unity-urp.md, content/docs/python/**, content/docs/javascript/**, content/docs/algorithms/**
+Nguồn: -
+```
+
+- **Việc cần làm:** Remove 5 ChatGPT-style SwiftUI posts, 7 duplicate C# Lab posts, 13 dead drafts, and 3 generic W3Schools/NeetCode doc tracks (python, javascript, algorithms). Update lib/series.ts (3 flagship series: shader, shmup, platformer), lib/docs-tracks.ts & app/docs/page.tsx (2 core tracks: C# & HLSL cho Unity), and redirect /lab/series/csharp links in unity-shmup-00-setup(.md/-en.md) to /docs/csharp.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Only 48 flagship Lab posts and 48 core C#/HLSL docs remain with zero drafts or duplicate H1s → lệnh `python -c import pathlib, re; root=pathlib.Path('.'); posts=list((root/'content/posts').rglob('*.md')); docs=list((root/'content/docs').rglob('*.md')); assert len(posts)==48, f'Expected 48 posts, got {len(posts)}'; assert len(docs)==48, f'Expected 48 docs, got {len(docs)}'; assert not (root/'content/posts/swift').exists(); assert not (root/'content/docs/python').exists(); bad_h1=[str(p) for p in posts if re.search(r'^#\s+', p.read_text(encoding='utf-8').split('---',2)[-1], re.M)]; assert not bad_h1, f'Duplicate H1 in: {bad_h1}'; print('PRUNE_AND_CONSOLIDATE_OK')` thoát 0, output có `PRUNE_AND_CONSOLIDATE_OK`
+  2. Compile posts & docs cleanly and pass TS + ESLint → lệnh `cmd /c npm run compile-posts && npx tsc --noEmit && npm run lint` thoát 0
+
+### T-DEAI-02: Strip 70+ HTML lesson boxes & de-Claude Shader (6) + Shmup (24)
+
+```task
+ID: T-DEAI-02
+Phase: DEAI
+Nhóm song song: 2
+Cỡ: L
+Phụ thuộc: T-DEAI-01
+Ý tưởng: I-LAB-SH
+Sở hữu file: content/posts/shader/**, content/posts/unity-shmup/**
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Remove every <div class='lesson-...'> / <div class='strip'> inline HTML box from all 6 shader posts and all 24 unity-shmup posts (VI + EN), converting info cleanly to native Markdown. Rewrite all 24 unity-shmup titles to remove all Claude em-dash (—) formulas and remove em-dashes & Claude filler phrases from prose across all 30 files while keeping 100% of code, Unity images, and ZIP downloads intact.
+- **Không làm:** Never delete any real Unity screenshot, code block, or downloadable ZIP link.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Zero lesson HTML divs and zero em-dashes in Shader & Shmup posts → lệnh `python -c import pathlib, re; root=pathlib.Path('.'); files=list((root/'content/posts/shader').glob('*.md'))+list((root/'content/posts/unity-shmup').glob('*.md')); assert len(files)==30; divs=[str(f) for f in files if 'class="lesson-' in f.read_text(encoding='utf-8') or 'class="strip"' in f.read_text(encoding='utf-8')]; ems=[str(f) for f in files if '—' in f.read_text(encoding='utf-8')]; assert not divs, f'HTML boxes remain: {divs}'; assert not ems, f'Em-dashes remain: {ems}'; print('SHADER_SHMUP_DEAI_CLEAN')` thoát 0, output có `SHADER_SHMUP_DEAI_CLEAN`
+  2. Compile posts cleanly → lệnh `cmd /c node scripts/compile-posts.mjs` thoát 0
+
+### T-DEAI-03: Tighten & de-Claude Platformer series (17 VI posts)
+
+```task
+ID: T-DEAI-03
+Phase: DEAI
+Nhóm song song: 3
+Cỡ: L
+Phụ thuộc: T-DEAI-02
+Ý tưởng: I-LAB-PL
+Sở hữu file: content/posts/unity-platformer/**
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Tighten all 17 unity-platformer markdown posts to remove verbose Claude lecturing padding, repetitive 'không phải A, mà là B' transitions, and redundant **X**: bullet walls — reducing overall prose word count noticeably while keeping 100% of all 129 Unity screenshots, C# scripts, Inspector tables, jump math formulas, and ZIP links.
+- **Không làm:** Never break any image path, code block, or math formula.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Platformer posts tightened, zero em-dashes, and all 129 Unity screenshots preserved → lệnh `python -c import pathlib, re; root=pathlib.Path('.'); files=sorted((root/'content/posts/unity-platformer').glob('*.md')); assert len(files)==17; imgs=sum(len(re.findall(r'!\[[^\]]*\]\(([^)]+)\)', f.read_text(encoding='utf-8'))) for f in files); assert imgs>=125, f'Lost Unity screenshots: {imgs}'; ems=[str(f) for f in files if '—' in f.read_text(encoding='utf-8')]; assert not ems, f'Em-dashes found: {ems}'; words=sum(len(re.sub(r'```[\s\S]*?```','',f.read_text(encoding='utf-8')).split()) for f in files); assert words < 34000, f'Prose still too bloated: {words} words (was ~41800)'; print(f'PLATFORMER_TIGHTENED_OK words={words} imgs={imgs}')` thoát 0, output có `PLATFORMER_TIGHTENED_OK`
+  2. Compile posts cleanly → lệnh `cmd /c node scripts/compile-posts.mjs` thoát 0
+
+### T-DEAI-04: De-AI & rewrite HLSL cho Unity Docs (15 pages)
+
+```task
+ID: T-DEAI-04
+Phase: DEAI
+Nhóm song song: 4
+Cỡ: M
+Phụ thuộc: T-DEAI-03
+Ý tưởng: I-DOCS-HLSL
+Sở hữu file: content/docs/hlsl/**
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Strip all anime image/imageIdea/imagePrompt frontmatter from all 15 content/docs/hlsl/*.md files. Rewrite all 15 pages in authentic Technical Artist Vietnamese voice: break the 15/15 identical '> **Lỗi hay gặp:**' + '## Bài tập' factory stencil, drop textbook metaphors ('đội thợ sơn'), add real URP/SRP Batcher insights, and cross-link into Bill's 6 deep-dive URP shader posts on /lab/.
+- **Không làm:** Never include em-dashes (—); compile-docs.mjs rejects them.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Zero anime imagePrompt, zero em-dashes, and broken factory template across 15 HLSL docs → lệnh `python -c import pathlib; root=pathlib.Path('.'); files=sorted((root/'content/docs/hlsl').glob('*.md')); assert len(files)==15; txts=[f.read_text(encoding='utf-8') for f in files]; assert not any('imagePrompt:' in t or 'imageIdea:' in t for t in txts), 'Anime imagePrompt still present'; assert not any('—' in t for t in txts), 'Em-dash present'; baitap=sum(1 for t in txts if '## Bài tập' in t); loi=sum(1 for t in txts if '> **Lỗi hay gặp:**' in t); assert baitap <= 8 and loi <= 8, f'Factory stencil still too uniform: baitap={baitap}/15 loi={loi}/15'; assert any('/lab/shader-' in t for t in txts), 'Missing cross-links to /lab/ shader breakdowns'; print(f'HLSL_DOCS_DEAI_OK baitap={baitap} loi={loi}')` thoát 0, output có `HLSL_DOCS_DEAI_OK`
+  2. Compile docs cleanly → lệnh `cmd /c node scripts/compile-docs.mjs` thoát 0
+
+### T-DEAI-05: De-AI & rewrite C# Docs (33 pages)
+
+```task
+ID: T-DEAI-05
+Phase: DEAI
+Nhóm song song: 5
+Cỡ: L
+Phụ thuộc: T-DEAI-04
+Ý tưởng: I-DOCS-CS
+Sở hữu file: content/docs/csharp/**
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Strip all anime image/imageIdea/imagePrompt frontmatter from all 33 content/docs/csharp/*.md files. Rewrite all 33 C# pages to shatter the 33/33 identical factory template ('> **Lỗi hay gặp:**' x33, '## Bài tập' x33, textbook metaphors), grounding prose directly in real Unity C# habits (MonoBehaviour, float suffix, GC allocs, NullReferenceException, events/Action) with varied natural structure and zero em-dashes.
+- **Không làm:** Never include em-dashes (—); keep code snippets valid .NET 8 / C# 12.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Zero anime imagePrompt, zero em-dashes, and broken factory template across 33 C# docs → lệnh `python -c import pathlib; root=pathlib.Path('.'); files=sorted((root/'content/docs/csharp').glob('*.md')); assert len(files)==33; txts=[f.read_text(encoding='utf-8') for f in files]; assert not any('imagePrompt:' in t or 'imageIdea:' in t for t in txts), 'Anime imagePrompt still present'; assert not any('—' in t for t in txts), 'Em-dash present'; baitap=sum(1 for t in txts if '## Bài tập' in t); loi=sum(1 for t in txts if '> **Lỗi hay gặp:**' in t); assert baitap <= 14 and loi <= 14, f'Factory stencil still too uniform: baitap={baitap}/33 loi={loi}/33'; print(f'CSHARP_DOCS_DEAI_OK baitap={baitap} loi={loi}')` thoát 0, output có `CSHARP_DOCS_DEAI_OK`
+  2. Compile docs cleanly → lệnh `cmd /c node scripts/compile-docs.mjs` thoát 0
+
+### T-DEAI-06: Full static build + AI-hygiene verification + Desktop & Mobile visual QA
+
+```task
+ID: T-DEAI-06
+Phase: DEAI
+Nhóm song song: 6
+Cỡ: S
+Phụ thuộc: T-DEAI-05
+Ý tưởng: I-DEAI-QA
+Sở hữu file: -
+File mới: harness/results/deai-verification.md
+Nguồn: -
+```
+
+- **Việc cần làm:** Run full npm run build, visually inspect /lab/, /lab/shader-dissolve-transition-urp/, /lab/unity-shmup-04-object-pool/, /lab/unity-platformer-00-pixel-art-setup/, /docs/, /docs/hlsl/shader-la-gi/, and /docs/csharp/gioi-thieu/ on Desktop 1440x900 and Mobile 390x844, verify zero broken links/images/overflow/console errors, and record report.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Full static build passes cleanly with zero hotlink warnings → lệnh `cmd /c npm run build` thoát 0, output có `Generating static pages`
+  2. Visual & AI-hygiene verification report recorded → tài liệu `harness/results/deai-verification.md` có: 1440, 390, Console errors: 0, Horizontal overflow: 0
+
+### T-DEAI-GATE: Cổng DEAI
+
+```task
+ID: T-DEAI-GATE
+Phase: DEAI
+Nhóm song song: 7
+Cỡ: S
+Phụ thuộc: mọi task của phase
+Ý tưởng: -
+Sở hữu file: -
+File mới: -
+Nguồn: -
+```
+
+- **Việc cần làm:** Chạy audit của phase, sinh báo cáo cổng (run gate DEAI), gom mục cần người duyệt xem.
+- **Tiêu chí chấp nhận và cách kiểm:**
+  1. Mọi task đã tích hợp của phase vẫn xanh → audit mọi task của phase DEAI
+  2. Bill reviews de-AI Dev Lab & Docs at http://localhost:3000 and approves before merging to main → người duyệt xác nhận (`gate`): Bill reviews de-AI Dev Lab & Docs at http://localhost:3000 and approves before merging to main
 
