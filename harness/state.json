@@ -742,6 +742,8 @@
   "T-VOICE-02": {
    "attempts": 0,
    "base": "2146c85168b0b6049bcd6fbe14cd29de6e68a5a6",
+   "commit": "58b5bfff24700ef6e7e2681aeb6994d0f57b8429",
+   "debt": [],
    "extra_attempts": 0,
    "green_before": [],
    "history": [
@@ -754,8 +756,14 @@
      "at": "2026-12-10T16:52:25",
      "event": "post",
      "overall": "green"
+    },
+    {
+     "at": "2026-12-10T16:52:27",
+     "commit": "58b5bfff24700ef6e7e2681aeb6994d0f57b8429",
+     "event": "integrate"
     }
    ],
+   "integrated_at": "2026-12-10T16:52:27",
    "last_check": {
     "at": "2026-12-10T16:52:25",
     "dir": "harness/logs/T-VOICE-02/1",
@@ -766,7 +774,7 @@
    },
    "posts": 1,
    "started_at": "2026-12-10T16:50:29",
-   "status": "green"
+   "status": "integrated"
   },
   "T-VOICE-GATE": {
    "attempts": 0,
