@@ -71,7 +71,7 @@ Nguồn: -
 - **Việc cần làm:** Rewrite Hero3D.tsx in raw Three.js (no @react-three/fiber, no @react-three/drei, no ContactShadows) keeping b06bfde's iconic close-up dramatic hologram look (deep #2A1805 core + glowing #FFB84D Fresnel rim + subtle scanlines, drag-to-orbit, offscreen pause). Rewrite LiveBackground.tsx in raw Three.js with a procedural circular radial-alpha sprite texture so starfield particles are ultra-fine soft pinpoints (never square blocks), pausing when hidden. Restore b06bfde's 3-tab HUD Hero (Terminal/Cpu/Network icons, System::Ready, BILL TRUONG, // title, 2 CTAs Download CV + Play My Games, socials, COORD/ALTITUDE).
 - **Không làm:** Never render square particles; never pull @react-three/fiber or @react-three/drei in Hero3D or LiveBackground; never add cheesy SVG reticles or scan beams.
 - **Tiêu chí chấp nhận và cách kiểm:**
-  1. Hero3D and LiveBackground use raw Three.js with circular sprite particles and zero R3F/Drei → lệnh `python -c h=open('components/canvas/Hero3D.tsx',encoding='utf-8').read(); b=open('components/canvas/LiveBackground.tsx',encoding='utf-8').read(); for name,txt in [('Hero3D',h),('LiveBackground',b)]:   assert '@react-three/fiber' not in txt and '@react-three/drei' not in txt, name+' still imports R3F/drei'; assert 'CanvasTexture' in b and 'createRadialGradient' in b, 'LiveBackground missing circular sprite texture'; print('RAW_THREE_VERIFIED')` thoát 0, output có `RAW_THREE_VERIFIED`
+  1. Hero3D and LiveBackground use raw Three.js with circular sprite particles and zero R3F/Drei → lệnh `python -c h=open('components/canvas/Hero3D.tsx',encoding='utf-8').read(); b=open('components/canvas/LiveBackground.tsx',encoding='utf-8').read(); assert '@react-three/fiber' not in h and '@react-three/drei' not in h, 'Hero3D imports R3F/drei'; assert '@react-three/fiber' not in b and '@react-three/drei' not in b, 'LiveBackground imports R3F/drei'; assert 'CanvasTexture' in b and 'createRadialGradient' in b, 'LiveBackground missing circular sprite texture'; print('RAW_THREE_VERIFIED')` thoát 0, output có `RAW_THREE_VERIFIED`
   2. TypeScript and ESLint pass → lệnh `cmd /c npx tsc --noEmit && npm run lint` thoát 0
 
 ### T-REFA-03: Homepage personal cadence, scroll-reveal nav, clean images & Lucy
@@ -123,7 +123,7 @@ Nhóm song song: 5
 Cỡ: S
 Phụ thuộc: T-REFA-04
 Ý tưởng: I-QA
-Sở hữu file: -
+Sở hữu file: app/arcade/page.tsx, public/webgl-games/registry.json
 File mới: harness/results/visual-verification.md
 Nguồn: -
 ```

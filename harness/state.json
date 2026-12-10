@@ -1,5 +1,13 @@
 {
- "audits": [],
+ "audits": [
+  {
+   "at": "2026-12-10T06:52:23",
+   "dir": "harness/logs/audit/20261210T065135",
+   "phase": "REFA",
+   "red": [],
+   "tasks": 5
+  }
+ ],
  "tasks": {
   "T-REFA-01": {
    "attempts": 0,
@@ -195,6 +203,13 @@
    "posts": 1,
    "started_at": "2026-12-10T06:39:10",
    "status": "integrated"
+  },
+  "T-REFA-06": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
   },
   "T-REFA-GATE": {
    "attempts": 0,
