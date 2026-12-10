@@ -12,7 +12,7 @@ function createSoftDotTexture(): THREE.CanvasTexture {
     const ctx = canvas.getContext('2d')!;
     const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
     grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-    grad.addColorStop(0.35, 'rgba(255, 255, 255, 0.75)');
+    grad.addColorStop(0.35, 'rgba(255, 255, 255, 0.78)');
     grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
@@ -32,6 +32,7 @@ export const LiveBackground = () => {
 
         let disposed = false;
         let rafId = 0;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         let renderer: THREE.WebGLRenderer;
         try {
@@ -74,10 +75,10 @@ export const LiveBackground = () => {
         const material = new THREE.PointsMaterial({
             color: '#FFB84D',
             map: sprite,
-            size: 0.0085,
+            size: 0.011,
             sizeAttenuation: true,
             transparent: true,
-            opacity: 0.52,
+            opacity: 0.65,
             alphaTest: 0.01,
             depthWrite: false,
         });
@@ -91,20 +92,25 @@ export const LiveBackground = () => {
             camera.aspect = window.innerWidth / Math.max(window.innerHeight, 1);
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.render(scene, camera);
         };
         window.addEventListener('resize', onResize);
 
-        const clock = new THREE.Clock();
-        const tick = () => {
-            if (disposed) return;
-            rafId = window.requestAnimationFrame(tick);
-            if (document.hidden) return;
-            const dt = Math.min(clock.getDelta(), 0.08);
-            points.rotation.x -= dt / 16;
-            points.rotation.y -= dt / 22;
+        if (reducedMotion) {
             renderer.render(scene, camera);
-        };
-        rafId = window.requestAnimationFrame(tick);
+        } else {
+            const clock = new THREE.Clock();
+            const tick = () => {
+                if (disposed) return;
+                rafId = window.requestAnimationFrame(tick);
+                if (document.hidden) return;
+                const dt = Math.min(clock.getDelta(), 0.08);
+                points.rotation.x -= dt / 16;
+                points.rotation.y -= dt / 22;
+                renderer.render(scene, camera);
+            };
+            rafId = window.requestAnimationFrame(tick);
+        }
 
         return () => {
             disposed = true;
@@ -120,5 +126,5 @@ export const LiveBackground = () => {
         };
     }, [live]);
 
-    return <div ref={hostRef} aria-hidden className="fixed inset-0 z-0 pointer-events-none opacity-70" />;
+    return <div ref={hostRef} aria-hidden className="fixed inset-0 z-0 pointer-events-none opacity-80" />;
 };

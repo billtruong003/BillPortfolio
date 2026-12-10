@@ -34,6 +34,14 @@
 | `/lab/` | Single-row header (`57px <= 64px`) with hamburger toggle, clean stacked `Tiếng Việt / English` toggle and sharp Series cards. | 0 | 0 |
 | `/lab/shader-dissolve-transition-urp/` | Title + excerpt + tags render above cover image (`h1.y = 201 < cover.y = 635.5`), crisp Vietnamese typography, zero horizontal overflow. | 0 | 0 |
 
+## Live Raw Three.js 3D & Starfield Verification (`T-REFA-06`)
+- **canvasCount: 2** (`LiveBackground` circular radial-sprite starfield + `Hero3D` raw Three.js `GLTFLoader` hologram)
+- **Console errors: 0**
+- **Failed network requests: 0** (`GET /models/hero-model.glb` HTTP `200`, 277 KB quantized GLB)
+- **Interactive 3D drag-to-orbit test (`1440×900`):**
+  - Before drag: `Hero3D` canvas `616×720` mounted live, fox hologram framed cleanly from ears to feet over glowing circular golden starfield.
+  - After 220px horizontal pointer drag: fox hologram smoothly rotated in real-time 3D from front view to left-facing profile.
+
 ## QA Polish Applied & Re-verified
 1. Removed redundant `Playable WebGL Builds` header block from `app/arcade/page.tsx` after spotting a double header above `GameArcade.tsx`, replacing it with a slim `10 WEBGL BUILDS | STUDIO GAMES PORTAL ↗` sub-bar — re-captured and visually confirmed at `1440×900`.
 2. Fixed double-encoded UTF-8 mojibake (`â€”` → `—`, `MÃ¨o Sen` → `Mèo Sen`) across all entries in `public/webgl-games/registry.json` — re-verified in live DOM at `http://localhost:3000/arcade/`.

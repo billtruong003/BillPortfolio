@@ -18,7 +18,7 @@ void main() {
 }
 `;
 
-// Preserves the iconic b06bfde deep-bronze + burning amber Fresnel hologram look without R3F/Drei overhead
+// Deep-bronze + burning amber Fresnel hologram shader preserving b06bfde's iconic silhouette
 const FRAGMENT_SHADER = /* glsl */ `
 uniform float uTime;
 uniform vec3 uColor;
@@ -36,12 +36,12 @@ void main() {
 
   float fresnel = dot(viewDir, normal);
   fresnel = clamp(1.0 - fresnel, 0.0, 1.0);
-  fresnel = pow(fresnel, 2.45);
+  fresnel = pow(fresnel, 2.35);
 
   vec3 finalColor = mix(uColor, uRimColor, fresnel);
-  finalColor += uRimColor * scanline * 0.055;
+  finalColor += uRimColor * scanline * 0.06;
 
-  float alpha = 0.86 + (fresnel * 0.14);
+  float alpha = 0.88 + (fresnel * 0.12);
   gl_FragColor = vec4(finalColor, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -58,6 +58,7 @@ export const Hero3D = ({ onReady }: { onReady?: () => void }) => {
         let disposed = false;
         let rafId = 0;
         let inView = true;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(
@@ -108,10 +109,10 @@ export const Hero3D = ({ onReady }: { onReady?: () => void }) => {
         let isDragging = false;
         let lastX = 0;
         let lastY = 0;
-        let targetRotY = -0.18;
-        let targetRotX = 0;
-        let currentRotY = -0.18;
-        let currentRotX = 0;
+        let targetRotY = -0.2;
+        let targetRotX = 0.04;
+        let currentRotY = -0.2;
+        let currentRotX = 0.04;
 
         const onPointerDown = (e: PointerEvent) => {
             isDragging = true;
@@ -122,7 +123,7 @@ export const Hero3D = ({ onReady }: { onReady?: () => void }) => {
         const onPointerMove = (e: PointerEvent) => {
             if (!isDragging) return;
             targetRotY += (e.clientX - lastX) * 0.009;
-            targetRotX = Math.max(-0.4, Math.min(0.4, targetRotX + (e.clientY - lastY) * 0.006));
+            targetRotX = Math.max(-0.45, Math.min(0.45, targetRotX + (e.clientY - lastY) * 0.006));
             lastX = e.clientX;
             lastY = e.clientY;
         };
@@ -159,54 +160,40 @@ export const Hero3D = ({ onReady }: { onReady?: () => void }) => {
         });
         intersectionObserver.observe(container);
 
-        const loadModel = () => {
-            if (disposed) return;
-            const loader = new GLTFLoader();
-            loader.load(
-                getAssetPath('/models/hero-model.glb'),
-                (gltf) => {
-                    if (disposed) return;
-                    const root = gltf.scene;
-                    const box = new THREE.Box3().setFromObject(root);
-                    const size = box.getSize(new THREE.Vector3());
-                    const center = box.getCenter(new THREE.Vector3());
-                    const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-                    const scale = 2.65 / maxDim;
+        const loader = new GLTFLoader();
+        loader.load(
+            getAssetPath('/models/hero-model.glb'),
+            (gltf) => {
+                if (disposed) return;
+                const root = gltf.scene;
+                const box = new THREE.Box3().setFromObject(root);
+                const size = box.getSize(new THREE.Vector3());
+                const center = box.getCenter(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+                const scale = 2.08 / maxDim;
 
-                    root.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
-                    root.scale.setScalar(scale);
+                root.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+                root.scale.setScalar(scale);
 
-                    root.traverse((obj) => {
-                        if ((obj as THREE.Mesh).isMesh) {
-                            const mesh = obj as THREE.Mesh;
-                            mesh.material = material;
-                            geometries.push(mesh.geometry);
-                        }
-                    });
+                root.traverse((obj) => {
+                    if ((obj as THREE.Mesh).isMesh) {
+                        const mesh = obj as THREE.Mesh;
+                        mesh.material = material;
+                        geometries.push(mesh.geometry);
+                    }
+                });
 
-                    pivot.add(root);
-                    onResize();
-                    onReady?.();
-                },
-                undefined,
-                () => {
-                    // Poster image stays visible if GLB fails to load
-                }
-            );
-        };
-
-        const idleWin = window as Window & {
-            requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-            cancelIdleCallback?: (id: number) => void;
-        };
-        let cancelIdle: () => void;
-        if (idleWin.requestIdleCallback) {
-            const id = idleWin.requestIdleCallback(loadModel, { timeout: 250 });
-            cancelIdle = () => idleWin.cancelIdleCallback?.(id);
-        } else {
-            const id = window.setTimeout(loadModel, 40);
-            cancelIdle = () => window.clearTimeout(id);
-        }
+                pivot.add(root);
+                pivot.rotation.y = currentRotY;
+                pivot.rotation.x = currentRotX;
+                onResize();
+                onReady?.();
+            },
+            undefined,
+            () => {
+                // Poster image stays visible if GLB fails to load
+            }
+        );
 
         const clock = new THREE.Clock();
         const tick = () => {
@@ -216,17 +203,17 @@ export const Hero3D = ({ onReady }: { onReady?: () => void }) => {
 
             const delta = Math.min(clock.getDelta(), 0.05);
             const elapsed = clock.elapsedTime;
-            material.uniforms.uTime.value = elapsed;
+            material.uniforms.uTime.value = reducedMotion ? 0 : elapsed;
 
-            if (!isDragging) {
-                targetRotY += delta * 0.24;
+            if (!isDragging && !reducedMotion) {
+                targetRotY += delta * 0.28;
             }
             currentRotY += (targetRotY - currentRotY) * 0.08;
             currentRotX += (targetRotX - currentRotX) * 0.08;
 
             pivot.rotation.y = currentRotY;
             pivot.rotation.x = currentRotX;
-            pivot.position.y = Math.sin(elapsed * 1.6) * 0.06;
+            pivot.position.y = reducedMotion ? 0 : Math.sin(elapsed * 1.6) * 0.055;
 
             renderer.render(scene, camera);
         };
@@ -236,7 +223,6 @@ export const Hero3D = ({ onReady }: { onReady?: () => void }) => {
             disposed = true;
             window.cancelAnimationFrame(rafId);
             window.cancelAnimationFrame(resizeRaf);
-            cancelIdle();
             resizeObserver.disconnect();
             intersectionObserver.disconnect();
             container.removeEventListener('pointerdown', onPointerDown);
