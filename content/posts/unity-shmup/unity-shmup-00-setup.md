@@ -26,7 +26,7 @@ Cách làm xuyên suốt series gói trong một câu mình hay nói: **make it 
 
 > **Về series này**
 >
-> Bạn cần biết trước biến, điều kiện, vòng lặp, hàm và class C#. Chưa có thì đọc [series C#](/lab/series/csharp). Event và coroutine sẽ được giải thích ngay lúc dùng.
+> Bạn cần biết trước biến, điều kiện, vòng lặp, hàm và class C#. Chưa có thì đọc [tài liệu C# cho Unity](/docs/csharp). Event và coroutine sẽ được giải thích ngay lúc dùng.
 >
 > Ảnh chụp trong series lấy từ project mẫu của mình, nên vài Inspector có thể thuộc bản dựng trước đó. Khi số liệu trong ảnh lệch với bảng cấu hình trong bài, lấy bảng trong bài làm chuẩn.
 >

@@ -8,8 +8,8 @@ import { getDocPages } from '@/data/docs';
 import { SITE, absoluteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
-    title: `Docs lập trình tiếng Việt | ${SITE.siteName}`,
-    description: 'Tài liệu kỹ thuật bằng tiếng Việt: C#, HLSL cho Unity URP, Python pipeline, JavaScript/TypeScript và giải thuật phỏng vấn kèm ví dụ làm game.',
+    title: `Docs C# & HLSL tiếng Việt | ${SITE.siteName}`,
+    description: 'Sổ tay kỹ thuật tiếng Việt cho lập trình viên game Unity: C# thực dụng và HLSL cho Unity 6 URP.',
     alternates: { canonical: absoluteUrl('/docs/') },
 };
 
@@ -24,10 +24,10 @@ export default function DocsIndex() {
                 <div className="container mx-auto px-6 max-w-5xl">
                     <p className="font-mono text-primary text-xs uppercase tracking-[0.3em]">{'01 // DOCS'}</p>
                     <h1 className="mt-3 text-4xl md:text-5xl font-black tracking-tight text-zinc-100">
-                        Tài liệu lập trình tiếng Việt
+                        Sổ tay C# &amp; HLSL cho Unity
                     </h1>
                     <p className="mt-4 max-w-2xl text-base md:text-lg text-zinc-400 leading-relaxed">
-                        Mỗi trang tập trung vào một khái niệm cốt lõi — có code chạy thẳng, lỗi thực tế hay gặp và bài tập kèm đáp án, lấy ngữ cảnh trực tiếp từ việc làm game và viết tool.
+                        Tài liệu tra cứu gọn bằng tiếng Việt tập trung vào hai ngôn ngữ dùng hằng ngày khi làm game Unity 6: C# cho gameplay/tool và HLSL cho shader URP.
                     </p>
 
                     <div className="mt-12 grid gap-5 sm:grid-cols-2">

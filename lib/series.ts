@@ -33,24 +33,6 @@ export const SERIES_CONFIG: Series[] = [
         name: 'Làm game platformer pixel art với Unity 6',
         description: '17 bài từ một sprite tới build WebGL: Rule Tile, cú nhảy tính bằng công thức, ScriptableObject, boss và công cụ bắt lỗi ngầm.',
     },
-    {
-        id: 'csharp',
-        code: 'C# CORE',
-        name: 'C# cho người mới làm game',
-        description: '7 bài nền tảng C# gọn thực dụng trước khi mở Unity: biến, vòng lặp, collection, hàm, OOP, LINQ và delegate.',
-    },
-    {
-        id: 'unity',
-        code: 'UNITY BASICS',
-        name: 'Unity Cho Người Mới',
-        description: 'GameObject, Scripting, Physics, UI và Design Patterns cốt lõi.',
-    },
-    {
-        id: 'swift',
-        code: 'IOS · ARCHIVE',
-        name: 'Swift & SwiftUI (Archive)',
-        description: 'Ghi chép cũ về lập trình iOS với SwiftUI và bài tập dựng TicTacToe.',
-    },
 ];
 
 export const getSeries = (id: string, lang = 'vi'): Series | undefined => {

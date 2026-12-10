@@ -32,10 +32,37 @@
  "tasks": {
   "T-DEAI-01": {
    "attempts": 0,
+   "base": "5a50bb94f25328ff8aa6dcd0a73eab2f4339b0da",
    "extra_attempts": 0,
-   "history": [],
-   "posts": 0,
-   "status": "todo"
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T16:02:21",
+     "base": "5a50bb94f25328ff8aa6dcd0a73eab2f4339b0da",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T16:03:21",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T16:04:18",
+     "event": "post",
+     "overall": "green"
+    }
+   ],
+   "last_check": {
+    "at": "2026-12-10T16:04:18",
+    "dir": "harness/logs/T-DEAI-01/2",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "97124559be2a1f85f1ae7e888ba7c9ff28a5c6f8"
+   },
+   "posts": 2,
+   "started_at": "2026-12-10T16:02:21",
+   "status": "green"
   },
   "T-DEAI-02": {
    "attempts": 0,

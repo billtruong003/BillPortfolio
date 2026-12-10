@@ -26,7 +26,7 @@ The approach across the whole series fits in a line I keep coming back to: **mak
 
 > **About this series**
 >
-> You need C# basics first: variables, conditionals, loops, methods, and classes. If that is new, read the [C# series](/lab/series/csharp) first. Events and coroutines get explained where they are used.
+> You need C# basics first: variables, conditionals, loops, methods, and classes. If that is new, read the [C# series](/docs/csharp) first. Events and coroutines get explained where they are used.
 >
 > Screenshots come from my reference project, so a few Inspectors may show an earlier build. Where a screenshot disagrees with a configuration table in the text, the table wins.
 >
