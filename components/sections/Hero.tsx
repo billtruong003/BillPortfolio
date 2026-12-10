@@ -44,9 +44,9 @@ const CRAFT_PILLARS = [
     },
     {
         index: '02',
-        title: 'Gameplay & Multiplayer XR',
-        metric: '50M+ DOWNLOADS',
-        detail: 'Shipped gameplay modules on Gameloft’s Applaydu, Photon Fusion VR multiplayer updates, and spatial in-game UI systems like Shmackle Pad.',
+        title: 'IP-to-Game & Gameplay Systems',
+        metric: 'MOBILE · VR · WEBGL',
+        detail: 'Turning creator IPs into playable games from concept to release, alongside studio gameplay modules (Gameloft’s Applaydu), Photon Fusion VR multiplayer, and spatial UI like Shmackle Pad.',
     },
     {
         index: '03',
@@ -60,8 +60,8 @@ const CAREER_HIGHLIGHTS = [
     {
         title: 'Applaydu',
         org: 'Gameloft',
-        metric: '50M+ downloads',
-        summary: 'Built Treasure Toss & Animalody modules against strict international licensor QA standards.',
+        metric: 'Gameplay Modules',
+        summary: 'Built the Treasure Toss & Animalody minigame modules inside a mature studio codebase and international licensor QA cycles.',
     },
     {
         title: 'Shmackle VR',
@@ -234,9 +234,11 @@ const ProfileTab = () => (
 
         <div className="mb-9 max-w-lg pl-5 border-l-2 border-primary/60">
             <p className="text-zinc-400 text-base leading-relaxed font-light">
-                I ship gameplay systems, custom URP shaders, and production tools — from{' '}
-                <span className="text-zinc-200 font-medium">50M+ download mobile hits</span> to{' '}
-                <span className="text-zinc-200 font-medium">90 FPS Meta Quest VR</span>.
+                Founder of <span className="text-zinc-200 font-medium">Bill The Dev Studio</span>, passionate about
+                building and{' '}
+                <span className="text-zinc-200 font-medium">shipping games across mobile, VR, and WebGL</span> — with
+                deep expertise in{' '}
+                <span className="text-zinc-200 font-medium">adapting creator IPs into playable games</span>.
             </p>
         </div>
 

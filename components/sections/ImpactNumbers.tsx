@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 
 export const ImpactNumbers = ({ gameCount, labPostCount }: { gameCount: number; labPostCount: number }) => {
     const stats = [
-        { value: '50M+', label: 'Global Downloads', sub: 'Applaydu · Gameloft' },
+        { value: 'IP → Game', label: 'Creator IP Adaptation', sub: 'Founder · Bill The Dev Studio' },
         { value: '72–90', label: 'Quest 2/3 VR FPS', sub: 'Custom URP shader pipeline' },
         { value: String(gameCount), label: 'Playable Builds', sub: 'In-browser Game Arcade' },
         { value: String(labPostCount), label: 'Dev Lab Lessons', sub: 'Unity 6 & HLSL breakdowns' },

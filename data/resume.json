@@ -1,10 +1,10 @@
 {
   "profile": {
     "name": "Bill Truong",
-    "title": "Unity Engineer · Games, XR & Tools",
+    "title": "Founder · Games, IP-to-Game & XR",
     "quote": "",
     "quoteAuthor": "",
-    "about": "Unity Engineer and Technical Artist based in Ho Chi Minh City. I ship gameplay systems, custom URP shaders, multiplayer Meta Quest VR, and production tools that cut hours off art and engineering pipelines — from 50M+ download mobile hits at Gameloft to 90 FPS standalone VR.",
+    "about": "Founder of Bill The Dev Studio and a Unity Engineer deeply passionate about games. Hands-on experience shipping mobile, Meta Quest VR, and WebGL titles, specializing in adapting creator IPs into playable game experiences alongside custom URP shaders and production tools.",
     "location": "Ho Chi Minh City, Vietnam",
     "contact": {
       "email": "billtruong003@gmail.com"
@@ -45,7 +45,7 @@
       "logo": "/image/logos/gameloft.webp",
       "url": "https://www.gameloft.com/",
       "role": "Game Developer",
-      "story": "Learned large-studio production discipline on Applaydu (Ferrero's 50M+ download app on Google Play). Built gameplay for the Treasure Toss and Animalody modules, navigating a mature codebase through strict code reviews and international licensor QA cycles.",
+      "story": "Learned large-studio production discipline working on Applaydu (Ferrero's global edutainment platform). Built gameplay for the Treasure Toss and Animalody modules, navigating a mature codebase through strict code reviews and international licensor QA cycles.",
       "modal_img": "/image/life/gameloftdesk.webp",
       "gallery": [
         { "type": "image", "src": "/image/life/gameloftscreen.webp" },
@@ -78,7 +78,7 @@
       "url": "https://play.google.com/store/apps/details?id=com.ferrero.applayduGP&pcampaignid=web_share",
       "at_company": "Gameloft",
       "role": "Game Developer",
-      "desc": "Ferrero's global edutainment app · 50M+ downloads",
+      "desc": "Ferrero's global edutainment platform · Gameplay modules",
       "story": "Implemented gameplay for the Treasure Toss and Animalody modules, iterating alongside designers and QA to pass strict Ferrero licensor approval.",
       "modal_img": "https://pub-1776f9137d1f4b65986e86fb25ba33ba.r2.dev/portfolio-assets/image/life/APD.mp4"
     },
@@ -224,7 +224,7 @@
         "company": "Gameloft Vietnam",
         "location": "Ho Chi Minh City, Vietnam",
         "period": "Jun 2023 - Dec 2023",
-        "desc": "Applaydu — Ferrero's global edutainment platform (50M+ downloads on Google Play).",
+        "desc": "Applaydu — Ferrero's global edutainment platform.",
         "achievements": [
           "Implemented gameplay for the Treasure Toss and Animalody modules.",
           "Shipped inside Scrum workflows with peer code reviews and strict licensor QA gates."

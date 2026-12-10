@@ -11,7 +11,7 @@ import { graph, person, PERSON_ID, PORTFOLIO_SITE_ID, STUDIO_URL } from '@/lib/s
 import resume from '@/data/resume.json';
 
 const TITLE = `About ${resume.profile.name} (Trương Ngọc Châu)`;
-const DESCRIPTION = `${resume.profile.name} (Trương Ngọc Châu) — Unity Engineer & Technical Artist in Ho Chi Minh City. Gameplay systems, custom URP shaders, Meta Quest VR, and production tooling.`;
+const DESCRIPTION = `${resume.profile.name} (Trương Ngọc Châu) — Founder of Bill The Dev Studio, Unity Engineer & Technical Artist passionate about shipping games and adapting creator IPs into playable experiences.`;
 
 export const metadata: Metadata = {
     title: `${TITLE} | ${SITE.siteName}`,
@@ -54,18 +54,18 @@ export default function AboutPage() {
                     <div className="space-y-4 text-zinc-300 text-base md:text-lg leading-relaxed max-w-3xl">
                         <p>{resume.profile.about}</p>
                         <p className="text-zinc-400">
-                            My work sits where engineering meets look-dev: shipping gameplay modules on Gameloft&apos;s{' '}
-                            <span className="text-zinc-200">Applaydu</span> (50M+ downloads), automating 30,000+ 3D heritage scans and an NVIDIA Omniverse digital twin at{' '}
+                            My background spans both indie shipping and studio production: building gameplay modules on Gameloft&apos;s{' '}
+                            <span className="text-zinc-200">Applaydu</span>, automating 30,000+ 3D heritage scans and an NVIDIA Omniverse digital twin at{' '}
                             <span className="text-zinc-200">FPT IS (akaVerse)</span>, rebuilding stylized shaders to hold 72–90 FPS on Quest 2/3 as Technical Artist at{' '}
                             <span className="text-zinc-200">Curly Blue</span>, and currently architecting real-time data synchronization with{' '}
                             <span className="text-zinc-200">GEM Corporation</span>.
                         </p>
                         <p className="text-zinc-400">
-                            Outside studio engineering, I run{' '}
+                            I lead{' '}
                             <a href={STUDIO_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
                                 Bill The Dev
                             </a>
-                            {' '}— an indie game studio in {resume.profile.location} building mobile puzzle games and browser multiplayer titles like{' '}
+                            {' '}— an indie game studio in {resume.profile.location} focused on shipping original games and adapting creator IPs into playable mobile and browser experiences like{' '}
                             <a href="https://play.billthedevstudio.com/slam-cards/" target="_blank" rel="noopener noreferrer" className="text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
                                 Flip Flop Slam
                             </a>
