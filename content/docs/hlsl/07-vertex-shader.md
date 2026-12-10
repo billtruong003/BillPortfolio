@@ -1,21 +1,16 @@
 ---
-title: "Vertex shader trong HLSL: làm lá cờ bay"
-description: "Vertex shader chạy cho từng đỉnh và đặt đỉnh lên màn hình bằng TransformObjectToHClip. Ví dụ đẩy đỉnh theo hàm sin để làm lá cờ bay trong Unity URP."
+title: "Vertex shader trong HLSL: đẩy đỉnh và làm lá cờ bay"
+description: "Cách biến đổi tọa độ đỉnh trong Unity 6 URP bằng TransformObjectToHClip, ví dụ đầy đủ làm lá cờ bay bằng sóng sin và lưu ý về culling bounds."
 section: "Cơ bản"
 order: 7
 tags: ["hlsl", "vertex shader", "sin", "hiệu ứng"]
-image: /images/docs/hlsl/vertex-shader.webp
-imageIdea: "Nhân vật anime đứng trên tường thành lâu đài, giữ cột cờ, lá cờ bay thành hình sóng sin rất đều, có đường lưới chấm các đỉnh trên lá cờ."
-imagePrompt: "Edit this image: the character stands on a castle wall holding a flagpole. The flag waves in a perfectly regular sine-wave shape, with small glowing dots marking a grid of vertices across the flag cloth. The flag has two horizontal color stripes. Keep the original art style, 16:9."
 ---
 
-Vertex shader là hàm chạy một lần cho mỗi đỉnh của mesh. Việc bắt buộc của nó là tính vị trí của đỉnh trên màn hình. Việc thú vị hơn: bạn được phép dời đỉnh đi trước khi tính, nhờ vậy làm được cờ bay, cỏ đung đưa, nước nhấp nhô mà không cần animation.
+Vertex shader chạy một lần cho mỗi đỉnh của mesh. Nhiệm vụ tối thiểu của nó là chuyển vị trí đỉnh từ Object Space lên Clip Space (`SV_POSITION`). Trước khi chuyển không gian, bạn có thể dịch chuyển trực tiếp vị trí đỉnh (vertex displacement) để tạo cờ bay, cỏ đung đưa hoặc sóng nước ngay trên GPU mà không cần Animator hay skinned mesh.
 
-## Việc bắt buộc: đưa đỉnh lên màn hình
+## Từ Object Space lên Clip Space
 
-Mesh lưu vị trí đỉnh trong không gian vật thể (Object Space), tính từ tâm của chính nó. Màn hình thì cần tọa độ trong Clip Space. Muốn đi từ cái này sang cái kia phải nhân qua ba ma trận: vật thể sang thế giới, thế giới sang camera, camera sang màn hình.
-
-URP gói cả ba bước vào một hàm:
+Tọa độ trong `Attributes` (`positionOS`) tính tương đối quanh pivot của mesh. Để GPU biết đỉnh đó nằm ở đâu trên màn hình, cần đi qua ba phép biến đổi: Object -> World -> View -> Clip. URP gói gọn chuỗi này trong một lời gọi:
 
 ```hlsl
 Varyings vert(Attributes input)
@@ -26,25 +21,15 @@ Varyings vert(Attributes input)
 }
 ```
 
-> **Lỗi hay gặp:** trả thẳng `output.positionCS = input.positionOS;` vì nghĩ "vị trí thì cứ giữ nguyên". Vật thể sẽ dính cứng vào giữa màn hình hoặc biến mất, không theo camera nữa. Vị trí gán cho `SV_POSITION` luôn phải đi qua `TransformObjectToHClip`.
+Không bao giờ gán trực tiếp `input.positionOS` vào `SV_POSITION`: nếu bỏ qua ma trận chiếu, mesh sẽ không theo camera hay transform trong scene mà dán cứng lên không gian clip chuẩn hóa `[-1, 1]`.
 
-## Dời đỉnh trước khi chuyển
+Nếu bạn cần đồng thời cả `positionWS` lẫn `positionCS` (như khi tính chiếu sáng hoặc hiệu ứng theo tọa độ thế giới), có thể dùng helper `GetVertexPositionInputs(input.positionOS.xyz)` của `Core.hlsl` để tránh nhân ma trận hai lần.
 
-Chỗ bạn được sáng tạo là ở giữa: lấy vị trí gốc, sửa nó, rồi mới gọi `TransformObjectToHClip`. Ví dụ đẩy mọi đỉnh lên theo trục y một đoạn:
+## Đẩy đỉnh theo sóng `sin`: shader lá cờ bay
 
-```hlsl
-float3 pos = input.positionOS.xyz;
-pos.y += 0.5;                                 // cả vật thể nổi lên nửa mét
-output.positionCS = TransformObjectToHClip(pos);
-```
+Để tạo sóng, mỗi đỉnh cần một độ lệch khác nhau theo vị trí `x` và trôi dần theo `_Time.y`.
 
-Dời một lượng cố định thì chẳng khác gì kéo Transform. Hay hơn là dời mỗi đỉnh một lượng khác nhau, tùy vị trí của nó.
-
-## Làm lá cờ bay bằng sin
-
-Ý tưởng: đỉnh ở mỗi vị trí x được đẩy lên xuống theo `sin(x + thời gian)`. Vì mỗi x có pha khác nhau, lá cờ thành hình sóng, và sóng trôi theo thời gian.
-
-Dùng **Plane** của Unity (GameObject > 3D Object > Plane), không dùng Quad. Plane có lưới 11x11 đỉnh trải từ x = -5 tới 5. Quad chỉ có 4 đỉnh ở 4 góc, đẩy kiểu gì cũng chỉ ra một mặt phẳng nghiêng.
+Quan trọng về mật độ lưới: hãy gán shader này cho **Plane** mặc định của Unity (**GameObject > 3D Object > Plane**, lưới 11x11 đỉnh trải từ `x = -5` đến `5`). Không dùng Quad vì Quad chỉ có 4 đỉnh ở 4 góc nên không thể uốn cong thành sóng được.
 
 ```hlsl
 Shader "Docs/WavingFlag"
@@ -96,21 +81,22 @@ Shader "Docs/WavingFlag"
                 Varyings output;
                 float3 pos = input.positionOS.xyz;
 
-                // mép x = -5 là chỗ buộc vào cột cờ, đứng yên; càng xa cột càng bay mạnh
+                // Mép x = -5 gắn vào cột cờ (pinned = 0), mép x = 5 tự do (pinned = 1)
                 float pinned = saturate((pos.x + 5.0) / 10.0);
-                float wave = sin(pos.x * _Frequency - _Time.y * _Speed);
+                float wave   = sin(pos.x * _Frequency - _Time.y * _Speed);
                 pos.y += wave * _Amplitude * pinned;
 
                 output.positionCS = TransformObjectToHClip(pos);
-                output.uv = input.uv;
-                output.wave = wave;
+                output.uv         = input.uv;
+                output.wave       = (half)wave;
                 return output;
             }
 
             half4 frag(Varyings input) : SV_Target
             {
                 half3 col = lerp(_BottomColor.rgb, _TopColor.rgb, step(0.5, input.uv.y));
-                col *= 0.8 + 0.2 * input.wave;   // chỗ lõm tối hơn một chút cho thấy nếp gấp
+                // Giả lập độ sâu nếp gấp bằng chính giá trị sóng nội suy từ vertex
+                col *= 0.8 + 0.2 * input.wave;
                 return half4(col, 1);
             }
             ENDHLSL
@@ -119,33 +105,37 @@ Shader "Docs/WavingFlag"
 }
 ```
 
-Tạo material dùng shader `Docs/WavingFlag`, gán cho Plane, xoay Plane `Rotation X = 90` cho đứng lên như lá cờ. Bấm Play, hoặc bật **Always Refresh** trong menu hiệu ứng của cửa sổ Scene để thấy cờ bay ngay khi chưa Play.
+Tạo Material dùng `Docs/WavingFlag`, gắn vào Plane và xoay `Rotation X = 90` để dựng lá cờ lên. Trong Scene View, bật **Always Refresh** (biểu tượng toggle hiệu ứng trên thanh công cụ Scene) nếu muốn thấy sóng chạy ngay cả khi chưa bấm Play.
 
-Vài điểm đáng chú ý:
+### Giải thích các điểm kỹ thuật chính
 
-- `pinned` bằng 0 ở mép gần cột, bằng 1 ở mép xa. Nhân vào sóng để mép buộc cờ không nhúc nhích.
-- `- _Time.y * _Speed` làm sóng trôi về phía x dương, tức từ cột ra ngoài.
-- `Cull Off` tắt việc bỏ mặt sau, để nhìn từ phía nào cũng thấy lá cờ.
-- Giá trị `wave` được truyền sang `frag` qua `Varyings` để tô tối chỗ lõm.
+- **Mask cố định gốc (`pinned`)**: chuẩn hóa `pos.x` từ `[-5, 5]` về `[0, 1]`. Mọi hiệu ứng đẩy đỉnh gắn vào điểm neo (cờ, cỏ, tóc, áo choàng) đều cần một trọng số dạng này (thường lưu sẵn trong UV hoặc kênh Red của Vertex Color).
+- **Chiều truyền sóng**: dấu trừ `- _Time.y * _Speed` làm đỉnh sóng chạy theo chiều dương của trục `x` (từ cột cờ ra ngoài mép bay).
+- **`Cull Off`**: mặc định GPU bỏ qua mặt sau của tam giác (backface culling). Lá cờ mỏng cần nhìn thấy cả hai mặt nên phải tắt cull.
+- **Tận dụng dữ liệu từ `vert`**: truyền `wave` qua `Varyings` giúp `frag` tạo bóng nếp gấp mà không phải tính lại `sin` cho hàng trăm nghìn pixel.
 
-Đẩy đỉnh không làm thay đổi collider hay bounds của mesh. Nếu biên độ quá lớn, đi sát mép camera có thể thấy cờ bị cắt mất vì Unity tưởng nó nằm ngoài khung hình.
+## Lưu ý sản xuất khi dùng Vertex Displacement
+
+1. **Frustum culling và Bounds**: GPU chỉ đẩy đỉnh lúc render, không cập nhật bounding box hay Collider của mesh trên CPU. Nếu `_Amplitude` lớn, khi bounding box gốc vừa khuất mép màn hình thì toàn bộ mesh sẽ đột ngột biến mất (pop-out). Cần nới rộng `mesh.bounds` từ C# nếu biên độ dịch chuyển lớn.
+2. **Normal bị lệch**: ví dụ trên là shader Unlit nên không cần normal. Nếu áp dụng vertex displacement cho shader có ánh sáng (Lit), normal gốc không tự xoay theo độ cong mới; bạn phải tính lại normal (bằng đạo hàm giải tích hoặc lấy mẫu lân cận).
+3. **Ứng dụng nâng cao**: bạn có thể xem cách kết hợp vertex displacement với dissolve mask trong bài phân tích thực tế [Shader Dissolve + Vertex Displacement trong URP](/lab/shader-dissolve-vertex-urp).
 
 ## Bài tập
 
-Sửa shader lá cờ thành một ngọn cỏ đung đưa trên Plane: phần gần `uv.y = 0` (gốc) đứng yên, càng lên cao càng lắc mạnh, và lắc theo trục x thay vì trục y.
+Chỉnh sửa hàm `vert` của `WavingFlag` để biến Plane thành một cụm cỏ đung đưa: phần chân cỏ ở `uv.y = 0` đứng yên, càng lên ngọn (`uv.y = 1`) càng nghiêng mạnh, và dao động theo trục `x` thay vì trục `y`.
 
 <details>
 <summary>Xem đáp án</summary>
 
-Chỉ cần sửa trong hàm `vert`:
+Thay phần tính dịch chuyển trong `vert`:
 
 ```hlsl
-float3 pos = input.positionOS.xyz;
-float sway = sin(_Time.y * _Speed + pos.z * _Frequency);
-pos.x += sway * _Amplitude * input.uv.y;   // gốc uv.y = 0 đứng yên
+float3 pos  = input.positionOS.xyz;
+float  sway = sin(_Time.y * _Speed + pos.z * _Frequency);
+pos.x += sway * _Amplitude * input.uv.y; // uv.y = 0 ở gốc, 1 ở ngọn
 output.positionCS = TransformObjectToHClip(pos);
 ```
 
-`input.uv.y` đóng vai trò của `pinned`: 0 ở gốc, 1 ở ngọn.
+Dùng `input.uv.y` làm trọng số neo gốc giúp shader áp dụng được cho mọi mesh cỏ có bộ UV trải từ dưới lên, không bị phụ thuộc cứng vào kích thước `[-5, 5]` của Plane.
 
 </details>

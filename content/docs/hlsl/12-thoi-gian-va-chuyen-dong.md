@@ -1,38 +1,34 @@
 ---
-title: "Thời gian trong shader: _Time, nhấp nháy khi trúng đòn và nước chảy"
-description: "Dùng biến _Time trong shader Unity URP để làm quái nhấp nháy khi trúng đòn và cuộn texture mặt nước hai lớp, kèm script C# bật hiệu ứng."
+title: "Thời gian trong shader: _Time, hit flash và mặt nước chảy"
+description: "Dùng uniform _Time trong Unity 6 URP để tách logic hit flash giữa C# và HLSL, cùng kỹ thuật cuộn UV hai lớp cho bề mặt nước."
 section: "Hiệu ứng"
 order: 12
 tags: ["shader", "_Time", "hit flash", "nước", "hiệu ứng"]
-image: /images/docs/hlsl/thoi-gian-va-chuyen-dong.webp
-imageIdea: "Nhân vật anime ngồi trên tảng đá bên dòng suối, tay cầm chiếc đồng hồ bấm giờ ghi '_Time.y', mặt nước lấp lánh trôi theo hai hướng."
-imagePrompt: "Edit this image: the character sits on a rock beside a sparkling stream, holding up a stopwatch whose screen reads '_Time.y'. The water surface shows two layers of ripples flowing in slightly different directions. Keep the original art style, 16:9."
 ---
 
-Shader không có hàm `Update`. Muốn thứ gì đó chuyển động, bạn dựa vào biến thời gian mà Unity gửi vào mỗi khung hình: `_Time`. Trang này dùng `_Time` cho hai hiệu ứng quen thuộc: quái nhấp nháy khi trúng đòn và mặt nước chảy.
+GPU chạy shader như một hàm thuần trên từng frame, không giữ trạng thái từ frame trước. Mọi chuyển động theo thời gian trong shader đều dựa trên uniform `_Time` mà Unity tự cập nhật mỗi khung hình.
 
-## Biến _Time
+## Các biến thời gian có sẵn trong Core.hlsl
 
-`_Time` là một `float4` có sẵn khi include `Core.hlsl`, không cần khai báo:
+Khi include `Core.hlsl`, bạn có sẵn các vector thời gian mà không cần khai báo trong `Properties` hay `CBUFFER`:
 
-| Thành phần | Giá trị |
-|---|---|
-| `_Time.x` | thời gian / 20 |
-| `_Time.y` | thời gian tính bằng giây |
-| `_Time.z` | thời gian x 2 |
-| `_Time.w` | thời gian x 3 |
+| Biến | Thành phần `.x` | Thành phần `.y` | Thành phần `.z` | Thành phần `.w` |
+|---|---|---|---|---|
+| `_Time` | `t / 20` | `t` (giây) | `t * 2` | `t * 3` |
+| `_SinTime` | `sin(t / 8)` | `sin(t / 4)` | `sin(t / 2)` | `sin(t)` |
+| `_CosTime` | `cos(t / 8)` | `cos(t / 4)` | `cos(t / 2)` | `cos(t)` |
 
-Gần như lúc nào bạn cũng dùng `_Time.y` rồi tự nhân với tốc độ của mình. Code dễ đọc hơn khi thấy rõ `_Time.y * _Speed`.
+Trong thực tế, hầu hết shader chỉ dùng `_Time.y` rồi nhân với property tốc độ riêng (`_Time.y * _Speed`) để dễ kiểm soát trên Inspector. Ví dụ dao động mềm trong miền `[0, 1]`:
 
 ```hlsl
-half pulse = sin(_Time.y * 8.0) * 0.5 + 0.5;   // dao động 0..1, khoảng 1.3 lần mỗi giây
+half pulse = sin(_Time.y * 8.0) * 0.5 + 0.5;
 ```
 
-> **Lỗi hay gặp:** hiệu ứng đứng im trong cửa sổ Scene dù code đúng. Scene view chỉ vẽ lại khi có thay đổi. Bật **Always Refresh** trong menu hiệu ứng trên thanh công cụ của Scene, hoặc bấm Play để xem.
+Một chi tiết hay làm người mới tưởng shader bị hỏng: ở chế độ Edit Mode, Scene View chỉ render lại khi camera di chuyển hoặc có dữ liệu thay đổi, nên các hiệu ứng dùng `_Time` sẽ đứng im. Bật **Always Refresh** trong menu biểu tượng toggle effects trên thanh công cụ Scene View (hoặc nhấn Play) để xem chuyển động thời gian thực.
 
-## Nhấp nháy khi trúng đòn
+## Pattern 1: Hit Flash tách rõ trách nhiệm C# và Shader
 
-Người mới hay đặt cả logic trúng đòn vào shader, rồi bí vì shader không biết khi nào quái bị bắn. Chia việc cho rõ: **C# biết khi nào trúng đòn**, shader chỉ lo **nhấp nháy ra sao**. C# bật một số `_Hit` từ 0 lên 1 trong một lúc, shader dùng `_Time` để chớp trắng trong khoảng đó.
+Đừng cố đưa timer hay logic gameplay vào shader. Cách phân chia chuẩn trong production: **C# quản lý thời điểm trúng đòn** và đẩy một biến cường độ `_Hit` (0 hoặc 1) xuống material; **shader chỉ lo nhịp chớp** theo `_Time.y`.
 
 ```hlsl
 Shader "Docs/HitBlink"
@@ -92,7 +88,7 @@ Shader "Docs/HitBlink"
             {
                 half4 col = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * _BaseColor;
 
-                // frac chạy 0..1 mỗi chu kỳ, step cắt thành nửa sáng nửa tối
+                // frac() lặp tuyến tính 0..1 mỗi chu kỳ, step() cắt thành xung vuông
                 half blink = step(0.5, frac(_Time.y * _BlinkSpeed));
                 col.rgb = lerp(col.rgb, _FlashColor.rgb, blink * _Hit);
                 return col;
@@ -103,7 +99,9 @@ Shader "Docs/HitBlink"
 }
 ```
 
-Script C# gắn lên con quái, gọi `Flash()` khi nó mất máu:
+Đoạn `blink * _Hit` giúp loại bỏ hoàn toàn câu lệnh rẽ nhánh `if`: khi `_Hit = 0`, `lerp` trả về nguyên màu gốc.
+
+Script C# đi kèm để kích hoạt hiệu ứng khi nhân vật nhận sát thương:
 
 ```csharp
 using System.Collections;
@@ -115,11 +113,15 @@ public class HitBlink : MonoBehaviour
 
     [SerializeField] float duration = 0.3f;
 
-    Material material;
+    Material materialInstance;
 
-    void Awake() => material = GetComponent<Renderer>().material;
+    void Awake() => materialInstance = GetComponent<Renderer>().material;
 
-    void OnDestroy() => Destroy(material);
+    void OnDestroy()
+    {
+        if (materialInstance != null)
+            Destroy(materialInstance);
+    }
 
     public void Flash()
     {
@@ -129,66 +131,45 @@ public class HitBlink : MonoBehaviour
 
     IEnumerator FlashRoutine()
     {
-        material.SetFloat(HitId, 1f);
+        materialInstance.SetFloat(HitId, 1f);
         yield return new WaitForSeconds(duration);
-        material.SetFloat(HitId, 0f);
+        materialInstance.SetFloat(HitId, 0f);
     }
 }
 ```
 
-Với `_BlinkSpeed = 12` và `duration = 0.3`, quái chớp khoảng 3 đến 4 lần rồi trở lại bình thường. `_Hit` và `lerp` giúp shader không cần `if`: khi `_Hit = 0`, `blink * _Hit` luôn bằng 0.
+## Pattern 2: Dual-layer UV Flow cho bề mặt nước
 
-## Nước chảy bằng hai lớp UV cuộn
-
-Cuộn một texture theo một hướng trông như băng chuyền, không giống nước. Mẹo quen thuộc: đọc **cùng một** texture gợn sóng hai lần, mỗi lần cuộn một hướng và một tỉ lệ khác nhau, rồi trộn lại. Hai lớp chồng nhau làm hoa văn không bao giờ lặp y hệt.
-
-Chỉ phần khác so với shader trên:
+Cuộn một texture gợn sóng theo một hướng duy nhất sẽ lộ rõ vết lặp giống băng chuyền. Cách xử lý tiêu chuẩn là lấy mẫu **cùng một** texture hai lần với hai vector vận tốc khác nhau và hai tỉ lệ tiling không chia hết cho nhau (ví dụ `1.0` và `1.7`), sau đó lấy trung bình:
 
 ```hlsl
-// Properties
+// Khai báo thêm trong Properties
 _WaterColor ("Water Color", Color) = (0.1, 0.45, 0.7, 1)
 _FlowA ("Flow A (XY)", Vector) = (0.05, 0.02, 0, 0)
 _FlowB ("Flow B (XY)", Vector) = (-0.03, 0.04, 0, 0)
 
-// CBUFFER thêm
+// Khai báo thêm trong CBUFFER UnityPerMaterial
 half4 _WaterColor;
 float4 _FlowA;
 float4 _FlowB;
 
-// frag
+// Trong frag
 half4 frag(Varyings input) : SV_Target
 {
     float2 uvA = input.uv + _FlowA.xy * _Time.y;
-    float2 uvB = input.uv * 1.7 + _FlowB.xy * _Time.y;   // tỉ lệ khác để hai lớp lệch nhau
+    float2 uvB = input.uv * 1.7 + _FlowB.xy * _Time.y;
 
     half rippleA = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uvA).r;
     half rippleB = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uvB).r;
     half ripple  = (rippleA + rippleB) * 0.5;
 
-    half3 col = _WaterColor.rgb + ripple * 0.35;   // chỗ gợn sáng lên
+    half3 col = _WaterColor.rgb + ripple * 0.35;
     return half4(col, 1);
 }
 ```
 
-Texture nên là ảnh gợn sóng xám trắng, Wrap Mode đặt `Repeat` như ở trang [Texture và UV](/docs/hlsl/texture-va-uv).
+Lưu ý giữ biến `uvA`, `uvB` ở độ chính xác `float2` (không hạ xuống `half2`). Khi game chạy nhiều giờ, `_Time.y` tăng lớn sẽ làm `half` mất độ chính xác thập phân, khiến texture nước bị giật cục theo từng nấc. Nhớ đặt **Wrap Mode** của texture gợn sóng thành `Repeat` như hướng dẫn ở trang [Texture và UV](/docs/hlsl/texture-va-uv).
 
-## Bài tập
+## Xem áp dụng trong production
 
-Làm viên ngọc hồi máu nhấp nháy mềm thay vì chớp tắt: độ sáng tăng giảm đều bằng `sin`, sáng nhất bằng màu `_GlowColor`, tối nhất bằng `_BaseColor`, chu kỳ theo `_PulseSpeed`.
-
-<details>
-<summary>Xem đáp án</summary>
-
-```hlsl
-half4 frag(Varyings input) : SV_Target
-{
-    half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
-    half pulse = sin(_Time.y * _PulseSpeed) * 0.5 + 0.5;   // 0..1
-    half3 col = tex.rgb * lerp(_BaseColor.rgb, _GlowColor.rgb, pulse);
-    return half4(col, 1);
-}
-```
-
-Nhớ thêm `_GlowColor` và `_PulseSpeed` vào cả Properties lẫn CBUFFER.
-
-</details>
+Kỹ thuật cuộn UV hai lớp ở trên chính là nền tảng cho mặt nước stylized. Bạn có thể xem bản triển khai đầy đủ kết hợp thêm depth fade, bọt mép bờ (shoreline foam) và khúc xạ trong bài phân tích [Shader Stylized Water trong URP](/lab/shader-stylized-water-urp).

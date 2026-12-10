@@ -1,23 +1,20 @@
 ---
 title: "Properties trong shader Unity: CBUFFER và SRP Batcher"
-description: "Khai báo Properties trong shader URP, đưa chúng vào CBUFFER UnityPerMaterial để tương thích SRP Batcher, và đổi màu material từ Inspector hoặc từ C#."
+description: "Khai báo Properties trong shader Unity 6 URP, đồng bộ CBUFFER UnityPerMaterial để giữ tương thích SRP Batcher, và cập nhật tham số material từ C#."
 section: "Cơ bản"
 order: 9
 tags: ["shader", "properties", "cbuffer", "srp batcher", "material"]
-image: /images/docs/hlsl/properties.webp
-imageIdea: "Nhân vật anime ngồi trước bàn điều khiển đầy thanh trượt và núm vặn, mỗi núm dán nhãn _BaseColor, _Glow, _Speed, trên màn hình phía trước là con quái đổi màu theo."
-imagePrompt: "Edit this image: the character sits at a mixing-console style control panel full of sliders and knobs, labeled '_BaseColor', '_Glow', '_Speed'. On a monitor in front, a cute slime monster changes color as a slider moves. Keep the original art style, 16:9."
 ---
 
-Properties là các biến của shader mà bạn chỉnh được từ Inspector của material, hoặc từ code C#. Nhờ Properties, một shader dùng cho nhiều material khác nhau: slime xanh, slime đỏ, slime vàng đều chung một shader.
+Một file shader có thể dùng chung cho hàng chục material khác nhau nhờ khối `Properties`. Khối này định nghĩa các tham số hiển thị trên Inspector và mở cổng để code C# thay đổi ngoại hình vật thể lúc chạy game.
 
-## Khối Properties
+## Khối Properties và các kiểu dữ liệu
 
 ```hlsl
 Properties
 {
     [MainColor] _BaseColor ("Base Color", Color) = (0.3, 0.9, 0.4, 1)
-    _RageColor ("Rage Color", Color) = (1, 0.1, 0.1, 1)
+    [HDR] _RageColor ("Rage Color", Color) = (1, 0.1, 0.1, 1)
     _Rage ("Rage", Range(0, 1)) = 0
     _BounceHeight ("Bounce Height", Float) = 0.2
     _WindDir ("Wind Direction", Vector) = (1, 0, 0, 0)
@@ -25,23 +22,29 @@ Properties
 }
 ```
 
-Các kiểu hay dùng:
+Bảng ánh xạ từ khai báo trong ShaderLab sang kiểu biến trong HLSL:
 
-| Kiểu trong Properties | Biến trong HLSL | Dùng cho |
+| Kiểu trong Properties | Kiểu biến trong HLSL | Ghi chú sử dụng |
 |---|---|---|
-| `Color` | `half4` | màu, có bảng chọn màu |
-| `Float` | `float` hoặc `half` | một số bất kỳ |
-| `Range(min, max)` | `float` hoặc `half` | một số có thanh trượt |
-| `Vector` | `float4` | bốn số, ví dụ hướng gió |
-| `2D` | `TEXTURE2D` | texture |
+| `Color` | `half4` hoặc `float4` | Hiển thị color picker; thêm `[HDR]` nếu cần cường độ > 1 cho Bloom |
+| `Float` | `float` hoặc `half` | Số thực tự do |
+| `Range(min, max)` | `float` hoặc `half` | Số thực kèm thanh trượt trong Inspector |
+| `Integer` | `int` hoặc `float` | Số nguyên (dùng cho enum, stencil ref, mode switch) |
+| `Vector` | `float4` | Bốn thành phần `(x, y, z, w)` |
+| `2D` | `TEXTURE2D` + `SAMPLER` | Tài nguyên ảnh 2D, khai báo ngoài CBUFFER |
 
-## Đưa giá trị vào HLSL bằng CBUFFER
+Hai attribute `[MainColor]` và `[MainTexture]` cho Unity biết đâu là màu và texture chính của material khi các API cũ (như `material.color`, `material.mainTexture`) hoặc công cụ bake lightmap truy vấn tới.
 
-Chỗ người mới hay sai: khai báo trong Properties rồi dùng luôn trong `frag`, và gặp lỗi `undeclared identifier '_RageColor'`. Khối Properties chỉ tạo ô trong Inspector. Muốn HLSL đọc được, phải khai báo lại biến **cùng tên** trong code HLSL.
+## Ánh xạ vào HLSL qua CBUFFER UnityPerMaterial
 
-Trong URP, các biến này đặt trong một khối tên `UnityPerMaterial`:
+Khối `Properties` chỉ tạo giao diện cho Material Inspector. Để code HLSL đọc được giá trị đó, bạn bắt buộc khai báo lại biến **trùng tên chính xác** bên trong `HLSLPROGRAM`. Nếu thiếu, compiler sẽ báo `undeclared identifier`.
+
+Trong URP, toàn bộ biến số của material phải gom vào một Constant Buffer duy nhất mang tên `UnityPerMaterial`:
 
 ```hlsl
+TEXTURE2D(_MainTex);
+SAMPLER(sampler_MainTex);
+
 CBUFFER_START(UnityPerMaterial)
     half4 _BaseColor;
     half4 _RageColor;
@@ -50,22 +53,24 @@ CBUFFER_START(UnityPerMaterial)
     float4 _WindDir;
     float4 _MainTex_ST;
 CBUFFER_END
-
-TEXTURE2D(_MainTex);
-SAMPLER(sampler_MainTex);
 ```
 
-Texture không đặt trong CBUFFER. Chỉ có `_MainTex_ST` (tiling và offset của texture, xem trang [Texture và UV](/docs/hlsl/texture-va-uv)) nằm trong đó.
+`TEXTURE2D` và `SAMPLER` là tài nguyên GPU chứ không phải dữ liệu hằng số, nên luôn đặt bên ngoài CBUFFER. Chỉ có biến `_MainTex_ST` (chứa Tiling ở `.xy` và Offset ở `.zw`, xem chi tiết ở trang [Texture và UV](/docs/hlsl/texture-va-uv)) nằm trong CBUFFER.
 
-## SRP Batcher là gì
+## Quy tắc giữ tương thích SRP Batcher
 
-SRP Batcher là cơ chế của URP giúp vẽ nhiều vật thể nhanh hơn. Nó giữ dữ liệu của từng material trên GPU, lần vẽ sau chỉ cập nhật phần thay đổi. Điều kiện: **mọi** property của material phải nằm trong đúng một khối `CBUFFER_START(UnityPerMaterial)`, và khối đó giống hệt nhau ở mọi Pass.
+SRP Batcher là cơ chế tối ưu CPU mặc định của URP. Thay vì đẩy lại toàn bộ dữ liệu material từ CPU lên GPU ở mỗi draw call, URP giữ sẵn khối `UnityPerMaterial` của từng material trong bộ nhớ GPU và chỉ cập nhật phần nào thực sự thay đổi.
 
-Kiểm tra: chọn file shader trong Project, Inspector có dòng **SRP Batcher**. Nếu ghi `not compatible`, Inspector thường ghi luôn lý do, ví dụ một biến nằm ngoài CBUFFER.
+Để shader tương thích SRP Batcher:
 
-> **Lỗi hay gặp:** khai báo `half4 _RageColor;` bên ngoài CBUFFER. Shader vẫn chạy, màu vẫn đúng, nên rất khó phát hiện. Nhưng shader mất SRP Batcher, cảnh đông quái sẽ tốn CPU hơn hẳn. Thói quen tốt: thêm một dòng vào Properties thì thêm ngay một dòng vào CBUFFER.
+1. Mọi property dạng số (scalar, vector, color, `*_ST`) đều phải nằm trong `CBUFFER_START(UnityPerMaterial)`.
+2. Nếu shader có nhiều Pass (ví dụ `UniversalForward`, `ShadowCaster`, `DepthOnly`), nội dung bên trong `UnityPerMaterial` ở tất cả các Pass phải **giống hệt nhau** về tên, kiểu và thứ tự. Cách gọn nhất là gom khối `CBUFFER` vào `HLSLINCLUDE` ở đầu `SubShader`.
 
-## Shader đầy đủ: slime nổi giận
+Chọn file `.shader` trong cửa sổ Project và nhìn mục **SRP Batcher** trên Inspector. Nếu hiện `not compatible`, Unity sẽ chỉ rõ dòng biến nào gây gãy batching.
+
+> **Lỗi hay gặp:** khai báo một biến như `half _Rage;` bên ngoài `CBUFFER_START(UnityPerMaterial)`. Shader vẫn compile và hiển thị đúng màu nên rất dễ lọt qua khâu test. Tuy nhiên shader sẽ mất SRP Batcher, làm tăng chi phí SetPass/CPU trên scene đông vật thể. Ngoài ra trong URP, dùng `MaterialPropertyBlock` trên renderer cũng làm object đó bị loại khỏi SRP Batcher; chỉ dùng khi thực sự cần instancing theo GPU Instancing thay vì SRP Batcher.
+
+## Shader hoàn chỉnh: Slime đổi trạng thái
 
 ```hlsl
 Shader "Docs/RageSlime"
@@ -121,11 +126,9 @@ Shader "Docs/RageSlime"
 }
 ```
 
-Kéo thanh **Rage** trong Inspector từ 0 lên 1, slime chuyển dần từ xanh sang đỏ.
+## Cập nhật Property từ C#
 
-## Đổi property từ C#
-
-Trong game, bạn đổi giá trị bằng code. Dùng `Shader.PropertyToID` để lấy mã số của tên property một lần, rồi gọi `SetColor`, `SetFloat`.
+Khi đổi tham số trong runtime, luôn cache ID bằng `Shader.PropertyToID` ở mức `static readonly` thay vì truyền chuỗi string mỗi frame:
 
 ```csharp
 using UnityEngine;
@@ -137,48 +140,31 @@ public class SlimeRage : MonoBehaviour
 
     [SerializeField] Color rageColor = new Color(1f, 0.1f, 0.1f);
 
-    Material material;
+    Material materialInstance;
 
     void Awake()
     {
-        material = GetComponent<Renderer>().material; // bản sao riêng cho con slime này
-        material.SetColor(RageColorId, rageColor);
+        // Tạo bản sao material riêng cho renderer này
+        materialInstance = GetComponent<Renderer>().material;
+        materialInstance.SetColor(RageColorId, rageColor);
+    }
+
+    void OnDestroy()
+    {
+        // Giải phóng bản sao material để tránh rò rỉ bộ nhớ
+        if (materialInstance != null)
+            Destroy(materialInstance);
     }
 
     public void SetRage(float hpLostRatio)
     {
-        material.SetFloat(RageId, Mathf.Clamp01(hpLostRatio));
+        materialInstance.SetFloat(RageId, Mathf.Clamp01(hpLostRatio));
     }
 }
 ```
 
-`renderer.material` tạo một bản sao material cho riêng vật thể đó, nên đổi màu một con slime không làm đổi cả đàn. Nếu muốn đổi tất cả cùng lúc, dùng `renderer.sharedMaterial`. Bản sao tạo bằng `.material` nên được hủy bằng `Destroy(material)` khi vật thể bị hủy, để khỏi rò bộ nhớ.
+Ba lưu ý thực tế khi thao tác từ C#:
 
-> **Lỗi hay gặp:** gõ sai tên, ví dụ `SetFloat("Rage", 1)` thiếu dấu gạch dưới. Unity không báo lỗi gì, material cứ thế giữ nguyên. Khi gọi `Set...` mà không thấy tác dụng, việc đầu tiên là so tên với dòng trong Properties.
-
-## Bài tập
-
-Thêm property `_Brightness` kiểu `Range(0, 2)`, mặc định 1, vào shader `Docs/RageSlime`. Màu cuối cùng nhân với `_Brightness`. Nhớ giữ shader tương thích SRP Batcher.
-
-<details>
-<summary>Xem đáp án</summary>
-
-```hlsl
-// trong Properties
-_Brightness ("Brightness", Range(0, 2)) = 1
-
-// trong CBUFFER
-CBUFFER_START(UnityPerMaterial)
-    half4 _BaseColor;
-    half4 _RageColor;
-    half  _Rage;
-    half  _Brightness;
-CBUFFER_END
-
-// trong frag
-half4 col = lerp(_BaseColor, _RageColor, _Rage);
-col.rgb *= _Brightness;
-return col;
-```
-
-</details>
+- `renderer.material` tự động clone một bản sao material riêng cho object hiện tại, tránh làm đổi màu toàn bộ các object dùng chung asset gốc. Bù lại, bạn phải chủ động `Destroy` bản sao đó trong `OnDestroy`.
+- `renderer.sharedMaterial` sửa trực tiếp asset gốc, ảnh hưởng tất cả object đang dùng material đó (và lưu thay đổi lên asset nếu chạy trong Editor).
+- Nếu gọi `SetFloat("Rage", 1f)` thiếu dấu `_` hoặc sai chính tả, Unity sẽ bỏ qua âm thầm mà không ném exception. Khi thấy material không phản hồi, kiểm tra lại tên biến trong `Properties` và đối chiếu giá trị đang nhận bằng Frame Debugger.

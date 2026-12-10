@@ -1,83 +1,65 @@
 ---
 title: "Shader là gì? Nhập môn HLSL trong Unity"
-description: "Shader là chương trình nhỏ chạy trên GPU để quyết định mỗi điểm ảnh có màu gì. Trang này giải thích vertex shader, fragment shader và lý do game cần shader."
+description: "Cách GPU chạy song song vertex shader và fragment shader trong Unity 6 URP, khác biệt cốt lõi với script C# và lý do game cần custom shader."
 section: "Bắt đầu"
 order: 1
 tags: ["shader", "hlsl", "gpu", "vertex", "fragment"]
-image: /images/docs/hlsl/shader-la-gi.webp
-imageIdea: "Nhân vật anime đứng chỉ huy một đội robot tí hon, mỗi robot cầm cọ tô đúng một ô vuông trên tấm canvas khổng lồ hình một con rồng pixel."
-imagePrompt: "Edit this image: the character stands like a conductor in front of a giant canvas made of square pixels showing a pixel-art dragon. Hundreds of tiny robots each paint exactly one square at the same time. A small sign on the easel reads 'GPU'. Keep the original art style, 16:9."
 ---
 
-Shader là một chương trình nhỏ chạy trên card đồ họa (GPU). Nó quyết định mỗi đỉnh của mô hình nằm ở đâu trên màn hình và mỗi điểm ảnh có màu gì. Trong Unity, shader được viết bằng ngôn ngữ HLSL, bọc trong một lớp vỏ tên là ShaderLab.
+Shader là chương trình chạy trực tiếp trên GPU để quyết định vị trí từng đỉnh (vertex) trên màn hình và màu cuối cùng của từng điểm ảnh (pixel/fragment). Trong Unity 6 URP, shader được viết bằng ngôn ngữ **HLSL**, bọc bên ngoài bởi lớp khai báo **ShaderLab** (`.shader`).
 
-## CPU và GPU làm việc khác nhau thế nào
+## Khác biệt giữa C# trên CPU và HLSL trên GPU
 
-Người mới hay nghĩ shader giống một script C#: chạy một lần, xử lý từ trên xuống dưới. Thật ra không phải vậy. Script C# chạy trên CPU, làm từng việc một. Shader chạy trên GPU, và GPU chạy **cùng một đoạn code cho hàng triệu điểm ảnh cùng lúc**.
+Người mới từ C# sang HLSL thường bị khựng vì mô hình thực thi hoàn toàn khác nhau:
 
-Màn hình 1920x1080 có khoảng hai triệu điểm ảnh. Mỗi khung hình, GPU gọi shader của bạn cho từng điểm đó, 60 lần mỗi giây. Vì thế shader không nhớ gì giữa các điểm ảnh, không hỏi được "điểm bên cạnh đang màu gì". Mỗi lần chạy chỉ biết dữ liệu của chính nó.
+| Đặc điểm | Script C# (CPU) | Shader HLSL (GPU) |
+| --- | --- | --- |
+| Cách chạy | Tuần tự, tối ưu cho logic rẽ nhánh phức tạp | Song song trên hàng nghìn nhân cùng lúc |
+| Tần suất | Mỗi frame gọi `Update()` một lần cho mỗi object | Gọi cho từng đỉnh và từng pixel mà mesh phủ lên |
+| Trạng thái giữa các phần tử | Đọc/ghi chéo giữa các object thoải mái | Cô lập: pixel hiện tại không đọc trực tiếp màu pixel bên cạnh |
+| Chi phí rẽ nhánh (`if`) | Rất rẻ | Có thể gây phân nhánh (divergence) trong cùng một warp/wavefront |
 
-Hãy hình dung một đội thợ sơn, mỗi người chỉ được giao đúng một ô gạch và một tờ hướng dẫn giống hệt nhau. Tờ hướng dẫn đó chính là shader.
+Ở độ phân giải 1920x1080 (~2 triệu pixel) và 60 FPS, GPU có thể thực thi fragment shader hàng trăm triệu lần mỗi giây. Vì mỗi lần chạy chỉ nhận đầu vào cục bộ của riêng nó (tọa độ, UV, normal, uniform từ Material), GPU mới đạt được thông lượng đó.
 
-## Hai giai đoạn: vertex và fragment
+## Luồng xử lý: Vertex -> Rasterizer -> Fragment
 
-Một shader cơ bản có hai hàm chính.
+Một shader vẽ bề mặt cơ bản trong URP đi qua hai giai đoạn lập trình được, ngăn cách bởi phần cứng rasterizer:
 
-- **Vertex shader** chạy một lần cho mỗi đỉnh (vertex) của mô hình. Việc chính của nó là đổi vị trí đỉnh từ không gian của vật thể sang không gian màn hình. Muốn làm lá cờ bay hay cỏ đung đưa thì đẩy đỉnh ở đây.
-- **Fragment shader** chạy một lần cho mỗi điểm ảnh mà mô hình phủ lên. Nó trả về một màu. Nhấp nháy khi trúng đòn, tô gradient, chiếu sáng kiểu anime đều làm ở đây.
+1. **Vertex shader (`vert`)**: chạy một lần cho mỗi đỉnh của mesh. Nhiệm vụ bắt buộc là biến đổi vị trí đỉnh từ Object Space sang Clip Space để GPU biết đỉnh nằm đâu trên màn hình. Hiệu ứng đẩy đỉnh như gió thổi tán lá, sóng nước hay lá cờ bay đều tính ở đây.
+2. **Rasterizer (phần cứng tự làm)**: nối các đỉnh thành tam giác, xác định những pixel nào bị tam giác che phủ và **nội suy** (interpolate) toàn bộ dữ liệu từ đỉnh (UV, normal, màu đỉnh, vị trí thế giới) sang từng pixel nằm giữa.
+3. **Fragment shader (`frag`)**: chạy cho từng pixel được tạo ra ở bước trên và trả về màu cuối (`half4` RGBA, chuẩn hóa trong khoảng `0..1` cho dải LDR, hoặc vượt `1` khi dùng HDR + Bloom).
 
-Giữa hai giai đoạn, GPU tự nội suy dữ liệu: nếu một đỉnh màu đỏ, đỉnh kia màu xanh, các điểm ảnh ở giữa sẽ nhận màu pha dần.
-
-Đây là hai hàm đó viết bằng HLSL, tách ra khỏi file cho dễ nhìn:
+Đoạn HLSL rút gọn dưới đây thể hiện hai hàm cốt lõi trong URP 17:
 
 ```hlsl
 Varyings vert(Attributes input)
 {
     Varyings output;
-    output.positionCS = TransformObjectToHClip(input.positionOS.xyz); // đặt đỉnh lên màn hình
+    output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
     return output;
 }
 
 half4 frag(Varyings input) : SV_Target
 {
-    return half4(1, 0.2, 0.2, 1); // mọi điểm ảnh tô màu đỏ máu
+    return half4(1, 0.2, 0.2, 1);
 }
 ```
 
-`vert` nhận thông tin một đỉnh và trả về vị trí trên màn hình. `frag` trả về màu dạng `half4` gồm đỏ, xanh lá, xanh dương và độ trong suốt, mỗi kênh từ 0 tới 1.
+`vert` đẩy đỉnh từ không gian cục bộ của mesh lên Clip Space thông qua hàm helper của URP. `frag` bỏ qua ánh sáng và xuất thẳng một màu đỏ cố định ra render target.
 
-## Vì sao game cần shader
+## Khi nào cần viết custom shader
 
-Mọi thứ bạn thấy trong game đều đi qua shader, kể cả khi bạn chưa viết dòng nào. Material mặc định của Unity cũng dùng shader có sẵn như `Universal Render Pipeline/Lit`. Bạn viết shader riêng khi cần một hiệu ứng mà shader có sẵn không làm được:
+Mọi mesh hiển thị trong Unity đều đang chạy qua một shader, mặc định là `Universal Render Pipeline/Lit` hoặc `Unlit`. Bạn chỉ cần viết shader riêng khi shader có sẵn không đáp ứng được art direction hoặc ngân sách hiệu năng:
 
-- Quái chớp trắng khi trúng đòn.
-- Mặt nước cuộn sóng, dung nham chảy.
-- Nhân vật tô bóng hai tông kiểu hoạt hình.
-- Khiên năng lượng trong suốt, hiệu ứng tan biến khi quái chết.
+- Hiệu ứng gameplay tức thời: chớp trắng khi trúng đòn (hit flash), viền highlight mục tiêu, dissolve tan biến khi quái chết.
+- Chuyển động bề mặt không tốn bone/animation trên CPU: cỏ lắc theo gió, mặt nước cuộn sóng, lá cờ bay.
+- Shading cách điệu (stylized): cel-shading/toon nhiều bậc, rim light tùy chỉnh, hatch shadow.
+- Tối ưu mobile: cắt bỏ toàn bộ tính năng PBR thừa của `URP/Lit` để giảm ALU và số lần sample texture.
 
-Làm những việc này bằng C# (đổi màu từng pixel trên CPU) sẽ chậm tới mức không chơi được. Trên GPU, chúng gần như miễn phí.
+## Lưu ý về pipeline: Built-in và URP 17
 
-> **Lỗi hay gặp:** mở file shader cũ trên mạng, thấy `CGPROGRAM` và `#include "UnityCG.cginc"` rồi chép vào project URP. Đó là cú pháp của Built-in Render Pipeline. Bộ tài liệu này dùng Unity 6 với URP, nên mọi shader đều viết trong `HLSLPROGRAM` và include thư viện của URP.
+Rất nhiều tài liệu cũ trên mạng vẫn dùng cú pháp của Built-in Render Pipeline với khối `CGPROGRAM ... ENDCG` và `#include "UnityCG.cginc"`. Những shader đó sẽ không tương thích với SRP Batcher hoặc thậm chí báo lỗi biên dịch (hiện màu magenta) trong project URP.
 
-## Về bộ tài liệu này
+Toàn bộ bộ tài liệu này viết cho **Unity 6 (URP 17)**: mọi shader đều dùng `HLSLPROGRAM ... ENDHLSL`, nạp thư viện từ `Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl` và khai báo property trong `CBUFFER_START(UnityPerMaterial)`.
 
-Các trang tiếp theo đi từ shader một màu tới texture, ánh sáng và trong suốt. Mỗi trang có code dán thẳng vào Unity 6 (URP 17) là chạy. Trang sau: [Shader đầu tiên](/docs/hlsl/shader-dau-tien).
-
-## Bài tập
-
-Với mỗi hiệu ứng sau, cho biết nên làm chủ yếu ở vertex shader hay fragment shader:
-
-1. Cỏ lắc lư theo gió.
-2. Quái chuyển sang màu trắng khi bị bắn trúng.
-3. Mặt biển nhấp nhô lên xuống.
-4. Thanh máu đổi từ xanh sang đỏ theo lượng máu.
-
-<details>
-<summary>Xem đáp án</summary>
-
-1. Vertex shader: phải dịch chuyển vị trí đỉnh của ngọn cỏ.
-2. Fragment shader: hình dạng giữ nguyên, chỉ đổi màu từng điểm ảnh.
-3. Vertex shader: đẩy đỉnh của lưới mặt biển lên xuống theo thời gian.
-4. Fragment shader: chọn màu cho từng điểm ảnh dựa trên lượng máu.
-
-</details>
+Bước tiếp theo: dựng file `.shader` chạy được đầu tiên trong [Shader đầu tiên](/docs/hlsl/shader-dau-tien).

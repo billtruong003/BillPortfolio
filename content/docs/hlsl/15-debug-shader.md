@@ -1,100 +1,108 @@
 ---
 title: "Debug shader trong Unity: xuất giá trị ra màu và Frame Debugger"
-description: "Cách debug shader HLSL trong Unity 6 URP: xuất giá trị ra màu để nhìn, đọc lỗi compile ở Console và Inspector, dùng Frame Debugger xem từng lần vẽ."
+description: "Quy trình debug shader HLSL trong Unity 6 URP: visual debugging bằng màu, khoanh vùng NaN, đọc lỗi compile và phân tích từng draw call với Frame Debugger."
 section: "Công cụ"
 order: 15
 tags: ["shader", "debug", "frame debugger", "lỗi compile"]
-image: /images/docs/hlsl/debug-shader.webp
-imageIdea: "Nhân vật anime đội mũ thám tử, cầm kính lúp soi vào màn hình hiện một quả cầu tô màu đỏ xanh lá xanh dương như bản đồ normal."
-imagePrompt: "Edit this image: the character wears a detective hat and holds a magnifying glass up to a monitor. The screen shows a sphere colored in smooth red, green and blue gradients like a normal map debug view. A sticky note on the monitor reads 'return half4(n * 0.5 + 0.5, 1);'. Keep the original art style, 16:9."
 ---
 
-Shader không có `Debug.Log`, không đặt breakpoint như C# được. Cách debug chính là **biến giá trị thành màu** rồi nhìn. Trang này gom các cách tìm lỗi hay dùng: xuất giá trị ra màu, đọc lỗi compile, và soi từng lần vẽ bằng Frame Debugger.
+Shader chạy song song trên hàng triệu pixel và không có `Debug.Log` hay breakpoint thông thường như C#. Quy trình khoanh vùng lỗi thực tế của Technical Artist gồm ba lớp: biến dữ liệu nội bộ thành màu để nhìn trực tiếp (**Visual Debugging**), đọc log biên dịch của compiler, và soi trạng thái pipeline từng draw call qua **Frame Debugger**.
 
-## Xuất giá trị ra màu
+## 1. Visual Debugging: xuất biến trung gian ra màu
 
-Chỗ người mới hay làm: sửa lung tung rồi đoán xem biến nào sai. Cách đúng: tạm thay dòng `return` cuối `frag` bằng giá trị bạn nghi ngờ, xem nó hiện ra thế nào.
+Thay vì sửa đoán nhiều chỗ cùng lúc, tạm chèn một dòng `return` ở cuối `frag` để kiểm tra từng biến trung gian theo thứ tự từ đầu vào (UV, normal, position) đến phép tính cuối:
 
 ```hlsl
-half4 frag(Varyings input) : SV_Target
-{
-    // ... code tính màu bình thường ...
+// Kiểm tra UV có nằm trong 0..1 hay bị đảo/kéo giãn
+return half4(input.uv, 0, 1);
 
-    return half4(input.uv, 0, 1);            // xem UV: đỏ theo u, xanh lá theo v
-}
+// Kiểm tra World Normal: mặt hướng +Y xanh lá, +X đỏ, +Z xanh dương
+return half4(normalize(input.normalWS) * 0.5 + 0.5, 1);
+
+// Kiểm tra một giá trị scalar (độ sáng, mask, noise) dưới dạng ảnh xám
+return half4(ndotl.xxx, 1);
+
+// Kiểm tra tọa độ World Position lặp theo từng đơn vị mét
+return half4(frac(input.positionWS), 1);
 ```
 
-Vài dòng debug hay dùng:
+Màn hình SDR chỉ hiển thị giá trị màu trong khoảng `[0, 1]`: mọi số âm đều kẹp thành đen, mọi số trên `1` đều cháy trắng. Vì vậy các vector có miền `[-1, 1]` (như normal hoặc hướng đèn) bắt buộc phải remap bằng `* 0.5 + 0.5` trước khi xuất ra màu.
+
+### Tô màu cảnh báo giá trị vượt miền và săn lỗi NaN
+
+Khi nghi ngờ một biến bị âm hoặc tràn vượt `1.0`, dùng hai lệnh `step` để gắn màu báo động riêng:
 
 ```hlsl
-return half4(input.uv, 0, 1);                        // UV có đúng 0..1 không, có bị lật không
-return half4(normalize(input.normalWS) * 0.5 + 0.5, 1); // normal: mặt hướng lên trên có màu xanh lá
-return half4(ndotl.xxx, 1);                          // độ sáng dưới dạng ảnh xám
-return half4(frac(input.positionWS), 1);             // vị trí thế giới lặp mỗi mét
-```
-
-Màu chỉ hiện được từ 0 tới 1. Giá trị âm thành đen, giá trị trên 1 thành sáng hết cỡ. Vì vậy normal có khoảng -1..1 phải đổi sang 0..1 bằng `* 0.5 + 0.5` rồi mới nhìn.
-
-## Soi giá trị vượt khoảng
-
-Khi nghi một giá trị bị âm hay vượt 1, tô riêng các vùng đó bằng màu nổi bật:
-
-```hlsl
-half value = ndotl;                                  // giá trị cần soi
-half3 dbg  = value.xxx;
-dbg = lerp(dbg, half3(1, 0, 0), step(1.0, value));   // từ 1 trở lên: đỏ
-dbg = lerp(dbg, half3(0, 0, 1), step(value, 0.0));   // từ 0 trở xuống: xanh dương
+half value = ndotl;
+half3 dbg  = saturate(value).xxx;
+dbg = lerp(dbg, half3(1, 0, 0), step(1.0, value)); // >= 1.0: đỏ
+dbg = lerp(dbg, half3(0, 0, 1), step(value, 0.0)); // <= 0.0: xanh dương
 return half4(dbg, 1);
 ```
 
-Nhìn một cái là biết vùng nào bất thường, không cần đoán.
+Nếu trên bề mặt xuất hiện đốm đen kịt, nhấp nháy ngẫu nhiên, hoặc bùng thành mảng vuông đen lớn khi bật Bloom/Post-Processing, thủ phạm gần như chắc chắn là **NaN** (Not a Number) hoặc **Inf**. Các nguyên nhân phổ biến nhất:
 
-> **Lỗi hay gặp:** vật thể có vài điểm đen hoặc nhấp nháy dù code trông đúng. Thường là NaN: `normalize` một vector độ dài 0, chia cho 0, hoặc `pow` với cơ số âm. Xuất từng biến trung gian ra màu theo cách trên, biến nào hiện ra đen kịt ở đúng những điểm đó là thủ phạm.
+- `normalize(v)` khi `v` là vector `(0, 0, 0)`.
+- Chia cho `0` (ví dụ chia cho một biến property đang bị kéo về `0`).
+- `pow(x, y)` với `x < 0` hoặc `x == 0` khi `y <= 0`.
 
-## Đọc lỗi compile
+Bạn có thể kiểm tra trực tiếp bằng `isnan(value)` / `isinf(value)` trong HLSL và tô đỏ chói những pixel bị lỗi để truy ngược đúng dòng toán học gây ra nó.
 
-Shader lỗi thì vật thể hiện màu hồng tím. Có hai chỗ đọc lỗi:
+Trong các shader có toán học không gian phức tạp hơn (như tính trường khoảng cách SDF), việc tạo riêng một chế độ debug hiển thị ranh giới âm/dương theo vạch màu giúp kiểm chứng toán học trước khi ghép màu và VFX. Bạn có thể xem ví dụ thực tế về kỹ thuật debug SDF này trong bài [Shader Dissolve Transition trong URP](/lab/shader-dissolve-transition-urp).
 
-1. **Console**: dòng lỗi có dạng `Shader error in 'Docs/SimpleLambert': undeclared identifier '_BaseColr' at line 42 (on d3d11)`. Số dòng tính từ đầu file `.shader`. Nhấp đúp vào lỗi để mở file.
-2. **Inspector của file shader**: chọn file `.shader` trong Project, phần trên Inspector liệt kê lỗi và cảnh báo, cùng dòng SRP Batcher có tương thích hay không.
+## 2. Đọc lỗi compile và trạng thái SRP Batcher
 
-Những lỗi hay gặp nhất:
+Khi shader compile thất bại, Unity hiển thị material bằng màu hồng tím đặc trưng (`Hidden/InternalErrorShader`). Kiểm tra lỗi ở hai vị trí:
 
-| Thông báo | Nguyên nhân thường gặp |
+1. **Console**: thông báo có dạng `Shader error in 'Docs/SimpleLambert': undeclared identifier '_BaseColr' at line 42 (on d3d11)`. Số dòng tính từ đầu file `.shader`; nhấp đúp để nhảy thẳng đến vị trí lỗi.
+2. **Inspector của file `.shader`**: hiển thị danh sách error/warning theo từng backend đồ họa, nút **Compile and show code** (xem mã đã sinh sau khi mở rộng macro), và dòng xác nhận **SRP Batcher** tương thích hay không.
+
+Tra cứu nhanh các thông báo lỗi gặp thường xuyên nhất:
+
+| Thông báo lỗi | Nguyên nhân thường gặp |
 |---|---|
-| `undeclared identifier '_X'` | gõ sai tên, hoặc quên khai báo biến trong CBUFFER |
-| `syntax error: unexpected token` | thiếu dấu `;` hoặc dấu ngoặc ở dòng ngay trước |
-| `implicit truncation of vector type` | gán `float4` vào `float3`, chỉ là cảnh báo, nên viết rõ `.xyz` |
-| `cannot open include file` | sai đường dẫn trong `#include` |
+| `undeclared identifier '_X'` | Gõ sai tên biến, hoặc đã khai báo trong `Properties` nhưng quên khai báo lại trong `CBUFFER` |
+| `syntax error: unexpected token` | Thiếu dấu `;` hoặc đóng thiếu ngoặc `{}` / `()` ở dòng ngay phía trên |
+| `implicit truncation of vector type` | Gán `float4` vào `float3` (cảnh báo; nên ghi tường minh `.xyz` để giữ code sạch) |
+| `cannot open include file` | Sai đường dẫn `#include` hoặc thiếu package URP tương ứng |
+| `cannot map expression to cs_...` / mismatch semantic | `Attributes` và `Varyings` khai báo sai semantic hoặc thiếu `SV_POSITION` / `SV_Target` |
 
-Khi báo nhiều lỗi cùng lúc, sửa lỗi **đầu tiên** trước. Các lỗi sau thường là hệ quả của nó.
+Khi Console hiện hàng loạt lỗi nối tiếp nhau, luôn xử lý **lỗi đầu tiên từ trên xuống** rồi lưu file cho Unity compile lại; phần lớn lỗi bên dưới chỉ là dây chuyền từ lỗi đầu.
 
-## Frame Debugger: xem từng lần vẽ
+## 3. Soi từng draw call với Frame Debugger
 
-Có lúc shader không lỗi nhưng vật thể không hiện, hoặc hiện sai thứ tự. Frame Debugger cho bạn dừng một khung hình và xem từng lệnh vẽ.
+Khi shader không báo lỗi compile nhưng vật thể biến mất, sai màu, sai thứ tự xếp lớp, hoặc không cập nhật tham số từ C#, hãy mở **Frame Debugger**:
 
 1. Mở **Window > Analysis > Frame Debugger**.
-2. Bấm Play, rồi bấm **Enable** trong cửa sổ Frame Debugger. Game dừng lại ở khung hình hiện tại.
-3. Danh sách bên trái là các lần vẽ theo thứ tự. Chọn một dòng, Game view chỉ hiện cảnh được vẽ tới bước đó.
-4. Bên phải hiện shader, pass, keyword và giá trị các property đang dùng.
+2. Nhấn **Enable** (trong Play Mode hoặc trực tiếp trên Game/Scene View).
+3. Cột trái liệt kê toàn bộ render pass và từng draw call theo đúng thứ tự GPU thực thi (`DrawOpaqueObjects`, `DrawTransparentObjects`, `RenderPostProcessing`...). Chọn từng dòng để xem khung hình được dựng dần lên từng bước.
+4. Cột phải hiển thị chi tiết draw call đang chọn: tên Shader, Pass, các Shader Keywords đang bật, toàn bộ giá trị `Vector`/`Float`/`Texture` trong CBUFFER tại frame đó, và lý do tại sao draw call được hoặc không được gộp vào SRP Batcher (xem lại trang [Properties](/docs/hlsl/properties)).
 
-Frame Debugger trả lời được các câu như: vật thể có được vẽ không, được vẽ bằng pass nào, `_Hit` lúc đó bằng bao nhiêu, khiên trong suốt vẽ trước hay sau quái. Nó cũng cho biết lần vẽ nào được SRP Batcher gộp lại, xem thêm trang [Properties](/docs/hlsl/properties).
+Checklist câu hỏi Frame Debugger giải đáp trong vài giây:
+
+- Object có xuất hiện trong danh sách draw call không? (Nếu không: kiểm tra Culling Mask của Camera, Layer, Frustum/Occlusion Culling, hoặc `Cull Front`/`Cull Back` bị ngược.)
+- Object vẽ ở Pass nào và thứ tự trước hay sau các vật thể xung quanh?
+- Giá trị property mà C# vừa gửi xuống (`_Hit`, `_Dissolve`, `_BaseColor`) có thực sự tới được GPU như kỳ vọng không?
 
 ## Bài tập
 
-Shader toon ở trang [Ánh sáng Lambert](/docs/hlsl/anh-sang-lambert) cho ra vùng tối nằm sai phía so với đèn. Viết hai dòng `return` debug theo thứ tự bạn sẽ thử để tìm ra lỗi nằm ở normal hay ở hướng đèn.
+Shader toon ở trang [Ánh sáng Lambert](/docs/hlsl/anh-sang-lambert) đang hiển thị vùng tối nằm sai phía so với Directional Light trong scene. Viết hai dòng `return` debug theo thứ tự bạn sẽ chạy để khoanh vùng xem lỗi nằm ở normal, ở hướng đèn, hay ở phép tính `dot`.
 
 <details>
 <summary>Xem đáp án</summary>
 
 ```hlsl
-// Bước 1: xem normal. Mặt hướng lên trên phải xanh lá, mặt hướng về +x phải đỏ.
+// Bước 1: kiểm tra World Normal. Mặt hướng lên +Y phải xanh lá, +X phải đỏ.
 return half4(normalize(input.normalWS) * 0.5 + 0.5, 1);
 
-// Bước 2: xem hướng đèn. Cả vật thể một màu, phải đổi khi xoay Directional Light.
+// Bước 2: kiểm tra hướng Main Light. Cả mesh có một màu đồng nhất và phải đổi màu khi xoay Directional Light.
 return half4(GetMainLight().direction * 0.5 + 0.5, 1);
 ```
 
-Nếu ở bước 1 màu dính chặt vào vật thể khi bạn xoay nó (mặt đang xanh lá quay xuống đất vẫn xanh lá), normal chưa được đổi sang World Space bằng `TransformObjectToWorldNormal`. Nếu bước 1 đúng mà bước 2 không đổi màu khi xoay đèn, kiểm tra xem Directional Light bạn đang xoay có phải đèn chính của scene không, và Pass đã có `Tags { "LightMode"="UniversalForward" }` chưa. Nếu cả hai đều đúng, lỗi nằm ở công thức: thường là đảo dấu, viết `dot(normalWS, -mainLight.direction)`.
+Cách đọc kết quả để khoanh vùng:
+
+- Nếu ở bước 1 màu dính chặt theo bề mặt khi xoay mesh (mặt đang xanh lá quay úp xuống đất vẫn giữ màu xanh lá), normal vẫn đang ở Object Space do quên gọi `TransformObjectToWorldNormal`.
+- Nếu bước 1 chuẩn nhưng bước 2 không đổi màu khi xoay đèn, kiểm tra lại Directional Light đang chỉnh có đúng là Main Light của scene không và Pass đã gắn `Tags { "LightMode"="UniversalForward" }` chưa.
+- Nếu cả bước 1 và bước 2 đều đúng, lỗi nằm ở phép toán chiếu sáng (thường gặp nhất là đảo dấu hướng đèn thành `dot(normalWS, -mainLight.direction)`).
 
 </details>

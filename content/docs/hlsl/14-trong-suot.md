@@ -1,21 +1,24 @@
 ---
 title: "Shader trong suốt trong Unity URP: Blend, ZWrite và clip"
-description: "Làm shader trong suốt trong Unity URP với Blend SrcAlpha OneMinusSrcAlpha, Queue Transparent, ZWrite Off, và cắt pixel bằng clip() cho lá cây, hàng rào, hiệu ứng tan biến."
+description: "Phân biệt Alpha Blending và Alpha Clip trong Unity 6 URP, cấu hình Render Queue, Blend mode, ZWrite và ứng dụng clip() cho hiệu ứng dissolve."
 section: "Hiệu ứng"
 order: 14
 tags: ["shader", "trong suốt", "blend", "alpha", "clip"]
-image: /images/docs/hlsl/trong-suot.webp
-imageIdea: "Nhân vật anime cầm một tấm khiên năng lượng trong suốt màu xanh nhạt, nhìn xuyên qua khiên thấy một con quái mờ mờ phía sau."
-imagePrompt: "Edit this image: the character holds up a translucent light-blue energy shield. Through the shield, a small monster is visible but slightly tinted and blurred. A tiny floating label near the shield reads 'Blend SrcAlpha OneMinusSrcAlpha'. Keep the original art style, 16:9."
 ---
 
-Shader từ đầu tới giờ đều vẽ vật thể đặc, alpha trả về bị bỏ qua. Muốn khiên năng lượng, bóng ma hay kính trong suốt, bạn phải bật **blend**: trộn màu của vật thể với màu đã có sẵn phía sau. Còn lá cây, hàng rào thì chỉ cần cắt bỏ pixel bằng `clip()`.
+Trả về `half4(col, 0.5)` trong fragment shader mặc định không làm vật thể trong suốt. GPU chỉ ghi đè trực tiếp kênh màu lên frame buffer nếu Pass chưa cấu hình phép trộn (Blending) hoặc lệnh loại bỏ pixel (`clip`). Trong đồ họa thời gian thực, "trong suốt" chia thành hai kỹ thuật hoàn toàn khác nhau: **Alpha Blending** (bán trong suốt) và **Alpha Clip / Cutout** (đục lỗ nhị phân).
 
-## Vì sao alpha trả về không có tác dụng
+## So sánh nhanh 3 chế độ render trong URP
 
-Người mới hay trả về `half4(col, 0.5)` rồi thắc mắc sao vật thể vẫn đặc. Alpha chỉ là một con số. Nó chỉ có nghĩa khi Pass được bảo cách dùng con số đó để trộn màu. Cần sửa ba chỗ trong phần ShaderLab.
+| Chế độ | `RenderType` / `Queue` | `Blend` | `ZWrite` | Dùng cho |
+|---|---|---|---|---|
+| **Opaque** | `Opaque` / `Geometry` (2000) | Tắt | `On` | Tường, nhân vật, vật thể đặc |
+| **Alpha Clip (Cutout)** | `TransparentCutout` / `AlphaTest` (2450) | Tắt | `On` | Lá cây, hàng rào, tóc cứng, dissolve |
+| **Transparent (Blend)** | `Transparent` / `Transparent` (3000) | Bật | `Off` | Kính, nước, khiên năng lượng, khói VFX |
 
-## Ba chỗ cần đổi
+## Alpha Blending: cấu hình và công thức
+
+Để pha màu của vật thể mới (`Src`) lên màu đã vẽ sẵn phía sau (`Dst`), cần ba dòng cấu hình ở ShaderLab:
 
 ```hlsl
 Tags { "RenderType"="Transparent" "Queue"="Transparent" "RenderPipeline"="UniversalPipeline" }
@@ -23,11 +26,16 @@ Blend SrcAlpha OneMinusSrcAlpha
 ZWrite Off
 ```
 
-- `"Queue"="Transparent"`: vẽ vật thể này **sau** mọi vật thể đặc. Phải có sẵn thứ phía sau thì mới có cái để trộn.
-- `Blend SrcAlpha OneMinusSrcAlpha`: màu cuối = màu mới x alpha + màu cũ x (1 - alpha). Alpha 0.3 nghĩa là 30% khiên, 70% cảnh phía sau.
-- `ZWrite Off`: không ghi độ sâu. Nếu ghi, vật thể trong suốt sẽ che mất những vật thể trong suốt khác vẽ sau nó.
+- `"Queue"="Transparent"`: đẩy vật thể sang vẽ sau toàn bộ nhóm Opaque và AlphaTest, đảm bảo background phía sau đã có sẵn trong color buffer.
+- `ZWrite Off`: tắt ghi độ sâu vào Depth Buffer để vật thể bán trong suốt phía trước không chặn mất các vật thể trong suốt vẽ phía sau nó.
+- `Blend SrcAlpha OneMinusSrcAlpha`: công thức chuẩn `Final = Src.rgb * Src.a + Dst.rgb * (1 - Src.a)`.
 
-## Shader đầy đủ: khiên năng lượng
+Ngoài alpha blend chuẩn, VFX thường dùng hai chế độ blend phổ biến khác:
+
+- `Blend One One` (**Additive**): cộng thẳng màu mới lên nền, không cần alpha, chuyên dùng cho tia lửa, phép thuật, hào quang phát sáng.
+- `Blend One OneMinusSrcAlpha` (**Premultiplied Alpha**): dùng cho kính hoặc hạt khói vừa có vùng đục vừa có vùng phát sáng phản chiếu.
+
+### Shader hoàn chỉnh: Khiên năng lượng
 
 ```hlsl
 Shader "Docs/EnergyShield"
@@ -83,8 +91,7 @@ Shader "Docs/EnergyShield"
             half4 frag(Varyings input) : SV_Target
             {
                 half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
-                half4 col = tex * _BaseColor;   // alpha lấy từ màu x texture
-                return col;
+                return tex * _BaseColor;
             }
             ENDHLSL
         }
@@ -92,58 +99,41 @@ Shader "Docs/EnergyShield"
 }
 ```
 
-Gán cho một Sphere bọc quanh nhân vật. Kéo thanh alpha trong ô Shield Color để khiên đậm nhạt. Alpha của màu nằm ở kênh thứ tư, trong bảng chọn màu là thanh **A**.
+> **Lỗi hay gặp:** hai mesh trong suốt lồng vào nhau hoặc nằm sát nhau bị đảo thứ tự hiển thị khi xoay camera (cái ở xa đè lên cái ở gần). Vì `ZWrite Off`, GPU không dùng Depth Buffer để phân xử từng pixel; URP chỉ sắp xếp các object trong suốt theo khoảng cách từ tâm bounds/pivot đến camera. Đây là giới hạn cố hữu của rasterizer khi vẽ Alpha Blend. Cách xử lý thực tế: tránh lồng hai mesh transparent lớn vào nhau, tách riêng Render Queue (ví dụ `"Queue"="Transparent+1"` cho lớp luôn nằm ngoài), hoặc dùng Alpha Clip nếu không cần độ mờ trung gian.
 
-> **Lỗi hay gặp:** hai vật thể trong suốt chồng nhau đôi khi vẽ sai thứ tự, cái xa lại đè lên cái gần, nhất là khi camera xoay. Vì `ZWrite Off`, GPU không có độ sâu để phân xử. Unity sắp xếp vật thể trong suốt theo khoảng cách từ tâm vật thể tới camera, nên hai vật lớn lồng vào nhau rất dễ lỗi. Đây là giới hạn chung của trong suốt, không phải lỗi code. Tránh để vật thể trong suốt lớn lồng nhau là cách xử lý thực tế nhất.
+## Alpha Clip bằng `clip()` và hiệu ứng Dissolve
 
-## Cắt pixel bằng clip()
-
-Lá cây, hàng rào, tóc nhân vật chỉ có hai trạng thái: có hoặc không. Không cần trộn màu, chỉ cần bỏ hẳn những pixel alpha thấp. Hàm `clip(x)` hủy pixel hiện tại nếu `x < 0`.
+Với lá cây, lưới sắt hay hiệu ứng tan biến (dissolve), mỗi pixel chỉ cần tồn tại hoặc biến mất hẳn. Gọi `clip(x)` trong `frag` sẽ hủy ngay pixel hiện tại nếu `x < 0`:
 
 ```hlsl
-// Properties thêm
-_Cutoff ("Alpha Cutoff", Range(0, 1)) = 0.5
+// Tags đổi sang Cutout, bỏ Blend và giữ nguyên ZWrite On
+Tags { "RenderType"="TransparentCutout" "Queue"="AlphaTest" "RenderPipeline"="UniversalPipeline" }
+```
 
-// CBUFFER thêm
-half _Cutoff;
-
-// frag
+```hlsl
+// Trong frag
 half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * _BaseColor;
-clip(tex.a - _Cutoff);   // alpha dưới ngưỡng thì bỏ pixel
+clip(tex.a - _Cutoff);
 return half4(tex.rgb, 1);
 ```
 
-Với cách này, bỏ `Blend` và giữ `ZWrite On` (mặc định), đổi tag thành `"RenderType"="TransparentCutout" "Queue"="AlphaTest"`. Pixel còn lại là pixel đặc, ghi độ sâu bình thường nên không bị lỗi thứ tự như blend.
+Vì những pixel giữ lại vẫn ghi vào Depth Buffer bình thường (`ZWrite On`), Alpha Clip không bị lỗi sorting như Alpha Blend và có thể đổ bóng chuẩn qua `ShadowCaster` pass. (Lưu ý trên GPU mobile kiến trúc TBDR, gọi `clip()` sẽ tắt Early-Z rejection của pixel đó, nên chỉ bật trên những vật thể thực sự cần đục lỗ.)
 
-## Bài tập
-
-Làm hiệu ứng quái tan biến khi chết: dùng một texture nhiễu `_NoiseTex` (xám đen trắng lộn xộn) và property `_Dissolve` từ 0 tới 1. Khi `_Dissolve` tăng, càng nhiều pixel bị cắt, tới 1 thì biến mất hoàn toàn.
-
-<details>
-<summary>Xem đáp án</summary>
+Thay kênh alpha của texture chính bằng một grayscale noise texture (`_NoiseTex`) và tham số `_Dissolve` chạy từ `0` đến `1`, bạn có ngay cơ chế tan biến bề mặt:
 
 ```hlsl
-// khai báo
-TEXTURE2D(_NoiseTex);
-SAMPLER(sampler_NoiseTex);
+half noise = SAMPLE_TEXTURE2D(_NoiseTex, sampler_NoiseTex, input.uv).r;
+clip(noise - _Dissolve);
 
-CBUFFER_START(UnityPerMaterial)
-    float4 _MainTex_ST;
-    half4 _BaseColor;
-    half  _Dissolve;
-CBUFFER_END
-
-// frag
-half4 frag(Varyings input) : SV_Target
-{
-    half noise = SAMPLE_TEXTURE2D(_NoiseTex, sampler_NoiseTex, input.uv).r;
-    clip(noise - _Dissolve);   // pixel có nhiễu thấp hơn _Dissolve bị cắt trước
-
-    half4 col = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * _BaseColor;
-    return half4(col.rgb, 1);
-}
+half4 col = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * _BaseColor;
+return half4(col.rgb, 1);
 ```
 
-Khi `_Dissolve = 0` không pixel nào bị cắt, vì nhiễu luôn từ 0 trở lên. Khi `_Dissolve = 1`, chỉ những điểm trắng tuyệt đối còn sót lại, vì `clip` chỉ cắt khi giá trị âm. Tăng giá trị này từ C# trong nửa giây rồi tắt Renderer là quái tan thành từng mảng và biến mất gọn.
+Khi `_Dissolve` tăng từ `0` lên `1`, các vùng noise tối bị loại bỏ dần. Ở mức `1.0`, bạn có thể cộng thêm một biên nhỏ (`noise - _Dissolve * 1.01`) để đảm bảo các pixel trắng tuyệt đối (`noise = 1.0`) cũng bị cắt sạch không sót đốm.
 
-</details>
+## Xem triển khai Dissolve hoàn chỉnh
+
+Để nâng cấp đoạn `clip()` cơ bản này thành hiệu ứng có viền cháy HDR phát sáng và điều khiển hình khối tan biến bằng trường khoảng cách (SDF), xem hai bài phân tích chi tiết:
+
+- [Shader Dissolve trong URP](/lab/shader-dissolve-urp): thêm burn edge HDR quanh ranh giới cắt và shadow caster đồng bộ.
+- [Shader Dissolve Transition trong URP](/lab/shader-dissolve-transition-urp): điều khiển vùng chuyển cảnh theo hình học không gian bằng SDF.

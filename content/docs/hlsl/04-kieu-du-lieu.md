@@ -1,97 +1,93 @@
 ---
 title: "Kiểu dữ liệu trong HLSL: float, half, vector và ma trận"
-description: "Các kiểu dữ liệu cơ bản trong HLSL cho Unity: float, half, int, bool, vector float2 float3 float4, ma trận float4x4, và khi nào nên dùng half."
+description: "Tham chiếu kiểu dữ liệu HLSL trong Unity 6 URP: độ chính xác float vs half trên mobile, phép toán vector float2/3/4, ma trận float4x4 và cảnh báo truncation."
 section: "Cơ bản"
 order: 4
 tags: ["hlsl", "kiểu dữ liệu", "float", "half", "vector"]
-image: /images/docs/hlsl/kieu-du-lieu.webp
-imageIdea: "Nhân vật anime đứng sau quầy tiệm thuốc trong game RPG, xếp các lọ thuốc to nhỏ khác nhau dán nhãn half, float, float3, float4x4."
-imagePrompt: "Edit this image: the character is behind a fantasy potion shop counter, arranging glass bottles of different sizes on a shelf. Labels read 'half', 'float', 'float3', and a big crate labeled 'float4x4'. Keep the original art style, 16:9."
 ---
 
-Giống C#, HLSL bắt mọi biến phải có kiểu. Khác C# ở chỗ HLSL có sẵn kiểu vector và ma trận, vì GPU gần như chỉ làm toán với vị trí, hướng và màu.
+HLSL là ngôn ngữ định kiểu tĩnh giống C#, nhưng được thiết kế xoay quanh đại số tuyến tính cho GPU: số thực đa độ chính xác, vector 2-4 chiều và ma trận. Chọn đúng kiểu dữ liệu ảnh hưởng trực tiếp tới băng thông thanh ghi và hiệu năng trên GPU mobile.
 
-## Số thực: float và half
+## Bảng tra cứu kiểu dữ liệu cơ bản
 
-Người mới hay khai báo mọi thứ bằng `float` rồi thắc mắc vì sao shader mẫu của Unity lại dùng `half` cho màu. Lý do là độ chính xác và tốc độ.
+| Kiểu | Độ chính xác / Kích thước | Dùng cho |
+| --- | --- | --- |
+| `float` | 32-bit IEEE 754 (FP32) | Vị trí đỉnh (`OS`/`WS`/`CS`), tọa độ UV, thời gian (`_Time.y`), depth |
+| `half` | 16-bit trên mobile (FP16, tối đa ~65504); thường map sang FP32 trên desktop | Màu RGBA, hệ số `0..1`, normal đã chuẩn hóa, trọng số pha màu |
+| `int` / `uint` | Số nguyên 32-bit có dấu / không dấu | Biến đếm vòng lặp, index buffer, thao tác bit |
+| `bool` | Đúng / sai | Điều kiện cục bộ (thường thay bằng `step`/`lerp` để tránh phân nhánh) |
+| `float2`, `float3`, `float4` | Vector 2, 3, 4 thành phần (tương tự cho `half2..4`, `int2..4`) | UV, vị trí, hướng, màu |
+| `float4x4`, `float3x3` | Ma trận 4x4, 3x3 | Biến đổi không gian tọa độ, xoay normal/tangent |
 
-- `float`: số thực 32 bit. Dùng cho vị trí, UV, thời gian, mọi thứ cần chính xác.
-- `half`: số thực 16 bit trên điện thoại, khoảng 3 chữ số thập phân, giá trị lớn nhất khoảng 65504. Trên PC, `half` thường được chạy như `float`.
+## Chọn `float` hay `half` trên mobile
+
+Trên PC, GPU thường xử lý `half` như `float` nên bạn khó thấy khác biệt về mặt hình ảnh. Tuy nhiên trên GPU mobile (Mali, Adreno, Apple GPU), dùng `half` giúp giảm áp lực thanh ghi và tăng tốc độ tính toán ALU đáng kể.
+
+Dù vậy, FP16 chỉ có khoảng 3 chữ số thập phân có nghĩa và bước nhảy giữa các số sẽ thưa dần khi giá trị tăng cao. Ba trường hợp **không bao giờ được dùng `half`**:
+
+1. **Thời gian tích lũy (`_Time.y`)**: sau vài phút chơi, `_Time.y` vượt qua vài trăm giây, `half` không còn phân biệt được `300.01` với `300.02`, khiến hiệu ứng cuộn texture hoặc sóng sin bắt đầu giật cục trên điện thoại.
+2. **Vị trí World Space (`positionWS`)**: nếu object đứng xa gốc tọa độ (ví dụ `x = 1200`), tọa độ bị làm tròn mạnh gây rung hình hoặc sai lệch chiếu sáng.
+3. **Tọa độ UV có tiling lớn**: texture lặp nhiều lần dễ xuất hiện đường răng cưa/nhòe pixel khi nội suy ở 16-bit.
 
 ```hlsl
-float  timeAlive = _Time.y;    // thời gian tăng mãi, cần float
-float2 uv        = input.uv;   // UV cần chính xác, nhất là texture lớn
-half   hpRatio   = 0.75;       // tỉ lệ máu 0..1, half là đủ
-half4  hitColor  = half4(1, 1, 1, 1);
+float  elapsed   = _Time.y;              // tích lũy lớn -> bắt buộc float
+float2 uv        = input.uv;             // tránh sai số khi tiling -> float
+half   hpRatio   = 0.75;                 // dải 0..1 -> half đủ chính xác
+half4  hitColor  = half4(1, 1, 1, 1);    // màu RGBA -> half
 ```
 
-Quy tắc dễ nhớ: màu, hệ số 0 tới 1, pháp tuyến đã chuẩn hóa thì dùng `half`. Vị trí, UV, thời gian thì dùng `float`.
+## Vector và phép toán theo thành phần
 
-> **Lỗi hay gặp:** lưu thời gian vào `half` để làm hiệu ứng cuộn. Chơi được vài phút, trên điện thoại hiệu ứng bắt đầu giật cục vì `half` không đủ chữ số để phân biệt 300.01 với 300.02. Trên PC bạn không thấy lỗi này, nên phải test trên máy thật.
+Mọi phép toán `+`, `-`, `*`, `/` giữa hai vector cùng kích thước trong HLSL đều thực hiện **component-wise** (từng thành phần tương ứng), không phải tích vô hướng hay tích có hướng.
 
-## Số nguyên và đúng sai: int, bool
+```hlsl
+float2 uv       = float2(0.5, 0.5);
+float3 posWS    = float3(0, 1.8, 10);
+half4  baseCol  = half4(0.2, 0.9, 0.3, 1);
+half3  white    = 1;                              // scalar tự mở rộng thành (1, 1, 1)
+
+half4  tinted   = baseCol * half4(1, 0.5, 0.5, 1); // giữ nguyên R và A, giảm G và B còn một nửa
+```
+
+Để truy xuất hoặc sắp xếp lại các thành phần (`.xyz`, `.rgb`, `.xz`), xem chi tiết ở trang [Swizzle](/docs/hlsl/swizzle).
+
+## `int`, `bool` và vòng lặp
 
 ```hlsl
 int  waveCount = 3;
-bool isFrozen  = hpRatio < 0.3;
+bool isLowHp   = hpRatio < 0.3;
 
 for (int i = 0; i < waveCount; i++)
 {
-    // lặp qua từng đợt sóng
+    // vòng lặp cố định số bước giúp compiler có thể unroll
 }
 ```
 
-Shader cơ bản ít dùng `int` và `bool`. Thay vì `if`, người viết shader thường dùng hàm `step` và `lerp` để chọn giá trị, xem trang [Hàm có sẵn](/docs/hlsl/ham-co-san).
+Trong fragment shader, tránh dùng `if (isLowHp)` khi chỉ cần chọn giữa hai màu hay hai hệ số. Các hàm branchless như `step` và `lerp` (xem trang [Hàm có sẵn](/docs/hlsl/ham-co-san)) vừa ngắn gọn vừa thân thiện với luồng thực thi SIMD của GPU hơn.
 
-## Vector: float2, float3, float4
+## Ma trận `float4x4`
 
-Vector là nhiều số đi chung một biến. Số ở cuối tên là số thành phần.
-
-```hlsl
-float2 uv       = float2(0.5, 0.5);        // tọa độ texture
-float3 posWS    = float3(0, 1.8, 10);      // vị trí trong thế giới
-half4  slimeCol = half4(0.2, 0.9, 0.3, 1); // màu RGBA
-half3  white    = 1;                       // gán một số cho cả ba thành phần
-```
-
-Phép toán trên vector chạy theo từng thành phần. Cộng hai `float3` là cộng x với x, y với y, z với z. Nhân hai màu cũng vậy: `slimeCol * half4(1, 0.5, 0.5, 1)` giảm kênh xanh lá và xanh dương còn một nửa.
-
-Lấy từng thành phần bằng `.x .y .z .w` hoặc `.r .g .b .a`. Trang [Swizzle](/docs/hlsl/swizzle) nói kỹ về cách này.
-
-## Ma trận: float4x4
-
-Ma trận 4x4 dùng để đổi tọa độ giữa các không gian. Bạn hiếm khi tự tạo ma trận, chủ yếu dùng ma trận Unity cung cấp và hàm `mul` để nhân.
+Ma trận chủ yếu dùng để chuyển đổi giữa các không gian tọa độ thông qua hàm `mul(matrix, vector)`. Thực tế trong URP, bạn nên gọi các hàm wrapper có sẵn trong `Core.hlsl` thay vì nhân tay:
 
 ```hlsl
+// Cách nhân ma trận thủ công:
 float4x4 objectToWorld = GetObjectToWorldMatrix();
 float3 positionWS = mul(objectToWorld, float4(input.positionOS.xyz, 1.0)).xyz;
+
+// Cách chuẩn trong URP 17 (tương đương nhưng ngắn và đồng bộ với GPU Instancing):
+float3 positionWS_URP = TransformObjectToWorld(input.positionOS.xyz);
 ```
 
-Hai dòng trên làm đúng việc của hàm `TransformObjectToWorld(input.positionOS.xyz)` trong URP. Trong thực tế cứ gọi hàm có sẵn cho gọn, nhưng biết bên trong là một phép `mul` sẽ giúp bạn đọc code người khác.
+Hiểu cách `mul` hoạt động vẫn rất cần thiết khi đọc source thư viện của Unity hoặc khi bạn cần tự xây ma trận xoay cục bộ (ví dụ `float2x2` để xoay UV 2D).
 
-## Ép kiểu và cảnh báo truncation
+## Cảnh báo implicit truncation
+
+HLSL cho phép gán vector lớn vào vector nhỏ hơn nhưng trình biên dịch sẽ báo cảnh báo `implicit truncation of vector type`:
 
 ```hlsl
 float4 col4 = float4(1, 0, 0, 1);
-float3 col3 = col4;       // cảnh báo: implicit truncation of vector type
-float3 ok   = col4.rgb;   // viết rõ ràng, không cảnh báo
+float3 bad  = col4;       // cảnh báo compiler: ngầm cắt mất thành phần w
+float3 good = col4.rgb;   // rõ ràng, sạch warning
 ```
 
-HLSL tự cắt bớt thành phần thừa nhưng báo cảnh báo trong Console. Nên viết rõ `.rgb` hoặc `.xyz` để người đọc biết bạn cố ý.
-
-## Bài tập
-
-Khai báo các biến cho một viên đạn phép trong shader, chọn `float` hay `half` cho hợp lý: vị trí trong thế giới, màu lõi đạn, độ sáng từ 0 tới 1, thời gian đạn đã bay, UV.
-
-<details>
-<summary>Xem đáp án</summary>
-
-```hlsl
-float3 bulletPosWS = float3(2, 1, 5);          // vị trí: float
-half4  coreColor   = half4(0.4, 0.8, 1, 1);     // màu: half
-half   glow        = 0.8;                       // hệ số 0..1: half
-float  flightTime  = 12.5;                      // thời gian: float
-float2 uv          = input.uv;                  // UV: float
-```
-
-</details>
+Luôn chỉ rõ thành phần cần lấy (`.rgb`, `.xyz`, `.xy`) để giữ Console sạch warning và làm rõ ý đồ khi đọc lại code.

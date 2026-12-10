@@ -1,98 +1,87 @@
 ---
 title: "Swizzle trong HLSL: .xyzw và .rgba"
-description: "Swizzle trong HLSL là cách lấy, đảo và gán từng thành phần của vector bằng .xyzw hoặc .rgba. Kèm các lỗi compile hay gặp khi dùng sai."
+description: "Cú pháp swizzle trong HLSL để trích xuất, đảo kênh, lặp thành phần, gán từng phần và đóng gói vector khi viết shader Unity 6 URP."
 section: "Cơ bản"
 order: 5
 tags: ["hlsl", "swizzle", "vector"]
-image: /images/docs/hlsl/swizzle.webp
-imageIdea: "Nhân vật anime đang đổi chỗ bốn khối đồ chơi màu đỏ, xanh lá, xanh dương, trắng trên kệ, bảng phía trên ghi 'rgba → bgra'."
-imagePrompt: "Edit this image: the character is swapping four toy blocks on a shelf, colored red, green, blue and white, lettered R, G, B, A. A small chalkboard above reads 'rgba -> bgra'. The character looks playful. Keep the original art style, 16:9."
 ---
 
-Swizzle là cách viết ngắn để lấy hoặc sắp xếp lại các thành phần của một vector. Thay vì tạo vector mới rồi gán từng số, bạn viết `color.rgb` hay `pos.xz` là xong. Code shader dùng swizzle ở gần như mọi dòng.
+Swizzle là cơ chế trích xuất, đảo thứ tự, nhân bản hoặc ghi đè từng thành phần của vector ngay trên cùng một biểu thức. Trên GPU, swizzle được giải quyết trực tiếp ở mức thanh ghi nên gần như không phát sinh thêm chi phí lệnh.
 
-## Hai bộ tên: xyzw và rgba
+## Quy ước `.xyzw` và `.rgba`
 
-Một `float4` có bốn thành phần. Bạn gọi chúng bằng `x y z w` hoặc `r g b a`, hai bộ tên trỏ vào cùng một chỗ.
+Bốn thành phần của một vector 4 chiều có hai bộ bí danh tương đương nhau:
 
-```hlsl
-half4 slime = half4(0.2, 0.9, 0.3, 1.0);
-
-half red   = slime.r;   // 0.2, giống slime.x
-half alpha = slime.a;   // 1.0, giống slime.w
-half3 rgb  = slime.rgb; // (0.2, 0.9, 0.3)
-```
-
-Quy ước: dùng `xyzw` khi vector là vị trí, hướng, UV. Dùng `rgba` khi vector là màu. GPU không quan tâm, nhưng người đọc code sẽ hiểu nhanh hơn.
-
-> **Lỗi hay gặp:** trộn hai bộ tên trong một lần swizzle, ví dụ `slime.xg`. HLSL báo lỗi `invalid subscript 'xg'`. Chọn một bộ và giữ nguyên trong cả biểu thức: `slime.xy` hoặc `slime.rg`.
-
-## Lấy một phần của vector
+- `x`, `y`, `z`, `w`: dùng cho vị trí, hướng, tọa độ UV, ma trận.
+- `r`, `g`, `b`, `a`: dùng cho màu sắc và mask kênh texture.
 
 ```hlsl
-float3 playerPosWS = float3(4, 1.5, -2);
+half4 col = half4(0.2, 0.9, 0.3, 1.0);
 
-float2 groundPos = playerPosWS.xz;        // bỏ độ cao, lấy vị trí trên mặt đất
-float  height    = playerPosWS.y;          // chỉ lấy độ cao
-float  distOnMap = length(groundPos);     // khoảng cách tới tâm bản đồ, bỏ qua độ cao
+half  red   = col.r;    // 0.2 (tương đương col.x)
+half  alpha = col.a;    // 1.0 (tương đương col.w)
+half3 rgb   = col.rgb;  // (0.2, 0.9, 0.3)
 ```
 
-`.xz` rất hay gặp trong game: vẽ vòng tròn chọn mục tiêu dưới chân nhân vật, minimap, sương mù theo mặt đất. Tất cả đều cần vị trí trên mặt phẳng ngang.
+Trình biên dịch không cho phép trộn hai bộ ký hiệu trong cùng một lần swizzle. Biểu thức như `col.xg` hay `col.ry` sẽ báo lỗi `invalid subscript`; hãy giữ thống nhất một bộ trên mỗi biểu thức (`col.xy` hoặc `col.rg`).
 
-## Đảo thứ tự và lặp thành phần
+## Các pattern swizzle hay dùng trong sản xuất
 
-Swizzle cho phép viết thành phần theo thứ tự bất kỳ, và lặp lại một thành phần nhiều lần.
+| Biểu thức | Kết quả | Ứng dụng thực tế trong Unity |
+| --- | --- | --- |
+| `posWS.xz` | `float2(x, z)` | Chiếu xuống mặt phẳng đất (vòng AoE, khoảng cách minimap, fog theo bán kính) |
+| `uv.yx` | `float2(v, u)` | Xoay/lật trục UV 90 độ mà không cần ma trận |
+| `mask.rrr` | `half3(r, r, r)` | Đọc texture grayscale 1 kênh thành màu RGB để nhân tint |
+| `col.bgr` | `half3(b, g, r)` | Đảo kênh màu nhanh (ví dụ đổi tông hiệu ứng đỏ sang xanh) |
+| `v.xxx` | `half3(v, v, v)` | Mở rộng một scalar `v` thành vector 3 thành phần |
+
+Ví dụ chiếu vị trí sang mặt phẳng ngang `XZ` để tính khoảng cách trên bản đồ:
 
 ```hlsl
-half4 fire  = half4(1.0, 0.5, 0.1, 1.0);
-half3 ice   = fire.bgr;     // (0.1, 0.5, 1.0): đảo kênh, lửa thành băng
-float2 uv   = input.uv;
-float2 flip = uv.yx;        // đổi chỗ u và v, texture xoay ngang
-half3 gray  = fire.rrr;     // lặp kênh đỏ cho cả ba kênh
+float3 playerPosWS = float3(4.0, 1.5, -2.0);
+float2 groundPos   = playerPosWS.xz;         // bỏ độ cao y
+float  distToOrigin = length(groundPos);
 ```
 
-Cũng dùng được trên số đơn: `half v = 0.5; half3 g = v.xxx;` tạo ra `(0.5, 0.5, 0.5)`.
+## Ghi đè cục bộ (Write Masking)
 
-## Gán vào một phần của vector
-
-Swizzle đứng bên trái dấu `=` cũng được. Chỉ những thành phần được gọi tên bị thay, phần còn lại giữ nguyên.
+Swizzle có thể đứng ở vế trái phép gán để sửa đúng những kênh cần thiết và giữ nguyên các kênh còn lại:
 
 ```hlsl
 half4 col = half4(0.8, 0.2, 0.2, 1.0);
 
-col.a   = 0.5;            // trong suốt một nửa, màu giữ nguyên
-col.rgb *= 0.6;           // tối đi, alpha giữ nguyên 0.5
-col.gb  = half2(0, 0);    // chỉ còn kênh đỏ
+col.a    = 0.5;          // chỉ đổi alpha, giữ nguyên RGB
+col.rgb *= 0.6;          // làm tối màu, giữ nguyên alpha = 0.5
+col.gb   = half2(0, 0);  // triệt tiêu kênh xanh lá và xanh dương
 ```
 
-Kiểu này rất hay dùng ở cuối hàm `frag`: tính màu xong, chỉnh riêng alpha rồi trả về.
+Lưu ý khi viết ở vế trái: mỗi thành phần chỉ được xuất hiện **tối đa một lần**. Viết `col.rr = half2(1, 0);` sẽ lỗi biên dịch vì một kênh không thể nhận hai giá trị đồng thời. Việc lặp kênh (`col.rrr`) chỉ hợp lệ ở vế phải.
 
-> **Lỗi hay gặp:** lặp thành phần ở phía bên trái, ví dụ `col.rr = half2(1, 0);`. Một thành phần không thể nhận hai giá trị cùng lúc, HLSL báo lỗi. Lặp thì chỉ được ở phía bên phải.
+## Ghép vector và tối ưu interpolator trong `Varyings`
 
-## Ghép vector từ vector nhỏ hơn
+Constructor của vector chấp nhận mọi tổ hợp scalar và vector nhỏ miễn tổng số thành phần khớp:
 
 ```hlsl
-half3 tint  = half3(1, 0.4, 0.4);
-half  fade  = 0.7;
-half4 final = half4(tint, fade);        // (1, 0.4, 0.4, 0.7)
-
-float2 uv   = input.uv;
-float4 packed = float4(uv, uv * 2.0);   // hai bộ UV trong một float4
+half3 tint   = half3(1.0, 0.4, 0.4);
+half  fade   = 0.7;
+half4 output = half4(tint, fade);             // half3 + half -> half4
 ```
 
-Hàm tạo vector nhận bất kỳ tổ hợp nào, miễn tổng số thành phần đúng bằng kích thước vector.
-
-## Bài tập
-
-Cho `half4 tex` là màu đọc từ texture của một viên ngọc. Viết một dòng trả về màu đã đảo kênh đỏ và xanh dương, giữ nguyên xanh lá và alpha. Sau đó viết thêm một dòng giảm alpha còn một nửa mà không đụng vào màu.
-
-<details>
-<summary>Xem đáp án</summary>
+Trong shader URP thực tế, kỹ thuật này rất hay dùng để **đóng gói (pack) dữ liệu vào một `float4`** trong struct `Varyings` nhằm tiết kiệm số lượng `TEXCOORD` interpolator (đặc biệt hữu ích trên mobile):
 
 ```hlsl
-half4 gem = tex.bgra;   // đổi chỗ r và b, g và a giữ nguyên
-gem.a *= 0.5;           // chỉ alpha giảm một nửa
-return gem;
+struct Varyings
+{
+    float4 positionCS : SV_POSITION;
+    float4 uvMainDetail : TEXCOORD0; // .xy = UV texture chính, .zw = UV detail/noise
+};
+
+// Trong vert:
+output.uvMainDetail = float4(input.uv, input.uv * 4.0);
+
+// Trong frag:
+float2 mainUV   = input.uvMainDetail.xy;
+float2 detailUV = input.uvMainDetail.zw;
 ```
 
-</details>
+Thay vì tốn hai thanh ghi `TEXCOORD0` và `TEXCOORD1` riêng lẻ, cả hai bộ UV nằm gọn trong một `float4` và được tách lại dễ dàng bằng `.xy` và `.zw`.

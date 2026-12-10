@@ -1,30 +1,27 @@
 ---
 title: "Cấu trúc một shader URP: ShaderLab, Pass và HLSLPROGRAM"
-description: "Mổ từng khối của một file shader Unity URP: Shader, Properties, SubShader, Tags, Pass, HLSLPROGRAM và hai struct Attributes, Varyings."
+description: "Giải phẫu cấu trúc file .shader trong Unity 6 URP: ShaderLab, Properties, SubShader Tags, Pass, HLSLPROGRAM, CBUFFER và struct Attributes/Varyings."
 section: "Bắt đầu"
 order: 3
 tags: ["shader", "shaderlab", "pass", "hlslprogram", "struct"]
-image: /images/docs/hlsl/cau-truc-shader.webp
-imageIdea: "Nhân vật anime xếp một hộp cơm bento nhiều tầng, mỗi ngăn dán nhãn Properties, SubShader, Pass, HLSLPROGRAM."
-imagePrompt: "Edit this image: the character is carefully stacking a multi-tier bento box on a table. Each tier has a small label: 'Shader', 'Properties', 'SubShader', 'Pass', 'HLSLPROGRAM'. The innermost tier holds two rice balls labeled 'vert' and 'frag'. Keep the original art style, 16:9."
 ---
 
-Một file `.shader` trong Unity gồm hai lớp. Lớp ngoài là **ShaderLab**, ngôn ngữ riêng của Unity để khai báo thuộc tính và trạng thái vẽ. Lớp trong là **HLSL**, nơi chứa code thật sự chạy trên GPU. Trang này đi qua từng khối của shader một màu ở [trang trước](/docs/hlsl/shader-dau-tien).
+Một file `.shader` trong Unity gồm hai lớp ngôn ngữ lồng nhau:
+- **Lớp ngoài (ShaderLab)**: khai báo tên shader, danh sách property hiển thị trên Inspector, trạng thái render (`Cull`, `ZWrite`, `Blend`) và các tag để URP biết thời điểm vẽ.
+- **Lớp trong (HLSL)**: đặt bên trong cặp `HLSLPROGRAM ... ENDHLSL`, chứa toàn bộ mã thực thi trên GPU.
 
-## Bức tranh tổng thể
-
-Người mới hay đọc file shader từ trên xuống như đọc C# và bị rối vì các khối lồng nhau. Hãy nhìn nó như hộp lồng hộp:
+## Khung tổng thể
 
 ```hlsl
-Shader "Docs/SolidColor"          // tên shader
+Shader "Docs/SolidColor"          // Tên hiển thị trong menu Material
 {
-    Properties { ... }             // ô chỉnh trong Inspector
-    SubShader                      // một phiên bản cho một pipeline
+    Properties { ... }             // Khai báo tham số cho Inspector
+    SubShader                      // Một cấu hình render cho pipeline mục tiêu
     {
-        Tags { ... }               // thông tin cho URP
-        Pass                       // một lần vẽ
+        Tags { ... }               // Metadata cho URP
+        Pass                       // Một lần draw call trên GPU
         {
-            HLSLPROGRAM            // từ đây là code HLSL
+            HLSLPROGRAM            // Bắt đầu mã HLSL
             ...
             ENDHLSL
         }
@@ -32,7 +29,16 @@ Shader "Docs/SolidColor"          // tên shader
 }
 ```
 
-## Properties: ô chỉnh trong Inspector
+## Tóm tắt từng khối ShaderLab
+
+| Khối | Vai trò chính trong URP 17 |
+| --- | --- |
+| `Properties` | Khai báo UI trên Inspector và lưu giá trị vào file `.mat`. Chưa truyền được vào HLSL nếu thiếu khai báo tương ứng trong `CBUFFER`. |
+| `SubShader` | Nhóm các Pass cho một pipeline hoặc mức phần cứng. Unity chọn `SubShader` đầu tiên phù hợp. |
+| `Tags` | Truyền metadata cho URP: `"RenderPipeline"="UniversalPipeline"`, `"RenderType"="Opaque"` hoặc `"Transparent"`, `"Queue"="Geometry"`. |
+| `Pass` | Đại diện cho một lần vẽ mesh. Có thể gắn tag riêng như `"LightMode"="UniversalForward"` (pass chính nhận ánh sáng) hoặc `"ShadowCaster"` (đổ bóng). |
+
+### Properties và attribute đặc biệt
 
 ```hlsl
 Properties
@@ -41,24 +47,13 @@ Properties
 }
 ```
 
-Mỗi dòng có dạng `_TenBien ("Tên hiện ra", Kiểu) = giá trị mặc định`. `[MainColor]` đánh dấu đây là màu chính, để code C# gọi `material.color` là trúng biến này. Khối Properties chỉ tạo ô trong Inspector, bản thân nó không đưa giá trị vào HLSL. Phần đó nằm ở `CBUFFER`, xem trang [Properties](/docs/hlsl/properties).
+Cú pháp chuẩn là `_TenBien ("Nhãn Inspector", Kiểu) = giá trị mặc định`. Attribute `[MainColor]` (và `[MainTexture]` cho texture) giúp Unity ánh xạ đúng khi script C# gọi `material.color` hoặc `material.mainTexture`. Chi tiết về toàn bộ kiểu property và đồng bộ `CBUFFER` nằm ở trang [Properties](/docs/hlsl/properties).
 
-## SubShader và Tags
+### Pass và `LightMode` trong URP
 
-Một shader có thể có nhiều SubShader, mỗi cái nhắm tới một pipeline hoặc một loại máy. Unity chọn SubShader đầu tiên chạy được.
+Với shader Unlit đơn giản, một `Pass` không ghi `LightMode` vẫn được URP render bình thường (mặc định coi là `SRPDefaultUnlit`). Khi shader cần tham gia hệ thống ánh sáng forward của URP, hãy thêm `Tags { "LightMode"="UniversalForward" }` vào trong `Pass`. Tương tự, các hiệu ứng trong suốt sẽ cần điều chỉnh `RenderType`, `Queue` và lệnh `Blend`, xem ở trang [Trong suốt](/docs/hlsl/trong-suot).
 
-```hlsl
-Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
-```
-
-- `"RenderPipeline"="UniversalPipeline"` nói SubShader này dành cho URP.
-- `"RenderType"="Opaque"` nói vật thể đặc, không trong suốt. Trang [Trong suốt](/docs/hlsl/trong-suot) sẽ đổi giá trị này.
-
-## Pass: một lần vẽ
-
-Mỗi Pass là một lần GPU vẽ vật thể. Shader cơ bản chỉ cần một Pass. Pass có thể có `Name` và `Tags` riêng, ví dụ `Tags { "LightMode"="UniversalForward" }` khi cần ánh sáng. Pass không ghi `LightMode` vẫn được URP vẽ như một pass unlit.
-
-## HLSLPROGRAM và các dòng #pragma
+## Bên trong `HLSLPROGRAM`
 
 ```hlsl
 HLSLPROGRAM
@@ -67,13 +62,12 @@ HLSLPROGRAM
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 ```
 
-- `#pragma vertex vert`: hàm tên `vert` là vertex shader.
-- `#pragma fragment frag`: hàm tên `frag` là fragment shader.
-- `#include ... Core.hlsl`: nạp thư viện lõi của URP. Nhờ dòng này mới có `TransformObjectToHClip`, `_Time`, các macro `CBUFFER_START`, `TEXTURE2D`.
+- `#pragma vertex vert` và `#pragma fragment frag`: khai báo tên hàm entry point cho từng giai đoạn.
+- `#include ".../Core.hlsl"`: nạp lõi thư viện URP, cung cấp các hàm biến đổi tọa độ (`TransformObjectToHClip`, `TransformObjectToWorld`), biến hệ thống (`_Time`, `_WorldSpaceCameraPos`) và macro `CBUFFER_START`, `TEXTURE2D`.
 
-> **Lỗi hay gặp:** gõ `#pragma fragment frag` nhưng đặt tên hàm là `Frag`. HLSL phân biệt hoa thường, Unity báo lỗi kiểu `could not find entry point 'frag'` hoặc tương tự. Tên trong `#pragma` phải khớp từng chữ với tên hàm.
+## Hai struct `Attributes` và `Varyings`
 
-## Attributes: dữ liệu vào vertex shader
+Dữ liệu đi qua pipeline được đóng gói thành hai struct và gắn kết với phần cứng GPU bằng **semantic** (phần sau dấu `:`):
 
 ```hlsl
 struct Attributes
@@ -82,15 +76,7 @@ struct Attributes
     float3 normalOS   : NORMAL;
     float2 uv         : TEXCOORD0;
 };
-```
 
-Đây là dữ liệu Unity lấy từ mesh cho mỗi đỉnh. Phần sau dấu hai chấm gọi là **semantic**: nó nói với GPU lấy dữ liệu nào. `POSITION` là vị trí đỉnh, `NORMAL` là pháp tuyến, `TEXCOORD0` là bộ UV đầu tiên. Tên biến bạn đặt tùy ý, semantic thì phải đúng.
-
-Đuôi `OS` nghĩa là Object Space, tọa độ tính từ tâm vật thể. URP dùng quy ước này khắp nơi: `WS` là World Space, `CS` là Clip Space.
-
-## Varyings: dữ liệu từ vertex sang fragment
-
-```hlsl
 struct Varyings
 {
     float4 positionCS : SV_POSITION;
@@ -98,9 +84,20 @@ struct Varyings
 };
 ```
 
-Vertex shader điền struct này, GPU nội suy qua các điểm ảnh rồi đưa cho fragment shader. `SV_POSITION` là bắt buộc: đó là vị trí đỉnh trên màn hình. Các trường còn lại dùng `TEXCOORD0`, `TEXCOORD1`... làm semantic, kể cả khi chúng không phải UV.
+- **`Attributes`** (mesh -> vertex shader): semantic yêu cầu GPU kéo đúng kênh dữ liệu từ vertex buffer của mesh (`POSITION`, `NORMAL`, `TANGENT`, `COLOR`, `TEXCOORD0..7`). Tên biến đặt tùy ý, nhưng semantic phải chính xác.
+- **`Varyings`** (vertex shader -> fragment shader): bắt buộc phải có một trường `float4` gắn `: SV_POSITION` cho vị trí Clip Space. Mọi dữ liệu tự định nghĩa muốn nội suy sang fragment (UV, world position, màu đỉnh, hệ số tùy chọn) đều có thể dùng slot `TEXCOORD0`, `TEXCOORD1`...
 
-## Hai hàm vert và frag
+### Quy ước hậu tố không gian tọa độ của URP
+
+Code mẫu của Unity URP luôn gắn hậu tố vào tên biến để tránh nhầm lẫn giữa các không gian tọa độ:
+
+- `OS`: Object Space (tọa độ cục bộ quanh pivot của mesh)
+- `WS`: World Space (tọa độ trong scene)
+- `VS`: View Space (tọa độ tương đối so với camera)
+- `CS`: Clip Space / Homogeneous Clip Space (đầu ra cho `SV_POSITION`)
+- `TS`: Tangent Space (không gian tiếp tuyến cho normal map)
+
+## Kết nối `vert` và `frag`
 
 ```hlsl
 Varyings vert(Attributes input)
@@ -117,42 +114,10 @@ half4 frag(Varyings input) : SV_Target
 }
 ```
 
-`vert` nhận `Attributes`, trả về `Varyings`. `frag` nhận `Varyings`, trả về màu. `: SV_Target` nói giá trị trả về là màu ghi ra màn hình. Đoạn trên tô vật thể theo UV: góc dưới trái đen, góc trên phải vàng.
+Hàm `frag` kết thúc bằng `: SV_Target` để chỉ định giá trị trả về ghi thẳng vào color buffer hiện tại. Đoạn code trên hiển thị trực tiếp kênh UV thành màu đỏ (U) và xanh lá (V), rất tiện khi kiểm tra nhanh bộ UV của mesh.
 
-## Bài tập
+## Lưu ý trong URP
 
-Bạn muốn truyền màu đỉnh (vertex color) của mesh sang fragment shader để tô cây cỏ. Hãy viết lại hai struct, biết semantic của vertex color là `COLOR`.
-
-<details>
-<summary>Xem đáp án</summary>
-
-```hlsl
-struct Attributes
-{
-    float4 positionOS : POSITION;
-    half4  color      : COLOR;
-};
-
-struct Varyings
-{
-    float4 positionCS : SV_POSITION;
-    half4  color      : TEXCOORD0;
-};
-
-Varyings vert(Attributes input)
-{
-    Varyings output;
-    output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
-    output.color = input.color;
-    return output;
-}
-
-half4 frag(Varyings input) : SV_Target
-{
-    return input.color;
-}
-```
-
-Trong `Varyings`, dùng `TEXCOORD0` là cách chắc chắn nhất để chuyển dữ liệu tùy ý sang fragment shader.
-
-</details>
+- **HLSL phân biệt hoa thường tuyệt đối**: nếu `#pragma fragment frag` nhưng định nghĩa hàm là `Frag`, trình biên dịch sẽ báo `could not find entry point 'frag'`.
+- **Giữ tương thích SRP Batcher**: mọi biến material non-texture (như `_BaseColor`, float, vector) phải nằm trong khối `CBUFFER_START(UnityPerMaterial) ... CBUFFER_END`, và nếu shader có nhiều Pass thì khối `CBUFFER` giữa các Pass phải khai báo giống hệt nhau.
+- **Không truyền dữ liệu thừa qua `Varyings`**: mỗi trường trong `Varyings` tiêu tốn thanh ghi interpolator giữa vertex và fragment. Nếu chưa dùng `normalOS` hay `color`, đừng đưa vào struct.
