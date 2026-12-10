@@ -2,6 +2,7 @@
 title: "Platformer #4: Double jump và wall jump, một phím ba kết quả"
 date: "2026-09-28"
 lang: vi
+translationKey: unity-platformer-04-air-moves
 series: "platformer"
 order: 4
 excerpt: "Cùng một phím Space: nhảy từ đất, bật tường, hay nhảy thêm giữa không trung. Thứ tự kiểm tra quyết định cảm giác, và 0.15 giây khoá hướng là thứ giúp nhân vật thật sự bật ra khỏi tường."

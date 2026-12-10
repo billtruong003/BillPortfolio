@@ -2,6 +2,7 @@
 title: "Dissolve shader cho Unity URP, phần 3: tan đến đâu đẩy mesh đến đó, và hút vật vào một điểm"
 date: "2026-09-27"
 lang: vi
+translationKey: shader-dissolve-vertex-urp
 series: "shader"
 order: 5
 excerpt: "Hello mọi người, Bill quay lại với phần 3 của series dissolve đây. Bài này mình cho vertex chuyển động theo mép cắt: vỏ phồng lên ở chỗ đang cháy, hoặc cả thân bị kéo dài rồi hút vào một điểm, kèm cách trị mấy lỗi mọc gai kinh điển."

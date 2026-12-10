@@ -2,6 +2,7 @@
 title: "Platformer #14: Nền cuộn vô hạn, làm bằng shader rồi bỏ shader"
 date: "2026-09-29"
 lang: vi
+translationKey: unity-platformer-14-background
 series: "platformer"
 order: 14
 excerpt: "Hậu cảnh lát vô hạn, tự trôi và có parallax chậm hơn tiền cảnh. Bản đầu viết shader tính UV theo toạ độ thế giới rồi bỏ vì phải tự gánh lại ba việc của sprite pipeline; bản cuối chỉ dùng SpriteRenderer Tiled kéo về theo từng ô, kèm chẩn đoán lỗi 'nhòe' thực ra do bóp tương phản."

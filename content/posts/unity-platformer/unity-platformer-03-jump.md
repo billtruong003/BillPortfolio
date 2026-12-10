@@ -2,6 +2,7 @@
 title: "Platformer #3: Nhảy cao đúng 5 ô, tính chứ không mò"
 date: "2026-09-28"
 lang: vi
+translationKey: unity-platformer-03-jump
 series: "platformer"
 order: 3
 excerpt: "Muốn nhảy cao 5 ô thì đặt lực bao nhiêu? Bài này suy trọng lực và vận tốc nhảy từ hai con số thiết kế, rồi thêm nhảy thấp khi nhả sớm, coyote time và jump buffer. Mọi con số đều đo lại được."

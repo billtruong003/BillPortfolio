@@ -2,6 +2,7 @@
 title: "Platformer #6: Animation chọn theo vật lý, Animator không có mũi tên nào"
 date: "2026-09-29"
 lang: vi
+translationKey: unity-platformer-06-animation
 series: "platformer"
 order: 6
 excerpt: "Bảy animation cho nhân vật mà Animator không có một transition nào. Trạng thái animation được suy ra từ vận tốc, chạm đất, bám tường của motor, nên thêm động tác mới chỉ cần thêm một dòng code."

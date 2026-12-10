@@ -2,6 +2,7 @@
 title: "Platformer #2: Chạy, và vì sao Rigidbody để Dynamic"
 date: "2026-09-28"
 lang: vi
+translationKey: unity-platformer-02-run
 series: "platformer"
 order: 2
 excerpt: "Đưa nhân vật vào phòng, để vật lý lo trọng lực và va chạm, còn code chỉ lo vận tốc ngang. Tăng tốc 0.12 s, dừng 0.08 s, nhả phím trượt thêm 0.27 unit, tất cả đo được."

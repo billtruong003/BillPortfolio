@@ -2,6 +2,7 @@
 title: "Dissolve shader cho Unity URP, phần 1: noise, viền cháy và cái bóng không chịu tan"
 date: "2026-09-27"
 lang: vi
+translationKey: shader-dissolve-urp
 series: "shader"
 order: 3
 excerpt: "Chào các bạn, mình là Bill. Bài mở màn series dissolve cho Unity 6 URP: làm noise triplanar không lộ đường nối UV, remap noise cho thanh trượt chạy đều, viền cháy HDR, mặt trong của vỏ và bóng đổ tan theo vật."

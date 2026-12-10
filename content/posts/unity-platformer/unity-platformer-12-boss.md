@@ -2,6 +2,7 @@
 title: "Platformer #12: Boss thắng bằng chân, không bằng vũ khí"
 date: "2026-09-29"
 lang: vi
+translationKey: unity-platformer-12-boss
 series: "platformer"
 order: 12
 excerpt: "Nhân vật không có vũ khí nên boss phải tự tạo sơ hở: khựng báo hiệu, lao tới, đâm vách, đứng thở dốc. Ba lần giẫm với nhịp nhanh dần sau mỗi đòn, collider đặt theo thân chứ không theo ô 72 pixel, và lỗi tách Vulnerable với Dangerous."

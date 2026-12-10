@@ -2,6 +2,7 @@
 title: "Platformer #5: Camera đi theo nhân vật mà không lộ ra ngoài phòng"
 date: "2026-09-29"
 lang: vi
+translationKey: unity-platformer-05-camera
 series: "platformer"
 order: 5
 excerpt: "Camera bám nhân vật trong căn phòng 64×36, nhảy tại chỗ thì đứng yên, chạy tới tường thì dừng đúng mép phòng. Dựng từng lớp một, và một lỗi thứ tự clamp mà hầu hết code camera đều mắc."

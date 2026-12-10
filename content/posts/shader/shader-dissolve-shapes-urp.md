@@ -2,6 +2,7 @@
 title: "Dissolve shader cho Unity URP, phần 2: tan theo hướng, từ tâm ra và từ ngoài vào"
 date: "2026-09-27"
 lang: vi
+translationKey: shader-dissolve-shapes-urp
 series: "shader"
 order: 4
 excerpt: "Chào anh em, quay lại với phần 2 của series dissolve nhé. Bài này mình cho dissolve có hình dạng rõ ràng: tan từ chân lên như dịch chuyển, cháy loang từ chỗ trúng đòn, co dần từ ngoài vào tâm, kèm script tự đo khoảng khỏi gõ tay."

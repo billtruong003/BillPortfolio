@@ -2,6 +2,7 @@
 title: "Platformer #16: Những lỗi không hiện trong Console, và ba công cụ để bắt chúng"
 date: "2026-09-29"
 lang: vi
+translationKey: unity-platformer-16-audit-tools
 series: "platformer"
 order: 16
 excerpt: "Script soát 18 scene in ra CLEAN nhưng người đầu tiên mở game lên không qua nổi màn 1. Bài cuối xây dựng ba công cụ audit: đọc alpha pixel thật của sprite, hỏi thẳng Layer Collision Matrix, và chạy playtest bằng input thật, cùng bảng bảy lỗi chỉ lộ ra khi đo từng con số."

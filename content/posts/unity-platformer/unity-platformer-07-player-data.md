@@ -2,6 +2,7 @@
 title: "Platformer #7: Ba nhân vật, ba cảm giác, một prefab"
 date: "2026-09-29"
 lang: vi
+translationKey: unity-platformer-07-player-data
 series: "platformer"
 order: 7
 excerpt: "Tách 19 con số cảm giác điều khiển ra khỏi motor thành một ScriptableObject. Ba asset cho ba nhân vật: một chạy nhanh nhảy cao, một nặng trượt dài không có double jump. Đổi asset là đổi cả hình lẫn tay cầm."

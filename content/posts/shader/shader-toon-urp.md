@@ -2,6 +2,7 @@
 title: "Toon shader cho Unity URP: từ một quả cầu tới cả một map"
 date: "2026-09-27"
 lang: vi
+translationKey: shader-toon-urp
 series: "shader"
 order: 1
 excerpt: "Hello anh em, lại là Bill đây. Bài này chúng ta sẽ cùng làm toon shader cho Unity 6 URP từ con số 0: ramp, bóng đổ, specular, rim tới viền inverted hull, có ảnh chụp từng bước để anh em so trực tiếp."

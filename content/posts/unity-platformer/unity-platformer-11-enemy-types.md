@@ -2,6 +2,7 @@
 title: "Platformer #11: Ba kiểu địch từ một ScriptableObject"
 date: "2026-09-29"
 lang: vi
+translationKey: unity-platformer-11-enemy-types
 series: "platformer"
 order: 11
 excerpt: "Charger lao tới rồi choáng khi đâm tường, khẩu pháo bắn đạn từ object pool của series shmup, Flyer bay bổ nhào. Ba hành vi đọc chung EnemyData ScriptableObject, và sáu lỗi code vẫn chạy im lặng mà không làm đúng việc."

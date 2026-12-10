@@ -2,6 +2,7 @@
 title: "Platformer #10: Địch đi tuần mà không rơi khỏi bệ"
 date: "2026-09-29"
 lang: vi
+translationKey: unity-platformer-10-enemies-patrol
 series: "platformer"
 order: 10
 excerpt: "Hai cảm biến dò phía trước (tia dò sàn và hộp dò tường) cho địch Kinematic đi bằng MovePosition, quay đầu đúng mép bệ sai số 0.04 unit, chết khi bị giẫm bằng StompCheck và giết nhân vật khi chạm ngang."

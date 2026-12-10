@@ -2,6 +2,7 @@
 title: "Platformer #15: Nhiều màn, chọn nhân vật, HUD và build lên web"
 date: "2026-09-29"
 lang: vi
+translationKey: unity-platformer-15-levels-build
 series: "platformer"
 order: 15
 excerpt: "Biến các scene lab thành game hoàn chỉnh trên WebGL: 3 màn nối nhau bằng LevelCatalog, lưu tiến trình qua PlayerPrefs, màn chọn nhân vật dùng lại PlayerData, HUD đếm ngọc và thanh máu boss 9-slice, cùng checklist 6 điểm khi build WebGL."

@@ -2,6 +2,7 @@
 title: "Dissolve shader cho Unity URP, phần 4: transition nhiều hình dạng, nhìn xuyên tường và X-ray"
 date: "2026-09-28"
 lang: vi
+translationKey: shader-dissolve-transition-urp
 series: "shader"
 order: 6
 excerpt: "Chào anh em, tới phần chốt của chuỗi dissolve rồi nè. Bài này mình làm một mặt nạ dùng chung cho cả cảnh, ghép từ hình cầu, hộp và viên nhộng bằng signed distance để làm transition cho level, khoét tường khi nhân vật bị che và vẽ bóng X-ray."

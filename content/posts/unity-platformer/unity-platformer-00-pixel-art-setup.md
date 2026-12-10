@@ -3,6 +3,7 @@ title: "Platformer #0: Đưa pixel art vào Unity mà không bị phá"
 date: "2026-09-20"
 updated: "2026-09-28"
 lang: vi
+translationKey: unity-platformer-00-pixel-art-setup
 series: "platformer"
 order: 0
 excerpt: "Import mặc định của Unity làm sprite mờ, đổi màu 97% số pixel, và trong template 3D còn co file 352×32 xuống 256×32. Bài này sửa import, chọn PPU 16, đặt pivot ở chân và khoá camera đúng 32×18 tile."

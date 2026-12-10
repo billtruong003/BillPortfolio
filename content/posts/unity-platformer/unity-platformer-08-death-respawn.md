@@ -2,6 +2,7 @@
 title: "Platformer #8: Chết và hồi sinh mà không load lại scene"
 date: "2026-09-29"
 lang: vi
+translationKey: unity-platformer-08-death-respawn
 series: "platformer"
 order: 8
 excerpt: "Bẫy, checkpoint, và một chuỗi chết rồi hồi sinh 0.8 giây không cần load lại scene. Collider của bẫy phải đo từ hình vẽ, và 1.2 giây bất tử sau khi hiện ra để không rơi vào vòng lặp chết."

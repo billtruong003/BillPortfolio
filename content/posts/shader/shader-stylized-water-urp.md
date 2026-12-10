@@ -2,6 +2,7 @@
 title: "Stylized water cho Unity URP: nước có độ sâu, bọt và sóng"
 date: "2026-09-27"
 lang: vi
+translationKey: shader-stylized-water-urp
 series: "shader"
 order: 2
 excerpt: "Chào anh em, lại là Bill đây. Bài này mình sẽ cùng viết shader nước stylized cho Unity 6 URP qua mười bước: đo độ sâu bằng depth texture, khúc xạ không lem, bọt bờ, bọt mặt nước, specular và sóng Gerstner."

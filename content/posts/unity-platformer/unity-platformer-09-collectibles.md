@@ -2,6 +2,7 @@
 title: "Platformer #9: Ngọc, thùng gỗ, cửa thoát và bảng va chạm"
 date: "2026-09-29"
 lang: vi
+translationKey: unity-platformer-09-collectibles
 series: "platformer"
 order: 9
 excerpt: "Thêm mục tiêu cho căn phòng: nhặt đủ 5 viên ngọc để mở cửa, kèm thùng gỗ giẫm vỡ được. Một hàm StompCheck dùng chung, collider thùng đo theo hình vẽ thật, lỗi bộ đếm ngọc đứng im ở 0 và ô Layer Collision Matrix làm cả màn không thắng được."

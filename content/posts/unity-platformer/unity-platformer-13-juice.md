@@ -2,6 +2,7 @@
 title: "Platformer #13: Rung, chớp, âm thanh, không sửa dòng gameplay nào"
 date: "2026-09-29"
 lang: vi
+translationKey: unity-platformer-13-juice
 series: "platformer"
 order: 13
 excerpt: "Gắn lớp phản hồi từ bên ngoài: nghe các sự kiện gameplay đã phát sẵn để kích hoạt rung camera, âm thanh, chớp màu và nhấp nháy bất tử. Tắt đi game vẫn chạy đúng mọi luật, kèm lỗi cú rung boss đầu tiên bị nuốt vì thứ tự Awake/OnEnable."

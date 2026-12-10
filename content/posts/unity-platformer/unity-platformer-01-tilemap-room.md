@@ -2,6 +2,7 @@
 title: "Platformer #1: Một căn phòng vẽ bằng một viên gạch"
 date: "2026-09-28"
 lang: vi
+translationKey: unity-platformer-01-tilemap-room
 series: "platformer"
 order: 1
 excerpt: "Dựng RuleTile 15 rule để Unity tự chọn ô góc, ô cạnh, rồi vẽ căn phòng 64×36 tile bằng đúng một tile. Gộp 528 collider vuông thành một đường bao liền để nhân vật không vấp."

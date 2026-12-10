@@ -14,8 +14,10 @@ export const SERIES_CONFIG: Series[] = [
     {
         id: 'shader',
         code: 'URP · HLSL',
+        nameEn: 'Shader & Rendering (URP)',
+        descriptionEn: 'Production Unity 6 URP shaders written in HLSL from scratch: cel shading, stylized water, multi-shape dissolve, and live WebGL GLSL step previews.',
         name: 'Shader & Rendering (URP)',
-        description: 'Viết shader URP thực chiến bằng HLSL: cel shading, nước stylized, dissolve đa hình và hiệu ứng X-ray xuyên tường.',
+        description: 'Viết shader URP thực chiến bằng HLSL: cel shading, nước stylized, dissolve đa hình và bản render GLSL chạy trực tiếp từng bước.',
     },
     {
         id: 'shmup',
