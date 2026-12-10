@@ -248,6 +248,13 @@
    "started_at": "2026-12-10T07:10:08",
    "status": "integrated"
   },
+  "T-REFA-07": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  },
   "T-REFA-GATE": {
    "attempts": 0,
    "extra_attempts": 0,
