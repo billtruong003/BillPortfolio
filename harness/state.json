@@ -34,6 +34,22 @@
    "phase": "DEAI",
    "red": [],
    "tasks": 6
+  },
+  {
+   "at": "2026-12-10T17:16:12",
+   "dir": "harness/logs/audit/20261210T171537",
+   "phase": "VOICE",
+   "red": [
+    "T-VOICE-02"
+   ],
+   "tasks": 6
+  },
+  {
+   "at": "2026-12-10T17:17:03",
+   "dir": "harness/logs/audit/20261210T171632",
+   "phase": "VOICE",
+   "red": [],
+   "tasks": 6
   }
  ],
  "tasks": {
@@ -701,6 +717,45 @@
    "history": [],
    "posts": 0,
    "status": "todo"
+  },
+  "T-SEOG-01": {
+   "attempts": 2,
+   "base": "ab56e8eecc8886395b4cca79975a6854eb20d9bb",
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T19:41:45",
+     "base": "ab56e8eecc8886395b4cca79975a6854eb20d9bb",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T19:46:15",
+     "event": "post",
+     "overall": "red"
+    },
+    {
+     "at": "2026-12-10T19:46:29",
+     "event": "post",
+     "overall": "red"
+    },
+    {
+     "at": "2026-12-10T19:46:49",
+     "event": "post",
+     "overall": "green"
+    }
+   ],
+   "last_check": {
+    "at": "2026-12-10T19:46:49",
+    "dir": "harness/logs/T-SEOG-01/3",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "c1b6e7a0c0f7c779be59bbdcb9e0b3f17664fcba"
+   },
+   "posts": 3,
+   "started_at": "2026-12-10T19:41:45",
+   "status": "green"
   },
   "T-VOICE-01": {
    "attempts": 0,
