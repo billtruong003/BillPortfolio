@@ -739,6 +739,13 @@
    "started_at": "2026-12-10T16:44:46",
    "status": "integrated"
   },
+  "T-VOICE-02": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  },
   "T-VOICE-GATE": {
    "attempts": 0,
    "extra_attempts": 0,
