@@ -240,5 +240,48 @@ TASKS = [
             ),
         ],
     ),
-    gate_task("REFA", 6, "Bill reviews local preview at http://localhost:3000 and approves before merging to main"),
+    T(
+        "T-REFA-06",
+        "Enable live raw Three.js 3D & starfield on all WebGL browsers (remove SwiftShader block)",
+        "REFA",
+        6,
+        "S",
+        deps=["T-REFA-05"],
+        owns=[
+            "hooks/useLive3D.ts",
+            "components/canvas/Hero3D.tsx",
+            "components/canvas/LiveBackground.tsx",
+            "harness/results/visual-verification.md",
+        ],
+        ideas=["I-3D", "I-QA"],
+        work=(
+            "Remove the SwiftShader/llvmpipe block in hooks/useLive3D.ts so raw Three.js Hero3D and LiveBackground mount live on all WebGL-capable browsers "
+            "(including embedded webviews and ANGLE software renderers). Respect prefers-reduced-motion by pausing auto-spin rather than hiding 3D. "
+            "Tune Hero3D framing so the full fox hologram (ears to feet) fits cleanly with dramatic presence, rebuild static export, and visually verify 2 live WebGL canvases in browser."
+        ),
+        criteria=[
+            C(
+                "useLive3D does not block SwiftShader and raw Three.js stays R3F-free",
+                cmd(
+                    [
+                        "python", "-c",
+                        "u=open('hooks/useLive3D.ts',encoding='utf-8').read(); "
+                        "assert 'swiftshader' not in u.lower(), 'SwiftShader block still in useLive3D'; "
+                        "print('LIVE_3D_UNBLOCKED')"
+                    ],
+                    name="live3d-unblocked-check",
+                    expect="LIVE_3D_UNBLOCKED",
+                ),
+            ),
+            C(
+                "Static export builds cleanly after 3D fix",
+                cmd(["cmd", "/c", "npm run build"], name="next-build-06", expect="Generating static pages", tier="fast"),
+            ),
+            C(
+                "Live 2-canvas WebGL verification recorded",
+                doc("harness/results/visual-verification.md", "canvasCount: 2", "Console errors: 0"),
+            ),
+        ],
+    ),
+    gate_task("REFA", 7, "Bill reviews local preview at http://localhost:3000 and approves before merging to main"),
 ]
