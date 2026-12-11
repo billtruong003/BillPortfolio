@@ -50,6 +50,27 @@
    "phase": "VOICE",
    "red": [],
    "tasks": 6
+  },
+  {
+   "at": "2026-12-10T20:22:05",
+   "dir": "harness/logs/audit/20261210T202102",
+   "phase": null,
+   "red": [],
+   "tasks": 29
+  },
+  {
+   "at": "2026-12-11T02:28:11",
+   "dir": "harness/logs/audit/20261211T022710",
+   "phase": null,
+   "red": [],
+   "tasks": 29
+  },
+  {
+   "at": "2026-12-11T02:46:59",
+   "dir": "harness/logs/audit/20261211T024555",
+   "phase": null,
+   "red": [],
+   "tasks": 29
   }
  ],
  "tasks": {
