@@ -1,0 +1,172 @@
+$ npm run build
+exit=0
+
+> bill-portfolio@0.1.0 prebuild
+> node scripts/optimize-assets.mjs && node scripts/compile-posts.mjs && node scripts/compile-docs.mjs
+
+
+🚀 Asset Optimization Pipeline
+
+📸 Optimizing images...
+
+🎬 Optimizing videos...
+
+🎮 Compressing 3D models...
+
+==================================================
+✨ Done! 0 files optimized.
+💾 Total saved: 0.00 MB
+==================================================
+
+📝 Compiling 73 post(s)...
+  ✓ csharp\csharp-01-basics.md → csharp-01-basics [vi] (8 min read)
+  ✓ csharp\csharp-02-control-flow.md → csharp-02-control-flow [vi] (7 min read)
+  ✓ csharp\csharp-03-collections.md → csharp-03-collections [vi] (7 min read)
+  ✓ csharp\csharp-04-methods.md → csharp-04-methods [vi] (8 min read)
+  ✓ csharp\csharp-05-oop-basics.md → csharp-05-oop-basics [vi] (9 min read)
+  ✓ csharp\csharp-06-oop-advanced.md → csharp-06-oop-advanced [vi] (10 min read)
+  ✓ csharp\csharp-07-applied.md → csharp-07-applied [vi] (10 min read)
+  ✓ devlog\same-physics-browser-and-server.md → same-physics-browser-and-server [en] (6 min read)
+  ⊘ game-dev-journey.md (draft, skipped)
+  ⊘ game-performance-optimization.md (draft, skipped)
+  ⊘ hidden-features-in-games.md (draft, skipped)
+  ⚠ scene-switcher-tool-unity.md: hotlinked image https://raw.githubusercontent.com/billtruong003/SceneSwitcherToolUnity/main/Editor/Resources/Image/UIPick.png
+  ⚠ scene-switcher-tool-unity.md: hotlinked image https://raw.githubusercontent.com/billtruong003/SceneSwitcherToolUnity/main/Editor/Resources/Image/OpenTool.png
+  ⚠ scene-switcher-tool-unity.md: hotlinked image https://raw.githubusercontent.com/billtruong003/SceneSwitcherToolUnity/main/Editor/Resources/Image/Search.png
+  ⊘ scene-switcher-tool-unity.md (draft, skipped)
+  ⊘ shader\gpu-instancing-interactive-foliage.md (draft, skipped)
+  ⊘ shader\shader-basic-unity-hlsl.md (draft, skipped)
+  ✓ shader\shader-dissolve-shapes-urp.md → shader-dissolve-shapes-urp [vi] (11 min read)
+  ✓ shader\shader-dissolve-transition-urp.md → shader-dissolve-transition-urp [vi] (16 min read)
+  ✓ shader\shader-dissolve-urp.md → shader-dissolve-urp [vi] (17 min read)
+  ✓ shader\shader-dissolve-vertex-urp.md → shader-dissolve-vertex-urp [vi] (13 min read)
+  ✓ shader\shader-stylized-water-urp.md → shader-stylized-water-urp [vi] (16 min read)
+  ✓ shader\shader-toon-urp.md → shader-toon-urp [vi] (20 min read)
+  ⊘ shader\toon-shading-unity-urp.md (draft, skipped)
+  ✓ swift\introduction-to-swiftui.md → introduction-to-swiftui [en] (4 min read)
+  ✓ swift\pet-project-tictactoe-swiftui.md → pet-project-tictactoe-swiftui [vi] (12 min read)
+  ✓ swift\swiftui-lesson1-part1.md → swiftui-lesson1-part1 [en] (5 min read)
+  ✓ swift\swiftui-lesson1-part2.md → swiftui-lesson1-part2 [en] (7 min read)
+  ✓ swift\swiftui-lesson1-part3.md → swiftui-lesson1-part3 [en] (7 min read)
+  ⊘ unity\unity-01-fundamentals.md (draft, skipped)
+  ⊘ unity\unity-02-scripting.md (draft, skipped)
+  ⊘ unity\unity-03-physics.md (draft, skipped)
+  ⊘ unity\unity-04-ui.md (draft, skipped)
+  ⊘ unity\unity-05-patterns.md (draft, skipped)
+  ⊘ unity\unity-setup-guide.md (draft, skipped)
+  ✓ unity-platformer\unity-platformer-00-pixel-art-setup.md → unity-platformer-00-pixel-art-setup [vi] (19 min read)
+  ✓ unity-platformer\unity-platformer-01-tilemap-room.md → unity-platformer-01-tilemap-room [vi] (14 min read)
+  ✓ unity-platformer\unity-platformer-02-run.md → unity-platformer-02-run [vi] (13 min read)
+  ✓ unity-platformer\unity-platformer-03-jump.md → unity-platformer-03-jump [vi] (15 min read)
+  ✓ unity-platformer\unity-platformer-04-air-moves.md → unity-platformer-04-air-moves [vi] (13 min read)
+  ✓ unity-platformer\unity-platformer-05-camera.md → unity-platformer-05-camera [vi] (16 min read)
+  ✓ unity-platformer\unity-platformer-06-animation.md → unity-platformer-06-animation [vi] (13 min read)
+  ✓ unity-platformer\unity-platformer-07-player-data.md → unity-platformer-07-player-data [vi] (13 min read)
+  ✓ unity-platformer\unity-platformer-08-death-respawn.md → unity-platformer-08-death-respawn [vi] (18 min read)
+  ✓ unity-platformer\unity-platformer-09-collectibles.md → unity-platformer-09-collectibles [vi] (22 min read)
+  ✓ unity-platformer\unity-platformer-10-enemies-patrol.md → unity-platformer-10-enemies-patrol [vi] (15 min read)
+  ✓ unity-platformer\unity-platformer-11-enemy-types.md → unity-platformer-11-enemy-types [vi] (26 min read)
+  ✓ unity-platformer\unity-platformer-12-boss.md → unity-platformer-12-boss [vi] (16 min read)
+  ✓ unity-platformer\unity-platformer-13-juice.md → unity-platformer-13-juice [vi] (16 min read)
+  ✓ unity-platformer\unity-platformer-14-background.md → unity-platformer-14-background [vi] (13 min read)
+  ✓ unity-platformer\unity-platformer-15-levels-build.md → unity-platformer-15-levels-build [vi] (22 min read)
+  ✓ unity-platformer\unity-platformer-16-audit-tools.md → unity-platformer-16-audit-tools [vi] (17 min read)
+  ✓ unity-shmup\unity-shmup-00-setup-en.md → unity-shmup-00-setup-en [en] (7 min read)
+  ✓ unity-shmup\unity-shmup-00-setup.md → unity-shmup-00-setup [vi] (7 min read)
+  ✓ unity-shmup\unity-shmup-01-scene-2d-en.md → unity-shmup-01-scene-2d-en [en] (9 min read)
+  ✓ unity-shmup\unity-shmup-01-scene-2d.md → unity-shmup-01-scene-2d [vi] (9 min read)
+  ✓ unity-shmup\unity-shmup-02-player-movement-en.md → unity-shmup-02-player-movement-en [en] (8 min read)
+  ✓ unity-shmup\unity-shmup-02-player-movement.md → unity-shmup-02-player-movement [vi] (8 min read)
+  ✓ unity-shmup\unity-shmup-03-shooting-en.md → unity-shmup-03-shooting-en [en] (8 min read)
+  ✓ unity-shmup\unity-shmup-03-shooting.md → unity-shmup-03-shooting [vi] (8 min read)
+  ✓ unity-shmup\unity-shmup-04-object-pool-en.md → unity-shmup-04-object-pool-en [en] (13 min read)
+  ✓ unity-shmup\unity-shmup-04-object-pool.md → unity-shmup-04-object-pool [vi] (13 min read)
+  ✓ unity-shmup\unity-shmup-05-enemies-collision-en.md → unity-shmup-05-enemies-collision-en [en] (11 min read)
+  ✓ unity-shmup\unity-shmup-05-enemies-collision.md → unity-shmup-05-enemies-collision [vi] (11 min read)
+  ✓ unity-shmup\unity-shmup-06-scriptable-objects-en.md → unity-shmup-06-scriptable-objects-en [en] (8 min read)
+  ✓ unity-shmup\unity-shmup-06-scriptable-objects.md → unity-shmup-06-scriptable-objects [vi] (8 min read)
+  ✓ unity-shmup\unity-shmup-07-waves-asteroids-en.md → unity-shmup-07-waves-asteroids-en [en] (9 min read)
+  ✓ unity-shmup\unity-shmup-07-waves-asteroids.md → unity-shmup-07-waves-asteroids [vi] (9 min read)
+  ✓ unity-shmup\unity-shmup-08-hud-game-loop-en.md → unity-shmup-08-hud-game-loop-en [en] (9 min read)
+  ✓ unity-shmup\unity-shmup-08-hud-game-loop.md → unity-shmup-08-hud-game-loop [vi] (9 min read)
+  ✓ unity-shmup\unity-shmup-09-pickups-shield-en.md → unity-shmup-09-pickups-shield-en [en] (10 min read)
+  ✓ unity-shmup\unity-shmup-09-pickups-shield.md → unity-shmup-09-pickups-shield [vi] (10 min read)
+  ✓ unity-shmup\unity-shmup-10-audio-juice-en.md → unity-shmup-10-audio-juice-en [en] (12 min read)
+  ✓ unity-shmup\unity-shmup-10-audio-juice.md → unity-shmup-10-audio-juice [vi] (13 min read)
+  ✓ unity-shmup\unity-shmup-11-build-webgl-en.md → unity-shmup-11-build-webgl-en [en] (8 min read)
+  ✓ unity-shmup\unity-shmup-11-build-webgl.md → unity-shmup-11-build-webgl [vi] (8 min read)
+
+✅ Compiled 60 post(s) → data/posts.json
+📡 RSS feed → public/lab/feed.xml (60 items)
+📚 Compiled 118 doc page(s) in 5 track(s) → data/docs.json
+
+> bill-portfolio@0.1.0 build
+> next build
+
+  ▲ Next.js 14.2.35
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+
+./components/admin/AdminDashboard.tsx
+204:49  Warning: Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+./components/sections/YouTubeChannels.tsx
+98:25  Warning: Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+./components/webgl/UnityPlayer.tsx
+233:37  Warning: Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+info  - Need to disable some ESLint rules? Learn more here: https://nextjs.org/docs/basic-features/eslint#disabling-rules
+   Collecting page data ...
+   Generating static pages (0/205) ...
+   Generating static pages (51/205) 
+   Generating static pages (102/205) 
+   Generating static pages (153/205) 
+ ✓ Generating static pages (205/205)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                              Size     First Load JS
+┌ ○ /                                    18.8 kB         184 kB
+├ ○ /_not-found                          142 B          87.8 kB
+├ ○ /about                               2.61 kB         160 kB
+├ ○ /apple-icon.png                      0 B                0 B
+├ ○ /arcade                              9.45 kB         150 kB
+├ ○ /cmd-center                          448 kB          583 kB
+├ ○ /docs                                1.87 kB        98.2 kB
+├ ● /docs/[track]                        1.87 kB        98.2 kB
+├   ├ /docs/csharp
+├   ├ /docs/python
+├   ├ /docs/javascript
+├   └ [+2 more paths]
+├ ● /docs/[track]/[slug]                 2.65 kB          99 kB
+├   ├ /docs/csharp/gioi-thieu
+├   ├ /docs/csharp/cai-dat
+├   ├ /docs/csharp/cu-phap
+├   └ [+115 more paths]
+├ ○ /lab                                 9.3 kB          156 kB
+├ ● /lab/[slug]                          3.47 kB         112 kB
+├   ├ /lab/shader-dissolve-urp
+├   ├ /lab/shader-stylized-water-urp
+├   ├ /lab/shader-toon-urp
+├   └ [+57 more paths]
+├ ○ /lab/opengraph-image.png             0 B                0 B
+├ ● /lab/series/[id]                     1.42 kB        97.8 kB
+├   ├ /lab/series/swift
+├   ├ /lab/series/shmup
+├   ├ /lab/series/shmup-en
+├   └ [+3 more paths]
+├ ○ /manifest.webmanifest                0 B                0 B
+├ ○ /opengraph-image.png                 0 B                0 B
+├ ○ /robots.txt                          0 B                0 B
+└ ○ /sitemap.xml                         0 B                0 B
++ First Load JS shared by all            87.6 kB
+  ├ chunks/117-0c00977659752e35.js       31.9 kB
+  ├ chunks/fd9d1056-f42e3a44b4c14fe1.js  53.6 kB
+  └ other shared chunks (total)          2.14 kB
+
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses getStaticProps)

@@ -1,19 +1,21 @@
 ---
 title: "Binary Tree Traversal: bốn cách duyệt cây nhị phân"
-description: "Duyệt cây nhị phân theo preorder, inorder, postorder bằng đệ quy và theo từng tầng (level order) bằng hàng đợi, có định nghĩa TreeNode, giải bằng C# và Python."
+description: "Làm chủ 4 kiểu duyệt cây nhị phân kinh điển: Preorder, Inorder, Postorder bằng đệ quy và Level Order bằng hàng đợi BFS, kèm định nghĩa TreeNode trong C# và Python."
 section: "Cây"
 order: 20
 difficulty: "Dễ"
-tags: ["cây nhị phân", "đệ quy", "BFS", "phỏng vấn"]
-image: /images/docs/algorithms/duyet-cay-nhi-phan.webp
-imageIdea: "Nhân vật anime đứng trước bảng cây kỹ năng phát sáng trong game RPG, dùng cây gậy phép chỉ lần lượt từng ô kỹ năng theo thứ tự, các ô đã chỉ hiện số 1, 2, 3."
-imagePrompt: "Edit this image: the character stands in front of a large glowing skill tree panel in a fantasy RPG, pointing a magic staff at the skill nodes one by one, the visited nodes show small glowing numbers '1', '2', '3' and a label at the top reads 'SKILL TREE'. Keep the original art style, 16:9."
+tags: ["cây nhị phân", "binary tree", "đệ quy", "bfs", "phỏng vấn"]
 ---
 
-Cây nhị phân là cấu trúc mà mỗi nút có tối đa hai con: con trái và con phải. Duyệt cây là đi qua mọi nút đúng một lần theo một thứ tự nào đó. Phỏng vấn hay hỏi bốn thứ tự: preorder, inorder, postorder và level order.
+Cây nhị phân (binary tree) xuất hiện rất thường xuyên cả trong đề phỏng vấn lẫn kiến trúc game: mỗi nút (node) có tối đa hai nhánh con là `Left` và `Right`. Chẳng hạn với một **cây kỹ năng (Skill Tree)** trong game RPG:
+- Khi cần vẽ bảng kỹ năng theo từng tầng từ trên xuống dưới, bạn duyệt theo tầng (**Level Order**).
+- Khi cần lưu cấu trúc cây ra file save rồi dựng lại y hệt, bạn duyệt từ gốc xuống trước (**Preorder**).
+- Khi cần tính tổng điểm đã nâng cho cả một nhánh kỹ năng (phải biết tổng của hai nhánh con trước rồi mới cộng vào nút cha), bạn dùng **Postorder**.
+
+Dưới đây là một cây 5 nút cùng kết quả của cả bốn kiểu duyệt để bạn dễ hình dung ngay từ đầu:
 
 ```text
-Đầu vào:
+Cây ví dụ:
         1
        / \
       2   3
@@ -26,11 +28,9 @@ Postorder:   4 5 2 3 1
 Level order: 1 2 3 4 5
 ```
 
-**Trong game:** cây kỹ năng của nhân vật được duyệt theo tầng để vẽ từng hàng kỹ năng lên màn hình, và duyệt postorder để tính tổng điểm đã cộng vào cả một nhánh.
+## Khai báo nút `TreeNode`
 
-## Định nghĩa nút
-
-Trong C# dùng top-level statements, class phải đặt **sau** code chạy, nếu không sẽ lỗi CS8803. Các khối code bên dưới dùng lại class này, đặt ở cuối file, cùng với cây ví dụ ở trên.
+Cũng giống `ListNode` ở phần danh sách liên kết, ta tự định nghĩa class `TreeNode`. Lưu ý cho bản C# dùng top-level statements: phần khai báo `class TreeNode` phải đặt ở **cuối file** (sau đoạn code chạy) để tránh lỗi `CS8803`.
 
 ```csharp tab
 var root = new TreeNode(1,
@@ -63,15 +63,15 @@ root = TreeNode(1,
                 TreeNode(3))
 ```
 
-## Ba cách duyệt theo chiều sâu
+## Bộ ba duyệt theo chiều sâu: Preorder, Inorder, Postorder
 
-Người mới hay nhầm ba tên này với nhau. Mẹo nhớ: chữ "pre, in, post" chỉ **vị trí của nút gốc** so với hai con.
+Nhiều người mới học rất hay nhầm lẫn thứ tự của ba cái tên tiếng Anh này. Thật ra có một mẹo nhớ siêu dễ: nhánh `Left` luôn đi trước `Right`, còn các tiền tố **Pre, In, Post** chỉ đơn giản cho biết **vị trí của nút Gốc** nằm ở đâu:
 
-- Preorder (duyệt trước): gốc, trái, phải.
-- Inorder (duyệt giữa): trái, gốc, phải.
-- Postorder (duyệt sau): trái, phải, gốc.
+- **Pre**order (trước): **Gốc** -> Trái -> Phải
+- **In**order (giữa): Trái -> **Gốc** -> Phải
+- **Post**order (sau): Trái -> Phải -> **Gốc**
 
-Cả ba viết bằng đệ quy và chỉ khác nhau ở chỗ đặt dòng thêm giá trị.
+Viết bằng đệ quy thì cả ba hàm giống hệt nhau, chỉ khác đúng một chỗ duy nhất là đặt dòng ghi nhận `node.Val` ở đầu, ở giữa hay ở cuối.
 
 ```csharp tab
 void Preorder(TreeNode? node, List<int> result)
@@ -101,9 +101,11 @@ void Postorder(TreeNode? node, List<int> result)
 var pre = new List<int>();
 Preorder(root, pre);
 Console.WriteLine(string.Join(" ", pre)); // 1 2 4 5 3
+
 var ino = new List<int>();
 Inorder(root, ino);
 Console.WriteLine(string.Join(" ", ino)); // 4 2 5 1 3
+
 var post = new List<int>();
 Postorder(root, post);
 Console.WriteLine(string.Join(" ", post)); // 4 5 2 3 1
@@ -140,21 +142,22 @@ for walk in (preorder, inorder, postorder):
 # 4 5 2 3 1
 ```
 
-Mỗi nút được ghé đúng một lần: thời gian **O(n)**. Bộ nhớ **O(h)** cho ngăn xếp đệ quy, với `h` là chiều cao cây. Cây lệch hẳn về một phía thì `h = n`.
+Mỗi nút chỉ được đi qua đúng một lần nên thời gian luôn là **O(n)**. Bộ nhớ phụ thuộc vào độ sâu ngăn xếp đệ quy là **O(h)**, với `h` là chiều cao của cây (cây cân bằng thì `h = log n`, nhưng nếu cây bị lệch hẳn sang một bên như một đường thẳng thì `h = n`).
 
-Inorder có một tính chất hay được hỏi: với cây nhị phân tìm kiếm (BST), inorder cho ra các giá trị theo thứ tự tăng dần.
+Một tính chất rất hay được hỏi kèm: nếu đó là **Cây nhị phân tìm kiếm (BST)** (mọi nút bên trái đều nhỏ hơn gốc, bên phải lớn hơn gốc), thì duyệt **Inorder** sẽ tự động trả ra các giá trị theo thứ tự **tăng dần**.
 
-> **Lỗi hay gặp:** quên dòng `if (node == null) return;`. Tới nút lá, hàm gọi tiếp `node.Left` là `null` rồi đọc `.Val`, C# ném `NullReferenceException`, Python báo `AttributeError: 'NoneType' object has no attribute 'val'`.
+> **Lỗi hay gặp:** Quên dòng điều kiện dừng `if (node == null) return;`. Khi đi tới nút lá, lời gọi tiếp theo nhận `node.Left` là `null` và cố đọc `.Val`, gây ngay `NullReferenceException` trong C# hoặc `AttributeError` trong Python.
 
-## Level order: duyệt theo từng tầng
+## Duyệt theo từng tầng (Level Order) bằng Hàng đợi
 
-Level order đi hết tầng 1, rồi tầng 2, rồi tầng 3. Đây chính là BFS trên cây, nên dùng hàng đợi: lấy nút ở đầu ra, cho hai con của nó vào cuối.
+Nếu ba kiểu trên là DFS, thì **Level Order** chính là BFS áp dụng lên cây: quét sạch tầng 1, rồi tới toàn bộ tầng 2, rồi tầng 3. Vì cần nguyên tắc "vào trước ra trước", ta dùng một **hàng đợi (Queue)**: mỗi lần lấy một nút ở đầu hàng đợi ra ghi kết quả, rồi xếp lần lượt con trái và con phải của nó vào cuối hàng đợi.
 
 ```csharp tab
 List<int> LevelOrder(TreeNode? root)
 {
     var result = new List<int>();
     if (root == null) return result;
+
     var queue = new Queue<TreeNode>();
     queue.Enqueue(root);
     while (queue.Count > 0)
@@ -177,6 +180,7 @@ def level_order(root):
     result = []
     if root is None:
         return result
+
     queue = deque([root])
     while queue:
         node = queue.popleft()
@@ -190,33 +194,33 @@ def level_order(root):
 print(*level_order(root))  # 1 2 3 4 5
 ```
 
-Chạy tay:
+Quan sát hàng đợi thay đổi ở từng nhịp:
 
-| Lấy ra | Thêm vào hàng đợi | Hàng đợi sau bước | Kết quả |
+| Lấy từ đầu hàng đợi | Đẩy thêm vào cuối | Hàng đợi sau bước | Kết quả hiện có |
 |---|---|---|---|
 | 1 | 2, 3 | 2, 3 | 1 |
 | 2 | 4, 5 | 3, 4, 5 | 1 2 |
-| 3 | không | 4, 5 | 1 2 3 |
-| 4 | không | 5 | 1 2 3 4 |
-| 5 | không | trống | 1 2 3 4 5 |
+| 3 | không có | 4, 5 | 1 2 3 |
+| 4 | không có | 5 | 1 2 3 4 |
+| 5 | không có | rỗng | 1 2 3 4 5 |
 
-Thời gian **O(n)**, bộ nhớ **O(w)** với `w` là số nút nhiều nhất trên một tầng.
+Thời gian vẫn là **O(n)**, còn bộ nhớ là **O(w)** với `w` là bề rộng lớn nhất (số nút tối đa trên một tầng) của cây.
 
-> **Lỗi hay gặp:** dùng ngăn xếp (`Stack`, `list.pop()`) thay vì hàng đợi. Nút vào sau lại ra trước, thứ tự thành `1 3 2 5 4`, không còn theo tầng.
+> **Lỗi dùng nhầm cấu trúc dữ liệu:** Nếu bạn tiện tay dùng `Stack` (hoặc `list.pop()` trong Python) thay cho `Queue`, nút vào sau lại bị lôi ra trước. Thứ tự sẽ biến thành `1 3 2 5 4`, mất hoàn toàn ý nghĩa duyệt theo tầng.
 
-## Khi đi phỏng vấn
+## Mẹo ghi điểm khi phỏng vấn về cây
 
-- Vẽ cây nhỏ 5 nút và tự viết ra cả bốn thứ tự trước khi code. Sai thứ tự ở bước này thì code đúng cũng vô ích.
-- Chuẩn bị câu hỏi nối tiếp: viết preorder không dùng đệ quy. Cách làm là dùng `Stack`, đẩy con phải vào trước con trái để con trái ra trước.
+- Trước khi viết một dòng code nào, cứ vẽ nhanh một cây nhỏ 5 nút ra nháp rồi tự liệt kê tay cả 4 dãy kết quả để chắc chắn không nhầm thứ tự.
+- Chuẩn bị sẵn câu hỏi nâng cao rất quen thuộc: "Viết Preorder mà không dùng đệ quy thì làm sao?". Câu trả lời là dùng một `Stack`: lấy nút ra xử lý, sau đó đẩy **con phải vào trước, con trái vào sau** để khi `Pop` thì con trái luôn được lấy ra trước.
 
-## Bài tập
+## Bài tập: Tính độ sâu lớn nhất của cây
 
-Viết hàm tính độ sâu lớn nhất của cây, tức số nút trên đường dài nhất từ gốc xuống lá. Cây ví dụ có độ sâu 3 (đường 1, 2, 4).
+Viết hàm trả về độ sâu lớn nhất (Max Depth) của cây nhị phân, tức là số nút nằm trên đường đi dài nhất từ gốc tới một nút lá. Với cây ví dụ ở đầu bài, kết quả là `3` (theo đường `1 -> 2 -> 4` hoặc `1 -> 2 -> 5`).
 
 <details>
-<summary>Xem đáp án</summary>
+<summary>Xem đáp án gợi ý</summary>
 
-Độ sâu của một nút bằng 1 cộng độ sâu lớn hơn trong hai con. Đây là kiểu postorder: phải biết kết quả của hai con trước.
+Để biết chiều cao của một nút, bạn phải hỏi chiều cao của nhánh con trái và nhánh con phải trước, chọn bên cao hơn rồi cộng thêm `1` (tính cả chính nút hiện tại). Nhìn kỹ sẽ thấy đây chính là khuôn mẫu của **Postorder**.
 
 ```csharp tab
 int MaxDepth(TreeNode? node)

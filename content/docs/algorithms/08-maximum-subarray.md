@@ -1,30 +1,31 @@
 ---
-title: "Maximum Subarray: đoạn con có tổng lớn nhất với Kadane"
-description: "Tìm đoạn liên tiếp có tổng lớn nhất trong mảng có cả số âm: từ thử mọi đoạn O(n²) tới thuật toán Kadane O(n), giải bằng C# và Python."
+title: "Maximum Subarray: tìm đoạn con tổng lớn nhất bằng thuật toán Kadane"
+description: "Giải thích trực quan thuật toán Kadane (quy hoạch động cơ bản) cho bài Maximum Subarray: từ vét cạn O(n²) tới O(n), xử lý mảng toàn số âm bằng C# và Python."
 section: "Quy hoạch động"
 order: 8
 difficulty: "Trung bình"
-tags: ["mảng", "quy hoạch động", "kadane", "phỏng vấn"]
-image: /images/docs/algorithms/maximum-subarray.webp
-imageIdea: "Nhân vật anime ngồi trước màn hình xem lại trận đấu, thanh điểm bên dưới là dãy ô xanh đỏ xen kẽ, nhân vật cầm bút dạ khoanh một đoạn liên tiếp và dán nhãn 'BEST STREAK' để cắt làm highlight."
-imagePrompt: "Edit this image: the character sits in front of a monitor reviewing a match replay. Below the video is a timeline bar of green and red score blocks with numbers like '+4', '-1', '+2', '+1'. The character circles a continuous section with a marker, labeled 'BEST STREAK'. Keep the original art style, 16:9."
+tags: ["maximum subarray", "kadane", "quy hoạch động", "mảng", "phỏng vấn"]
 ---
 
-Cho một mảng số nguyên, có cả số âm. Tìm đoạn con **liên tiếp**, ít nhất một phần tử, có tổng lớn nhất, và trả về tổng đó.
+Nhiều bạn nghe tới hai chữ "Quy hoạch động" (Dynamic Programming) là tự động thấy ngán, cảm giác như sắp phải ngồi giải toán Olympic. Nhưng thực tế, bài quy hoạch động đầu tiên anh em nên chạm tay vào lại ngắn chưa tới chục dòng code: **Maximum Subarray**, hay còn gắn liền với cái tên **thuật toán Kadane**.
+
+## Hình dung bài toán
+
+Trong một trận đấu đối kháng, mỗi lượt giao tranh người chơi có thể được cộng điểm hoặc bị trừ điểm (số âm). Hệ thống tự động cắt clip highlight muốn tìm ra **một chuỗi lượt liên tiếp** (ít nhất một lượt) có tổng điểm cao nhất để giữ lại làm khoảnh khắc tỏa sáng của trận đấu.
+
+Phát biểu gọn lại: cho mảng số nguyên `nums` (có thể chứa cả số dương, số 0 và số âm), hãy tìm đoạn con **liên tiếp** chứa tối thiểu một phần tử có tổng lớn nhất và trả về tổng đó.
 
 ```text
 Đầu vào: nums = [-2, 1, -3, 4, -1, 2, 1, -5, 4]
-Đầu ra:  6    đoạn [4, -1, 2, 1]
+Đầu ra:  6    (đoạn [4, -1, 2, 1])
 
 Đầu vào: nums = [-3, -1, -2]
-Đầu ra:  -1   phải chọn ít nhất một phần tử, chọn -1
+Đầu ra:  -1   (bắt buộc chọn ít nhất 1 phần tử, nên chọn [-1])
 ```
 
-**Trong game:** mỗi lượt trong trận, người chơi được cộng hoặc trừ điểm. Hệ thống tự cắt video highlight là đoạn lượt liên tiếp ghi nhiều điểm nhất.
+## Bước đệm: thử hết mọi đoạn bằng tổng cộng dồn
 
-## Cách thử hết: mọi điểm bắt đầu, mọi điểm kết thúc
-
-Chọn điểm bắt đầu `i`, rồi kéo dài dần điểm kết thúc `j`, cộng dồn tổng. Nhờ cộng dồn, mỗi đoạn chỉ tốn một phép cộng thay vì cộng lại từ đầu.
+Nếu đứng trên bảng trắng mà chưa nghĩ ra Kadane ngay, cách an toàn nhất là cố định điểm bắt đầu `i`, rồi kéo dài dần điểm kết thúc `j` từ `i` đến cuối mảng, cộng dồn từng phần tử vào `sum` và cập nhật kỷ lục `best`.
 
 ```csharp tab
 int MaxSubArray(int[] nums)
@@ -54,18 +55,20 @@ def max_sub_array(nums):
     return best
 ```
 
-Độ phức tạp: thời gian **O(n²)**, bộ nhớ **O(1)**.
+Cách này chạy trong **O(n²)** thời gian và **O(1)** bộ nhớ. Nó vẫn lặp lại rất nhiều phép tính trên cùng một vùng mảng, và đó là chỗ thuật toán Kadane tỏa sáng.
 
-## Cách nhanh: thuật toán Kadane
+## Trực giác của Kadane: nối tiếp hay làm lại từ đầu?
 
-Đây là bài quy hoạch động nhỏ nhất bạn sẽ gặp. Quy hoạch động nghĩa là dùng đáp án của bài nhỏ hơn để tính bài lớn hơn.
+Bản chất của quy hoạch động không có gì thần bí: nó chỉ là dùng kết quả tối ưu của bài toán ngay trước đó để tính cho bước hiện tại.
 
-Gọi `cur` là tổng lớn nhất của đoạn **kết thúc đúng tại** vị trí hiện tại. Tới số `x`, chỉ có hai lựa chọn:
+Hãy định nghĩa một biến `cur` mang ý nghĩa thật rõ ràng: **`cur` là tổng lớn nhất của một đoạn con kết thúc đúng tại vị trí hiện tại**.
 
-- Nối `x` vào đoạn đang có: tổng là `cur + x`.
-- Bỏ đoạn cũ, bắt đầu đoạn mới từ `x`: tổng là `x`.
+Khi ta đi tiếp sang phần tử `x`, trước mặt chỉ có đúng hai lựa chọn:
 
-Chọn cái lớn hơn. Nói cách khác: nếu đoạn cũ đang âm thì nó chỉ kéo tổng xuống, bỏ nó đi. Đáp án là giá trị `cur` lớn nhất từng thấy.
+1. **Gắn `x` vào đuôi đoạn tốt nhất ngay trước nó:** tổng mới là `cur + x`.
+2. **Dứt khoát cắt bỏ quá khứ, mở một đoạn mới bắt đầu từ chính `x`:** tổng mới là `x`.
+
+Chọn cái nào lớn hơn giữa hai lựa chọn đó! Nói một cách cực kỳ đời thường: nếu tổng đoạn phía trước (`cur`) đang là **số âm**, việc vác nó theo chỉ làm kéo điểm số hiện tại đi xuống; thà bỏ nó đi, bắt đầu lại từ `x` còn hơn. Cuối cùng, giá trị `cur` cao nhất từng chạm tới trên suốt chặng đường chính là đáp án `best`.
 
 ```csharp tab
 int MaxSubArray(int[] nums)
@@ -90,42 +93,44 @@ def max_sub_array(nums):
     return best
 ```
 
-Chạy tay với `[-2, 1, -3, 4, -1, 2, 1, -5, 4]`:
+Mình chạy tay qua mảng ví dụ `[-2, 1, -3, 4, -1, 2, 1, -5, 4]` để thấy Kadane ra quyết định ở từng chỉ số `i`:
 
-| i | x | cur + x | cur mới | best |
+| `i` | `x = nums[i]` | Nối tiếp (`cur + x`) | Quyết định (`cur` mới) | Kỷ lục `best` |
 |---|---|---|---|---|
-| 0 | -2 | | -2 | -2 |
-| 1 | 1 | -1 | 1 (bắt đầu lại) | 1 |
-| 2 | -3 | -2 | -2 | 1 |
-| 3 | 4 | 2 | 4 (bắt đầu lại) | 4 |
-| 4 | -1 | 3 | 3 | 4 |
-| 5 | 2 | 5 | 5 | 5 |
-| 6 | 1 | 6 | 6 | 6 |
-| 7 | -5 | 1 | 1 | 6 |
-| 8 | 4 | 5 | 5 | 6 |
+| 0 | `-2` | Khởi tạo | `-2` | `-2` |
+| 1 | `1` | `-1` | `1` (bỏ đoạn âm cũ, làm mới) | `1` |
+| 2 | `-3` | `-2` | `-2` (vẫn lớn hơn `-3`) | `1` |
+| 3 | `4` | `2` | `4` (bỏ đoạn âm cũ, làm mới) | `4` |
+| 4 | `-1` | `3` | `3` (nối tiếp, giữ đà) | `4` |
+| 5 | `2` | `5` | `5` (nối tiếp) | `5` |
+| 6 | `1` | `6` | `6` (nối tiếp) | `6` |
+| 7 | `-5` | `1` | `1` (nối tiếp) | `6` |
+| 8 | `4` | `5` | `5` (nối tiếp) | `6` |
 
-Kết quả 6. Độ phức tạp: thời gian **O(n)**, bộ nhớ **O(1)** vì chỉ giữ hai biến.
+Chốt kết quả bằng `6`. Mảng chỉ bị duyệt qua đúng một lượt nên độ phức tạp thời gian là **O(n)**, và vì chỉ lưu hai biến `cur`, `best` thay vì cả mảng DP, bộ nhớ phụ chỉ tốn **O(1)**.
 
-> **Lỗi hay gặp:** khởi tạo `best = 0` và `cur = 0`. Với mảng toàn số âm như `[-3, -1, -2]`, hàm trả về 0, nghĩa là chọn đoạn rỗng, trong khi đề bắt chọn ít nhất một phần tử. Luôn khởi tạo bằng `nums[0]`.
+## Lỗi sai kinh điển với mảng toàn số âm
 
-## Khi đi phỏng vấn
+> **Lỗi hay gặp:** khởi tạo `int best = 0; int cur = 0;` theo thói quen. Nếu đầu vào là mảng toàn số âm như `[-3, -1, -2]`, biến `best` sẽ chẳng bao giờ chịu cập nhật và hàm trả về `0`. Đáp án `0` đồng nghĩa với việc chọn một đoạn rỗng, vi phạm trực tiếp yêu cầu "ít nhất một phần tử". Hãy luôn khởi tạo cả `cur` và `best` bằng `nums[0]`, rồi bắt đầu vòng lặp từ `i = 1`.
 
-- Nói to định nghĩa của `cur`: "tổng lớn nhất của đoạn kết thúc tại i". Người phỏng vấn muốn nghe bạn đặt trạng thái cho quy hoạch động, chứ không phải thuộc lòng công thức.
-- Hỏi lại: mảng rỗng thì sao? Code trên giả sử có ít nhất một phần tử. Nếu cần, thêm một dòng kiểm tra ở đầu hàm.
+## Cách trình bày cho ghi điểm trước interviewer
 
-## Bài tập
+- Trước khi gõ code, hãy nói rõ bằng lời định nghĩa trạng thái quy hoạch động của `cur`: *"tổng lớn nhất của đoạn con kết thúc tại chỉ số `i`"*. Người phỏng vấn muốn thấy bạn biết cách đặt trạng thái để từ đó suy ra công thức, chứ không chỉ chép lại thuộc lòng dòng `Math.Max(nums[i], cur + nums[i])`.
+- Nhớ hỏi xác nhận trường hợp biên: *"Mảng đầu vào có bao giờ rỗng không?"* Đoạn code trên giả sử mảng có tối thiểu 1 phần tử; nếu đề cho phép mảng rỗng, anh em chỉ cần thêm dòng kiểm tra đầu hàm theo thỏa thuận với người hỏi.
 
-Trả về vị trí bắt đầu và vị trí kết thúc của đoạn có tổng lớn nhất, để hệ thống highlight biết cắt video từ lượt nào tới lượt nào.
+## Bài tập thực chiến: trả về luôn điểm đầu và điểm cuối
+
+Để hệ thống cắt video highlight thực sự biết phải cắt từ lượt nào tới lượt nào, hãy sửa hàm Kadane sao cho nó trả về cặp chỉ số `[start, end]` của đoạn con có tổng lớn nhất.
 
 ```text
 Đầu vào: nums = [-2, 1, -3, 4, -1, 2, 1, -5, 4]
-Đầu ra:  [3, 6]
+Đầu ra:  [3, 6]   (ứng với đoạn [4, -1, 2, 1])
 ```
 
 <details>
 <summary>Xem đáp án</summary>
 
-Ghi lại vị trí mỗi khi bắt đầu đoạn mới. Khi `cur` phá kỷ lục, lưu vị trí bắt đầu đó cùng vị trí hiện tại. Điều kiện `cur < 0` tương đương với `x > cur + x` ở bản gốc. Thời gian O(n), bộ nhớ O(1).
+Thay vì viết gọn bằng `Math.Max`, ta tách rõ nhánh `if (cur < 0)` (vốn tương đương với `nums[i] > cur + nums[i]`) để đánh dấu lại mốc `start = i` mỗi khi bắt đầu một đoạn mới. Hễ `cur > best`, ta lưu lại cả `bestStart = start` lẫn `bestEnd = i`. Thời gian O(n), bộ nhớ O(1).
 
 ```csharp tab
 int[] MaxSubArrayRange(int[] nums)

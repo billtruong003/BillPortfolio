@@ -1,63 +1,52 @@
 ---
 title: "If else trong Python"
-description: "Câu lệnh điều kiện trong Python: if, elif, else, viết điều kiện gọn một dòng và lệnh match cơ bản có từ Python 3.10 trở đi."
+description: "Câu lệnh điều kiện trong Python 3: cách dùng if, elif, else, tránh bẫy thứ tự điều kiện, làm phẳng nhánh lồng nhau, biểu thức điều kiện một dòng và match case."
 section: "Điều khiển luồng"
 order: 14
-tags: ["if", "elif", "else", "match", "điều kiện"]
-image: /images/docs/python/if-else.webp
-imageIdea: "Nhân vật anime đứng ở ngã ba trong rừng, ba tấm biển gỗ chỉ ba hướng ghi 'if hp > 70', 'elif hp > 30', 'else', nhân vật nhìn thanh máu trên đầu mình để chọn đường."
-imagePrompt: "Edit this image: the character stands at a three-way fork in a forest path. Three wooden signposts point in different directions reading 'if hp > 70', 'elif hp > 30', and 'else'. A small health bar floats above the character's head. Keep the original art style, 16:9."
+tags: ["if", "elif", "else", "match", "điều kiện", "python"]
 ---
 
-Câu lệnh `if` cho chương trình chọn đường: điều kiện đúng thì làm việc này, sai thì làm việc khác. Quái hết máu thì cho biến mất, đủ vàng thì cho mua đồ, bấm phím nào thì làm hành động đó.
+Từ bài này, chương trình của anh em bắt đầu biết tự ra quyết định thay vì cứ chạy thẳng tuột từ trên xuống dưới. Đủ vàng thì mua đồ, file ảnh vượt quá dung lượng cho phép thì nén lại, người dùng gõ lệnh nào trên terminal thì chạy đúng nhánh đó: mọi logic phân luồng trong Python đều xoay quanh `if`, `elif`, `else` và từ Python 3.10 trở lên có thêm `match / case`.
 
-## if
+## Cơ bản với if và else
 
-```python
-hp = 0
-if hp <= 0:
-    print("Game over")  # Game over
-```
-
-Cú pháp gồm từ `if`, điều kiện, dấu `:`, rồi khối lệnh thụt vào 4 dấu cách. Điều kiện là bất kỳ thứ gì ra `True` hay `False`, xem [Bool và toán tử](/docs/python/bool-va-toan-tu).
-
-> **Lỗi hay gặp:** quên dấu `:` cuối dòng `if`. Python báo `SyntaxError: expected ':'`. Còn quên thụt lề thì báo `IndentationError`, xem lại [Cú pháp Python](/docs/python/cu-phap).
-
-## else
-
-`else` chạy khi điều kiện của `if` sai:
+Cú pháp của `if` gồm điều kiện (bất kỳ biểu thức nào đánh giá ra `True` hoặc `False`, xem lại [Bool và toán tử](/docs/python/bool-va-toan-tu)), dấu hai chấm `:`, rồi khối lệnh bên dưới thụt vào 4 dấu cách:
 
 ```python
-gold = 120
-sword_price = 250
+file_size_kb = 2400
+limit_kb = 1024
 
-if gold >= sword_price:
-    gold -= sword_price
-    print("Đã mua kiếm")
+if file_size_kb > limit_kb:
+    print("Ảnh nặng quá, cần nén trước khi đưa vào game")
 else:
-    print(f"Thiếu {sword_price - gold} vàng")  # Thiếu 130 vàng
+    print("Dung lượng ổn, giữ nguyên")
+# Ảnh nặng quá, cần nén trước khi đưa vào game
 ```
 
-## elif
+Hai lỗi cú pháp người mới hay vướng nhất ở đây là quên dấu `:` cuối dòng `if` / `else` (`SyntaxError`) hoặc thụt lề không đều (`IndentationError`). Nếu thấy Python báo lỗi ngay dòng dưới `if`, cứ nhìn lại hai chỗ này trước tiên.
 
-Có nhiều trường hợp thì dùng `elif` (viết tắt của "else if"). Python kiểm tra từ trên xuống, gặp điều kiện đúng đầu tiên thì chạy khối đó và **bỏ qua tất cả phần còn lại**.
+## Rẽ nhiều nhánh với elif
+
+Khi có từ ba kịch bản trở lên, ta nối thêm `elif` (viết tắt của "else if"). Python kiểm tra lần lượt từ trên xuống, gặp điều kiện đúng đầu tiên là chạy khối đó rồi **bỏ qua toàn bộ các nhánh còn lại**.
 
 ```python
 hp = 45
 
 if hp > 70:
-    print("Khỏe")
+    status = "Khỏe"
 elif hp > 30:
-    print("Bị thương")  # Bị thương
+    status = "Bị thương"
 elif hp > 0:
-    print("Nguy kịch")
+    status = "Nguy kịch"
 else:
-    print("Đã gục")
+    status = "Đã gục"
+
+print(status)  # Bị thương
 ```
 
-`hp = 45` cũng lớn hơn 0, nhưng dòng "Nguy kịch" không in vì `hp > 30` đã đúng trước.
+Tuy `hp = 45` cũng lớn hơn `0`, nhưng vì `hp > 30` đã khớp trước nên nhánh `"Nguy kịch"` không bao giờ được xét tới.
 
-Chỗ người mới hay sai là đặt điều kiện rộng lên trước:
+Chính cơ chế "khớp đầu tiên là dừng" tạo ra một lỗi logic rất dễ gặp: đặt điều kiện rộng lên trước điều kiện hẹp.
 
 ```python
 score = 950
@@ -65,13 +54,13 @@ score = 950
 if score >= 500:
     rank = "B"
 elif score >= 900:
-    rank = "A"   # không bao giờ tới được
+    rank = "A"   # nhánh này chết luôn, không bao giờ chạy tới
 print(rank)      # B
 ```
 
-950 lớn hơn 500 nên dừng ở nhánh đầu, không bao giờ xét tới 900. Sắp điều kiện từ hẹp tới rộng: `>= 900` trước, `>= 500` sau.
+Vì `950 >= 500` đã đúng ngay từ dòng đầu, người chơi 950 điểm lại bị xếp hạng B. Quy tắc nằm lòng: với các khoảng giá trị lồng nhau, luôn sắp điều kiện từ hẹp đến rộng (`>= 900` trước, `>= 500` sau).
 
-Một lỗi khác là dùng nhiều `if` riêng rẽ khi các trường hợp loại trừ nhau:
+Một lỗi khác là viết nhiều `if` rời rạc trong khi các trường hợp đáng lẽ loại trừ nhau:
 
 ```python
 hp = 80
@@ -83,29 +72,33 @@ if hp > 30:
 # Bị thương
 ```
 
-Cả hai `if` đều được kiểm tra độc lập, nên in cả hai dòng. Đổi `if` thứ hai thành `elif` là đúng.
+Hai câu `if` đứng độc lập nên Python kiểm tra cả hai và in ra cả hai dòng. Chỉ cần đổi `if` thứ hai thành `elif` là hết lỗi ngay.
 
-## if lồng nhau
+## Làm phẳng các nhánh lồng nhau
 
-Đặt `if` trong `if` được, nhưng lồng sâu khó đọc. Thường gộp bằng `and` sẽ gọn hơn:
+Đặt `if` bên trong `if` hoàn toàn hợp lệ, nhưng lồng 3-4 tầng tạo ra hình mũi tên đọc rất mệt mắt. Khi kiểm tra nhiều điều kiện đồng thời, gộp bằng `and` thường sáng sủa hơn hẳn:
 
 ```python
 has_key = True
 level = 12
+is_banned = False
 
-# lồng nhau
+# Lồng nhiều tầng, khó theo dõi
 if has_key:
     if level >= 10:
-        print("Mở cổng")
+        if not is_banned:
+            print("Mở cổng")
 
-# gộp lại, cùng kết quả
-if has_key and level >= 10:
+# Gộp gọn một cấp
+if has_key and level >= 10 and not is_banned:
     print("Mở cổng")
 ```
 
-## Điều kiện một dòng
+Sau này khi viết [hàm](/docs/python/ham), anh em sẽ còn gặp một kỹ thuật cực sạch nữa là **guard clause**: kiểm tra các điều kiện sai rồi `return` sớm ngay đầu hàm, để phần logic chính nằm phẳng hoàn toàn ở cuối.
 
-Khi chỉ cần chọn một trong hai giá trị, viết gọn trên một dòng:
+## Biểu thức điều kiện một dòng
+
+Khi chỉ cần chọn nhanh một trong hai giá trị để gán vào biến, Python có cú pháp một dòng (ternary expression):
 
 ```python
 hp = 15
@@ -113,61 +106,45 @@ status = "Nguy kịch" if hp < 20 else "Ổn"
 print(status)  # Nguy kịch
 ```
 
-Đọc là: `status` bằng "Nguy kịch" nếu `hp < 20`, không thì bằng "Ổn". Chỉ dùng cho trường hợp ngắn, dài quá thì quay về `if else` bình thường.
+Đọc xuôi y như câu tiếng Anh: `status` là `"Nguy kịch"` nếu `hp < 20`, ngược lại là `"Ổn"`. Các bạn chỉ nên dùng kiểu này khi cả dòng ngắn gọn dễ đọc; hễ cần lồng thêm điều kiện hoặc xử lý nhiều lệnh, cứ quay về `if / else` nhiều dòng cho lành.
 
-## match (Python 3.10 trở lên)
+## Pattern matching với match / case
 
-Khi so một giá trị với nhiều giá trị cố định, chuỗi `elif` dài dòng. `match` gọn hơn:
+Từ Python 3.10 trở đi, Python bổ sung câu lệnh `match / case`. Nếu bạn viết tool CLI xử lý lệnh từ terminal hoặc phân loại hành động nhân vật theo các giá trị cố định, `match` gọn và sạch hơn chuỗi `elif` dài dằng dặc:
 
 ```python
-command = "attack"
+command = "build"
 
 match command:
-    case "attack":
-        print("Vung kiếm!")  # Vung kiếm!
-    case "defend":
-        print("Giơ khiên")
-    case "run" | "flee":
-        print("Bỏ chạy")
+    case "build":
+        print("Đang đóng gói asset...")  # Đang đóng gói asset...
+    case "clean":
+        print("Đang dọn thư mục tạm...")
+    case "quit" | "exit":
+        print("Thoát công cụ")
     case _:
-        print("Lệnh không hợp lệ")
+        print(f"Không hiểu lệnh: {command}")
 ```
 
-- Mỗi `case` là một giá trị để so.
-- `|` gộp nhiều giá trị vào một `case`: gõ "run" hay "flee" đều bỏ chạy.
-- `case _:` bắt mọi trường hợp còn lại, giống `else`.
-- Khớp `case` nào thì chạy `case` đó rồi thoát, không rơi xuống `case` sau.
+Vài điểm cần nhớ với `match`:
 
-`match` làm được nhiều hơn thế (tách tuple, list, dict), nhưng so giá trị như trên là đủ dùng cho người mới. Máy chạy Python cũ hơn 3.10 sẽ báo `SyntaxError` ở dòng `match`.
+- Dấu `|` gộp nhiều giá trị có cùng cách xử lý vào chung một nhánh (`"quit"` hay `"exit"` đều thoát).
+- `case _:` đóng vai trò nhánh mặc định (như `else`), khớp với mọi giá trị chưa rơi vào các nhánh trên.
+- Khớp nhánh nào thì chạy nhánh đó rồi thoát ngay, không cần `break` như `switch` trong C# hay JavaScript.
 
-## Bài tập
-
-Viết chương trình xếp hạng theo điểm: từ 1000 trở lên là "S", từ 800 là "A", từ 500 là "B", còn lại là "C". Thử với `score = 820`. Sau đó dùng `match` để in phần thưởng: S được "Rương vàng", A được "Rương bạc", các hạng khác được "Bình máu".
-
-<details>
-<summary>Xem đáp án</summary>
+Hay hơn nữa, `match` trong Python còn tách được cả cấu trúc list hay tuple. Ví dụ tách nhanh một dòng lệnh CLI có kèm tham số:
 
 ```python
-score = 820
+args = ["export", "hero.png", "webp"]
 
-if score >= 1000:
-    rank = "S"
-elif score >= 800:
-    rank = "A"
-elif score >= 500:
-    rank = "B"
-else:
-    rank = "C"
-
-match rank:
-    case "S":
-        reward = "Rương vàng"
-    case "A":
-        reward = "Rương bạc"
+match args:
+    case ["export", filename, fmt]:
+        print(f"Xuất {filename} sang định dạng {fmt}")
+    case ["export", filename]:
+        print(f"Xuất {filename} sang định dạng mặc định png")
     case _:
-        reward = "Bình máu"
-
-print(rank, reward)  # A Rương bạc
+        print("Cú pháp: export <tên_file> [định_dạng]")
+# Xuất hero.png sang định dạng webp
 ```
 
-</details>
+Nắm chắc rẽ nhánh rồi, bước tiếp theo là lặp đi lặp lại khối lệnh theo điều kiện hoặc theo danh sách. Anh em xem tiếp hai bài [vòng lặp while](/docs/python/vong-lap-while) và [vòng lặp for](/docs/python/vong-lap-for) nha.

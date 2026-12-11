@@ -1,157 +1,162 @@
 ---
 title: "Vòng lặp trong JavaScript"
-description: "Các vòng lặp trong JavaScript: for đếm số lần, for...of để lặp qua mảng, while lặp tới khi điều kiện sai, cùng break, continue và lỗi lặp vô hạn."
+description: "Cách dùng vòng lặp for, for...of, while, do...while trong JavaScript, điều khiển với break và continue, lặp object bằng Object.entries và tránh vòng lặp vô hạn."
 section: "Điều khiển luồng"
 order: 14
-tags: ["vòng lặp", "for", "for...of", "while"]
-image: /images/docs/javascript/vong-lap.webp
-imageIdea: "Nhân vật anime chạy vòng quanh một đường đua hình tròn, mỗi vòng đạp qua một vạch có số 0, 1, 2, 3, và một con slime đang cầm cờ ghi 'i < 5' đứng ở vạch đích."
-imagePrompt: "Edit this image: the character runs laps around a small circular track with lap markers numbered 0, 1, 2, 3, 4 on the ground, while a cute slime holding a flag with the text 'i < 5' waits at the finish line. Keep the original art style, 16:9."
+tags: ["javascript", "vòng lặp", "for", "for...of", "while", "break", "continue"]
 ---
 
-Vòng lặp chạy cùng một đoạn code nhiều lần. Sinh 5 con quái, trừ máu mỗi giây, in từng món trong kho đồ: không ai viết tay 5 dòng giống nhau, mà để vòng lặp làm. JavaScript có ba kiểu hay dùng: `for`, `for...of` và `while`.
+Lập trình mà phải copy-paste cùng một đoạn code 10 lần để render 10 dòng dữ liệu hay sinh 10 con quái thì rõ ràng có gì đó sai sai rồi. Vòng lặp sinh ra để gom phần việc lặp lại đó vào một khối duy nhất. Trong JavaScript hàng ngày, anh em sẽ xoay quanh ba công cụ chính: `for`, `for...of` và `while`.
 
-## for: lặp một số lần biết trước
+## `for`: khi biết rõ số lần lặp hoặc cần chỉ số
 
 ```js
 for (let i = 0; i < 3; i++) {
-  console.log(`Sinh quái số ${i}`);
+  console.log(`Tạo wave quái số ${i + 1}`);
 }
-// Sinh quái số 0
-// Sinh quái số 1
-// Sinh quái số 2
+// Tạo wave quái số 1
+// Tạo wave quái số 2
+// Tạo wave quái số 3
 ```
 
-Trong ngoặc có ba phần, ngăn bằng dấu chấm phẩy:
+Phần trong ngoặc của `for` chia làm 3 vế, ngăn bằng dấu `;`:
 
-1. `let i = 0`: tạo biến đếm, chạy một lần lúc bắt đầu.
-2. `i < 3`: kiểm tra trước mỗi vòng. Sai thì dừng.
-3. `i++`: chạy sau mỗi vòng, tăng biến đếm lên 1.
+1. `let i = 0`: khởi tạo biến đếm, chạy đúng một lần lúc vào vòng.
+2. `i < 3`: điều kiện tiếp tục, kiểm tra trước mỗi lượt. Sai là dừng ngay.
+3. `i++`: cập nhật sau khi thân vòng chạy xong.
 
-Biến đếm bắt đầu từ 0 là thói quen, vì chỉ số [mảng](/docs/javascript/mang) cũng bắt đầu từ 0.
+Biến đếm thường bắt đầu từ `0` để khớp với chỉ số của [mảng](/docs/javascript/mang).
 
-> **Lỗi hay gặp:** viết `i <= arr.length` thay vì `i < arr.length`. Vòng cuối đọc `arr[arr.length]`, một chỉ số không tồn tại, và nhận về `undefined`. Không có lỗi đỏ nhưng bạn sẽ thấy một dòng `undefined` lạ ở cuối.
-
-## Lặp qua mảng bằng for
+Một lỗi rất hay gặp khi lặp qua mảng bằng `for` là viết nhầm `i <= items.length` thay vì `i < items.length`. Vì mảng dài 3 phần tử chỉ có chỉ số `0, 1, 2`, lượt cuối cùng đọc `items[3]` sẽ lòi ra một giá trị `undefined` rất khó chịu mà JavaScript chẳng hề báo lỗi.
 
 ```js
-const inventory = ["kiếm", "khiên", "bình máu"];
+const tabs = ["Tổng quan", "Đơn hàng", "Cài đặt"];
 
-for (let i = 0; i < inventory.length; i++) {
-  console.log(`${i + 1}. ${inventory[i]}`);
+for (let i = 0; i < tabs.length; i++) {
+  console.log(`${i + 1}. ${tabs[i]}`);
 }
-// 1. kiếm
-// 2. khiên
-// 3. bình máu
+// 1. Tổng quan
+// 2. Đơn hàng
+// 3. Cài đặt
 ```
 
-Cách này cần khi bạn dùng tới vị trí `i`, ví dụ để đánh số thứ tự.
+## `for...of`: gọn và an toàn nhất khi duyệt mảng
 
-## for...of: lặp qua từng phần tử
-
-Phần lớn thời gian bạn chỉ cần từng phần tử, không cần chỉ số. `for...of` gọn hơn và không có chỗ nào để sai `<` với `<=`.
+Phần lớn thời gian khi duyệt danh sách sản phẩm, đơn hàng hay quái vật, anh em chỉ quan tâm tới từng phần tử chứ không cần đụng vào biến `i`. Lúc đó `for...of` sạch hơn nhiều và triệt tiêu luôn lỗi nhầm `<` với `<=`:
 
 ```js
-const enemyHps = [30, 12, 45];
-let totalHp = 0;
+const orderTotals = [150_000, 320_000, 85_000];
+let revenue = 0;
 
-for (const hp of enemyHps) {
-  totalHp += hp;
+for (const amount of orderTotals) {
+  revenue += amount;
 }
 
-console.log(totalHp); // 87
+console.log(revenue); // 555000
 ```
 
-Mỗi vòng, `hp` nhận một phần tử. Dùng `const` được vì mỗi vòng là một biến mới.
+Mỗi lượt lặp tạo ra một ràng buộc biến mới cho `amount`, nên các bạn cứ dùng `const` thoải mái nhé.
 
-Lặp qua mảng object:
+Nếu dùng `for...of` mà thỉnh thoảng vẫn cần số thứ tự (index), anh em không nhất thiết phải quay về `for (let i = 0; ...)` đâu, chỉ cần kết hợp với `.entries()` là có cả cặp `[index, item]`:
 
 ```js
 const enemies = [
-  { name: "Slime", hp: 10 },
-  { name: "Goblin", hp: 25 },
+  { name: "Slime", hp: 15 },
+  { name: "Goblin", hp: 30 },
 ];
 
-for (const enemy of enemies) {
-  console.log(`${enemy.name}: ${enemy.hp} máu`);
+for (const [index, enemy] of enemies.entries()) {
+  console.log(`#${index + 1} ${enemy.name}: ${enemy.hp} HP`);
 }
-// Slime: 10 máu
-// Goblin: 25 máu
+// #1 Slime: 15 HP
+// #2 Goblin: 30 HP
 ```
 
-Người mới hay nhầm `for...of` với `for...in`. `for...in` lặp qua **tên key**, không phải giá trị, và với mảng thì cho ra chuỗi `"0"`, `"1"`, `"2"`. Với mảng, luôn dùng `for...of`.
+### Đừng nhầm `for...of` với `for...in`
 
-Muốn lặp qua các cặp key, giá trị của một [object](/docs/javascript/object), dùng `Object.entries`:
+`for...in` duyệt qua **tên thuộc tính (key)** của object. Đem nó đi duyệt mảng thì nhận về chuỗi `"0"`, `"1"`, `"2"` (chứ không phải số và cũng không phải giá trị), thậm chí có thể dính thêm thuộc tính kế thừa nếu mảng bị chỉnh prototype.
+
+Quy tắc đơn giản Bill luôn giữ trong mọi dự án:
+
+- Duyệt mảng, chuỗi, `Set`, `Map`: dùng `for...of`.
+- Duyệt từng cặp key và value của [object](/docs/javascript/object): dùng `for...of` kết hợp `Object.entries()`:
 
 ```js
-const stats = { str: 5, agi: 3 };
-for (const [key, value] of Object.entries(stats)) {
-  console.log(key, value);
+const stats = { str: 8, agi: 5, vit: 10 };
+
+for (const [statName, value] of Object.entries(stats)) {
+  console.log(`${statName}: ${value}`);
 }
-// str 5
-// agi 3
+// str: 8
+// agi: 5
+// vit: 10
 ```
 
-## while: lặp tới khi điều kiện sai
+## `while` và `do...while`: lặp tới khi điều kiện thay đổi
 
-Dùng `while` khi không biết trước phải lặp bao nhiêu lần, chỉ biết lúc nào thì dừng.
+Khi chưa biết trước sẽ phải lặp bao nhiêu lượt (chẳng hạn đánh tới khi boss gục, hoặc thử random vị trí spawn không trùng chướng ngại vật), dùng `while`:
 
 ```js
 let bossHp = 50;
-let turn = 0;
+let turns = 0;
 
 while (bossHp > 0) {
   bossHp -= 12;
-  turn++;
+  turns++;
 }
 
-console.log(`Hạ boss sau ${turn} lượt`); // Hạ boss sau 5 lượt
+console.log(`Hạ boss sau ${turns} lượt`); // Hạ boss sau 5 lượt
 ```
 
-Chỗ nguy hiểm của `while`: nếu bên trong không có gì làm điều kiện thành sai, vòng lặp chạy mãi. Tab trình duyệt đứng hình, phải tắt đi.
+Nếu anh em muốn thân vòng chắc chắn chạy ít nhất 1 lần rồi mới kiểm tra điều kiện, dùng `do...while`:
 
 ```js
-let hp = 10;
-while (hp > 0) {
-  console.log("Đang đánh...");
-  // quên trừ hp: lặp vô hạn
-}
+let roll = 0;
+let tries = 0;
+
+do {
+  roll = Math.floor(Math.random() * 6) + 1;
+  tries++;
+} while (roll !== 6);
+
+console.log(`Tung ra 6 sau ${tries} lần`);
 ```
 
-Trước khi chạy `while`, tự hỏi: dòng nào trong vòng lặp đưa điều kiện về sai?
+> **Cẩn thận chỗ này:** nếu bên trong `while` không có lệnh nào đẩy điều kiện về `false` (ví dụ quên trừ `bossHp`), vòng lặp sẽ chạy vô hạn và làm treo cứng luôn tab trình duyệt. Với các logic tìm kiếm hoặc random có nguy cơ kẹt, kinh nghiệm thực chiến là luôn kẹp thêm một biến giới hạn kiểu `attempts < 100` để thoát an toàn.
 
-## break và continue
+## Điều khiển giữa vòng bằng `break` và `continue`
 
-`break` thoát khỏi vòng lặp ngay. `continue` bỏ qua phần còn lại của vòng này, sang vòng tiếp.
+- `continue`: bỏ qua phần code còn lại của lượt hiện tại, nhảy thẳng sang lượt kế tiếp.
+- `break`: thoát hẳn khỏi vòng lặp ngay lập tức.
 
 ```js
-const loot = ["vàng", "đá", "chìa khóa", "vàng"];
+const rawEvents = ["click", "noise", "purchase", "scroll"];
 
-for (const item of loot) {
-  if (item === "đá") continue;     // bỏ qua đồ vô dụng
-  if (item === "chìa khóa") {
-    console.log("Tìm thấy chìa khóa, dừng tìm");
+for (const eventName of rawEvents) {
+  if (eventName === "noise") continue;
+  if (eventName === "purchase") {
+    console.log("Đã thấy giao dịch, dừng quét log");
     break;
   }
-  console.log(`Nhặt ${item}`);
+  console.log(`Xử lý: ${eventName}`);
 }
-// Nhặt vàng
-// Tìm thấy chìa khóa, dừng tìm
+// Xử lý: click
+// Đã thấy giao dịch, dừng quét log
 ```
 
-## Chọn vòng lặp nào
+## Khi nào dùng vòng lặp, khi nào dùng method mảng?
 
-- Cần đếm hoặc cần chỉ số: `for`.
-- Đi qua từng phần tử của mảng: `for...of`.
-- Lặp tới khi một điều kiện thay đổi: `while`.
-- Biến đổi hoặc lọc mảng thành mảng mới: `map`, `filter` (trang [Mảng](/docs/javascript/mang)).
+- Cần đếm số lần cố định hoặc chạy lùi (`i--`): `for`.
+- Duyệt từng phần tử, có thể `break` sớm hoặc chạy `await` tuần tự: `for...of`.
+- Chưa biết trước số lượt lặp: `while`.
+- Muốn biến đổi hoặc lọc mảng sang một mảng mới mà giữ nguyên mảng gốc: ưu tiên `map`, `filter`, `find` ở trang [Mảng](/docs/javascript/mang) cho code dễ đọc hơn.
 
-## Bài tập
+## Thử tay nhanh
 
-Có mảng sát thương mỗi đòn `[8, 15, 4, 20, 11]`. Dùng `for...of` cộng dồn sát thương vào boss 40 máu. Khi máu boss về 0 hoặc thấp hơn thì in "Boss gục" và dừng. In tổng số đòn đã đánh.
+Cho mảng sát thương từng đòn `[8, 15, 4, 20, 11]` đánh vào một boss có `40` máu. Dùng `for...of` trừ dần máu boss; ngay khi máu về `0` hoặc thấp hơn thì in `"Boss gục"` và dừng vòng lặp, sau đó in tổng số đòn đã tung ra.
 
 <details>
-<summary>Xem đáp án</summary>
+<summary>Xem đáp án gợi ý</summary>
 
 ```js
 const hits = [8, 15, 4, 20, 11];
@@ -167,9 +172,9 @@ for (const damage of hits) {
   }
 }
 
-console.log(`Số đòn: ${count}`);
+console.log(`Tổng số đòn: ${count}`);
 // Boss gục
-// Số đòn: 4
+// Tổng số đòn: 4
 ```
 
 </details>

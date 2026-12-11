@@ -2,6 +2,7 @@
 title: "Platformer #7: Ba nhân vật, ba cảm giác, một prefab"
 date: "2026-09-29"
 lang: vi
+translationKey: unity-platformer-07-player-data
 series: "platformer"
 order: 7
 excerpt: "Tách 19 con số cảm giác điều khiển ra khỏi motor thành một ScriptableObject. Ba asset cho ba nhân vật: một chạy nhanh nhảy cao, một nặng trượt dài không có double jump. Đổi asset là đổi cả hình lẫn tay cầm."
@@ -12,17 +13,13 @@ published: true
 featured: false
 ---
 
-Bộ art có ba nhân vật. Cách đơn giản nhất là đổi sprite và giữ nguyên mọi thứ khác, nhưng như vậy ba nhân vật chỉ khác nhau về hình. Bài này làm cho chúng khác nhau về cảm giác điều khiển: một nhân vật nhẹ chạy nhanh nhảy cao, một nhân vật nặng chạy chậm, trượt dài, nhảy thấp và không có double jump.
+Bộ art CraftPix cho mình tới ba nhân vật lận, mà chỉ đổi mỗi sprite thì hơi phí. Sang bài 7, anh em mình tách toàn bộ 19 con số cảm giác điều khiển ra `ScriptableObject` để dùng đúng một prefab duy nhất nhưng lái thành ba tính cách hoàn toàn khác nhau: Cân bằng, Nhẹ chạy nhanh nhảy cao, và Nặng trượt dài, nhảy thấp, không có double jump.
 
 ![Ba nhân vật đứng cạnh nhau trong game: Cân bằng, Nhẹ, Nặng](/images/posts/unity-platformer/07/three-chars.webp)
 
-## Vì sao không để số trong motor
+## Vì sao tách số ra khỏi motor
 
-Mọi con số cảm giác đang nằm trong Inspector của `PlayerMotor` trên object `Player`. Muốn có ba nhân vật thì cách đầu tiên nghĩ ra là ba object Player, mỗi object một bộ số. Nhưng nhân vật không chỉ xuất hiện ở một scene. Bài 15 có ba màn chơi, mỗi màn một Player. Ba nhân vật nhân ba màn là chín bộ số phải giữ khớp nhau bằng tay, và chỉnh độ cao nhảy của nhân vật Nhẹ nghĩa là đi sửa ba chỗ.
-
-Cách tách quen thuộc trong Unity là ScriptableObject: một loại asset nằm trong Project window, chứa dữ liệu, và nhiều object cùng trỏ vào nó được. Mỗi nhân vật là một asset. Player chỉ giữ một ô trỏ tới asset của nhân vật đang chơi.
-
-Bạn nào đọc series shmup sẽ nhận ra pattern ở bài shmup 6: asset dữ liệu cộng hàm `Apply` gọi trong `OnEnable`. Khác ở chỗ bên đó dữ liệu là chỉ số (máu, tốc độ bay), còn ở đây dữ liệu là cảm giác. Đổi `decelTime` từ 0.08 lên 0.15 không làm nhân vật mạnh hay yếu hơn, nó làm nhân vật trượt lâu hơn khi bạn thả tay.
+Hiện tại mọi thông số vẫn đang nằm cứng trên Inspector của `PlayerMotor`. Tới bài 15 game có 3 màn chơi: nhân bản thành 3 nhân vật × 3 màn sẽ đẻ ra 9 bộ số, mỗi lần muốn chỉnh lại tốc độ chạy mà phải mở 9 chỗ gõ tay là rất dễ quên sót. Tách dữ liệu ra `ScriptableObject` asset giúp mọi scene trỏ chung một nguồn duy nhất: sửa asset một lần là tất cả màn tự cập nhật. (Pattern giống asset + `Apply` gọi trong `OnEnable` của series shmup, nhưng ở đây thay đổi trực tiếp game feel như độ trượt khi phanh hay lực bật tường.)
 
 ## PlayerData
 
@@ -76,17 +73,15 @@ namespace Platformer.Player
 }
 ```
 
-Nhóm **Look** là phần nhìn: tên hiển thị, controller animation, và một sprite chân dung mà màn chọn nhân vật ở bài 15 sẽ dùng. Các nhóm còn lại là đúng 19 con số cảm giác từ bài 2 tới bài 4, cùng tên, cùng giá trị mặc định. Riêng kích thước các hộp dò đất và tường thì không đưa vào: chúng phụ thuộc collider, mà cả ba nhân vật dùng chung một collider.
+Nhóm **Look** chứa phần hiển thị (tên, Animator Controller, sprite chân dung cho màn chọn nhân vật bài 15). 19 field còn lại giữ đúng tên và giá trị mặc định từ bài 2 tới bài 4; riêng kích thước các hộp dò đất và tường giữ lại trên motor vì chúng phụ thuộc collider mà cả ba nhân vật đều dùng chung. `[CreateAssetMenu]` thêm lệnh tạo asset vào menu Create của Project window, còn `Gravity` và `JumpVelocity` là property tính sẵn (Inspector không hiển thị nhưng code khác và debugger đọc trực tiếp được).
 
-`[CreateAssetMenu]` thêm một dòng vào menu Create của Project window. `Gravity` và `JumpVelocity` là property tính từ hai số thiết kế, giống hệt trong motor. Inspector không hiện property nên bạn sẽ không thấy chúng trong ảnh dưới, nhưng code khác (và bạn, khi debug) đọc được.
+## Tạo ba asset nhân vật
 
-## Tạo ba asset
-
-Tạo thư mục `Assets/_Platformer/ScriptableObjects/Players`. Chuột phải vào nó, chọn **Create > Platformer > Player Data**, đặt tên `Player_Balanced`. Làm thêm hai lần cho `Player_Light` và `Player_Heavy`.
+Trong `Assets/_Platformer/ScriptableObjects/Players`, dùng **Create > Platformer > Player Data** tạo ba asset: `Player_Balanced`, `Player_Light` và `Player_Heavy`:
 
 ![Project window: thư mục ScriptableObjects/Players chứa Player_Balanced, Player_Heavy, Player_Light](/images/posts/unity-platformer/07/project-players.webp)
 
-Chọn từng asset và điền số. `Player_Balanced` giữ nguyên mặc định (chính là nhân vật từ bài 2 tới giờ). Hai asset kia điền theo bảng. Ô nào không có trong bảng thì để mặc định.
+`Player_Balanced` giữ nguyên mặc định. Điền `Player_Light` và `Player_Heavy` theo bảng sau (ô không liệt kê giữ mặc định), đồng thời kéo controller tương ứng vào **Animator** và sprite `Idle_0` vào **Portrait**:
 
 | Nhóm | Số | Cân bằng | Nhẹ | Nặng | Với tay người chơi |
 |---|---|---|---|---|---|
@@ -105,43 +100,31 @@ Chọn từng asset và điền số. `Player_Balanced` giữ nguyên mặc đ�
 | | Wall Jump Push / Lock | 10 / 0.15 | 8 / 0.12 | 12 / 0.20 | lực hất ra khỏi tường, thời gian khoá hướng |
 | Forgiveness | Coyote / Buffer / Wall Coyote | 0.1 / 0.1 / 0.1 | 0.12 / 0.12 / 0.08 | 0.08 / 0.1 / 0.12 | mức tha thứ khi bấm sớm, bấm muộn |
 
-Ô **Animator** kéo controller tương ứng vào, và ô **Portrait** kéo sprite `Idle_0` của nhân vật đó. Đây là `Player_Heavy` sau khi điền:
-
 ![Inspector của Player_Heavy: Display Name Nặng, Animator Player_Char3, Move Speed 7.5, Accel 0.2, Decel 0.15, Air Control 0.5, Jump Height 4.5, Time To Apex 0.33, Fall Gravity Multiplier 2, Max Jumps 1, Wall Slide Speed 2.5, Wall Jump Push 12, Wall Jump Lock 0.2](/images/posts/unity-platformer/07/playerdata-heavy.webp)
 
-Trọng lực suy ra từ hai số thiết kế cũng khác nhau: Cân bằng 68.75, Nhẹ 73.70, Nặng 82.64 unit/s². Nặng không chỉ nhảy thấp, nó còn bị kéo xuống mạnh nhất, cộng với hệ số rơi 2.0 thì cú nhảy của nó kết thúc nhanh và dứt khoát.
+Trọng lực tính ra từ công thức tự tách rõ cảm giác: Cân bằng `68.75`, Nhẹ `73.70`, Nặng `82.64 unit/s²`. Kết hợp với `fallGravityMultiplier = 2.0`, cú nhảy của Nặng vừa thấp vừa rơi dứt khoát.
 
-### Controller cho Char2 và Char3
+### Dựng Controller cho Char2 và Char3
 
-Ô Animator của `Player_Light` và `Player_Heavy` cần controller của nhân vật 2 và 3. Làm lại các bước của bài 6 cho thư mục `Player/Char2` và `Player/Char3`: cắt năm sheet nhiều frame với pivot Bottom Center, rồi tạo bảy clip trong thư mục `Animation/Player/Char2` (và `Char3`).
+Cắt 5 sheet nhiều frame của `Char2` và `Char3` giống bài 6 (`32 × 32`, `Bottom Center`). Để clip mới không rơi nhầm vào `Player_Char1`:
+1. Tạo Animator Controller `Player_Char2` trong `Animation/Player/Char2`, tạm kéo vào ô Controller của `Player`.
+2. Mở cửa sổ Animation và tạo 7 clip với tên khớp tuyệt đối `Idle`, `Run`, `Jump`, `Fall`, `Double_Jump`, `Wall_Jump`, `Hit` (vì `PlayerAnimator` gọi `Animator.Play` theo đúng tên state).
+3. Lặp lại cho `Player_Char3`, sau đó trả ô Controller trên `Player` về `Player_Char1` để Scene view hiện nhân vật mặc định.
 
-Để các clip mới rơi vào controller mới mà không lẫn vào `Player_Char1`:
+## Nối `PlayerData` vào Motor và Animator
 
-1. Chuột phải vào thư mục `Animation/Player/Char2`, chọn **Create > Animation > Animator Controller**, đặt tên `Player_Char2`.
-2. Chọn `Player`, kéo `Player_Char2` vào ô **Controller** của component Animator.
-3. Mở cửa sổ Animation và tạo bảy clip bằng **Create New Clip** như bài 6, lần này kéo sprite của Char2. Unity thêm chúng vào `Player_Char2`.
-4. Làm tương tự cho Char3, rồi trả ô Controller về `Player_Char1`.
+### `PlayerMotor.cs`
 
-Tên clip phải giống hệt bên Char1: `Idle`, `Run`, `Jump`, `Fall`, `Double_Jump`, `Wall_Jump`, `Hit`. `PlayerAnimator` gọi `Animator.Play` theo tên state, và Unity đặt tên state theo tên clip. Một state tên `Run2` sẽ không bao giờ được phát.
-
-Bước 4 thật ra không bắt buộc, vì lát nữa `PlayerAnimator` sẽ tự đặt controller từ asset lúc game chạy. Trả về cho gọn để Scene view hiện đúng nhân vật mặc định.
-
-## PlayerMotor đọc từ asset
-
-Thêm vào `PlayerMotor.cs` một ô trỏ tới asset, ngay trên nhóm Input:
+Thêm field `data`, property `Data`, và gọi `Apply` trong `OnEnable`:
 
 ```csharp
 [Header("Character")]
 [SerializeField] private PlayerData data;
 ```
 
-Một property cho script khác đọc, đặt cạnh các property trạng thái:
-
 ```csharp
 public PlayerData Data => data;
 ```
-
-Và thay `OnEnable` bằng bản gọi `Apply`, kèm hàm `Apply` chép số từ asset vào các field của motor:
 
 ```csharp
 private void OnEnable()
@@ -163,13 +146,11 @@ public void Apply(PlayerData d)
 }
 ```
 
-Các field serialized của motor vẫn giữ nguyên. Khi ô Data để trống, motor chạy bằng chính các số trong Inspector như bài 4, tiện cho một scene thử nhanh. Khi có Data, `Apply` ghi đè chúng lúc object bật lên.
+Giữ các field riêng rồi chép qua `Apply` thay vì đọc thẳng `data.*` giúp motor vẫn chạy được trong scene test khi `data == null` và tránh thông số bị đổi giữa chừng một cú nhảy nếu asset bị sửa trong Play mode. Đổi lại, mỗi lần thêm một tham số cảm giác mới cần nhớ cập nhật đủ ba chỗ: `PlayerData`, field motor và `Apply`.
 
-Có một cách khác là cho motor đọc thẳng `data.moveSpeed` ở mỗi chỗ dùng, khỏi phải chép. Mình giữ cách chép vì hai lý do: motor vẫn chạy được khi không có asset, và các con số chỉ đổi đúng lúc gọi `Apply`, không đổi giữa chừng một cú nhảy nếu ai đó sửa asset trong lúc đang Play. Cái giá là 19 dòng chép, và mỗi khi thêm một số cảm giác mới bạn phải nhớ thêm vào cả ba chỗ: `PlayerData`, field của motor, và `Apply`.
+### `PlayerAnimator.cs`
 
-## PlayerAnimator lấy controller từ asset
-
-Trong `PlayerAnimator.cs`, thêm hàm `ApplyData` và gọi nó trong `Awake`:
+Thêm `ApplyData()` và gọi trong `Awake` để nạp controller từ asset, đặt lại `Current = State.Idle` và phát `IdleHash` để frame `LateUpdate` sau suy lại trạng thái từ đầu:
 
 ```csharp
 private void Awake()
@@ -193,69 +174,44 @@ public void ApplyData()
 }
 ```
 
-Đổi controller xong thì đặt `Current` về Idle và phát Idle, để `LateUpdate` frame sau suy lại trạng thái từ đầu thay vì tưởng controller mới đang ở đúng clip cũ.
-
-## Gắn asset vào Player
-
-Chọn `Player`, kéo `Player_Balanced` vào ô **Data** mới ở đầu component Player Motor:
+Kéo `Player_Balanced` vào ô **Data** trên `Player` nhé. Kinh nghiệm nhỏ cho anh em: nếu đổi asset nhân vật rồi bấm Play mà thấy không khác gì cả, chỗ đầu tiên cần ngó lại luôn là ô này xem có đang bị bỏ trống `None (Player Data)` hay không nha:
 
 ![Inspector Player Motor: nhóm Character với Data là Player_Balanced, bên dưới là các field Run, Jump như cũ](/images/posts/unity-platformer/07/motor-data-field.webp)
 
-Ô Data phải ghi tên asset. Nếu nó ghi `None (Player Data)` thì nhân vật vẫn chạy bằng số trong Inspector, và bạn sẽ đổi asset mãi mà không thấy gì khác. Đó là thứ đầu tiên cần kiểm khi đổi nhân vật mà cảm giác vẫn y nguyên.
+## Prefab dùng chung và đổi nhân vật lúc chạy
 
-## Một prefab cho mọi màn
-
-Kéo `Player` từ Hierarchy thả vào `Assets/_Platformer/Prefabs`. Unity tạo prefab `Player`, và object trong scene chuyển sang biểu tượng màu xanh:
+Kéo `Player` từ Hierarchy thả vào `Assets/_Platformer/Prefabs` để biến thành prefab dùng chung cho mọi màn chơi (object trong scene chuyển sang biểu tượng màu xanh). Từ đây collider, Rigidbody, motor và animator đều nằm gọn trong prefab, sửa một chỗ là mọi màn cùng cập nhật; nhân vật nào ra sân chỉ phụ thuộc đúng vào ô Data:
 
 ![Hierarchy: Player có biểu tượng xanh của prefab](/images/posts/unity-platformer/07/hierarchy-prefab.webp)
 
 ![Inspector: dòng Prefab Player với các nút Overrides, Select, Open](/images/posts/unity-platformer/07/prefab-inspector.webp)
 
-Từ giờ mỗi màn chơi chỉ cần kéo prefab này vào. Collider, Rigidbody, motor, animator đều nằm trong prefab, sửa một chỗ là mọi màn cùng đổi. Nhân vật nào được chơi thì do ô Data quyết định: prefab trỏ `Player_Balanced` làm mặc định, và bài 15 sẽ đổi nó lúc runtime theo lựa chọn của người chơi.
-
-## Ba nhân vật trên cùng một kịch bản
-
-Đổi ô Data sang `Player_Light` rồi bấm Play, nhân vật đổi cả hình lẫn cảm giác. Để so cho công bằng, mình cho cả ba nhân vật chạy cùng một kịch bản: chạy một giây, thả phím, đứng yên, rồi nhảy giữ phím hết cỡ.
-
-![Hai đồ thị: vận tốc sau khi thả phím, Nặng giảm chậm nhất trượt 0.49; độ cao cú nhảy, Nhẹ 6.19, Cân bằng 5.23, Nặng 4.23](/images/posts/unity-platformer/07/three-chars-graphs.webp)
-
-| | Cân bằng | Nhẹ | Nặng |
-|---|---|---|---|
-| Tốc độ tối đa | 9.00 | 10.50 | 7.50 |
-| Trượt sau khi thả | 0.27 u trong 0.08 s | 0.21 u trong 0.06 s | 0.49 u trong 0.16 s |
-| Độ cao nhảy | 5.23 | 6.19 | 4.23 |
-| Thời gian trên không | 0.72 s | 0.78 s | 0.56 s |
-
-Chưa cần chơi, đọc bảng cũng đoán được tính cách. Nặng chạy chậm nhất mà lại trượt xa nhất, gần gấp đôi Cân bằng, vì giảm tốc chậm. Nhảy thấp nhất và ở trên không ngắn nhất, cú nhảy gọn và nặng. Nhẹ nhảy cao nhất, lâu nhất, và dừng gắt nhất.
-
-Độ cao đo được đều thấp hơn số thiết kế đúng nửa bước vật lý như bài 3 đã giải thích: Nhẹ thiết kế 6.5, đo 6.19; Nặng thiết kế 4.5, đo 4.23.
-
-## Ba cách qua cùng một căn phòng
-
-`maxJumps = 1` của nhân vật Nặng là quyết định lớn nhất trong bảng. Mất double jump nghĩa là nó không cứu được một cú nhảy hụt. Bù lại, nó bám tường tốt nhất (trượt chỉ 2.5 unit/giây) và bật tường mạnh nhất (hất ra 12 unit/giây, khoá hướng 0.2 giây), nên cái khe ở cuối phòng lại là chỗ nó leo dễ nhất.
-
-Nhẹ thì ngược lại: bám tường kém (trượt 8 unit/giây, gấp đôi Cân bằng) nhưng có double jump cao bằng cú đầu và nhảy cao hơn hẳn. Nó qua các bệ bằng cách nhảy, không cần tới tường.
-
-Ba bộ số không phải để nhân vật khác nhau cho vui. Mỗi bộ gợi ý một cách chơi riêng trong cùng một căn phòng, và người chơi đổi nhân vật là đổi cách giải màn.
-
-## Đổi nhân vật trong lúc chơi
-
-Hai hàm `motor.Apply(data)` và `animator.ApplyData()` gọi được bất cứ lúc nào, không cần load lại scene:
+Hai hàm `Apply` và `ApplyData` gọi được bất cứ lúc nào lúc runtime mà không cần load lại scene (màn chọn nhân vật bài 15 dùng đúng hai dòng này):
 
 ```csharp
 motor.Apply(lightData);
 playerAnimator.ApplyData();
 ```
 
-`Apply` đổi toàn bộ số cảm giác ngay bước vật lý tiếp theo, `ApplyData` đổi controller và bắt đầu lại từ Idle. Màn chọn nhân vật ở bài 15 dùng đúng hai dòng này.
+## Đo thực tế ba nhân vật trên cùng một kịch bản
+
+Cho cả ba chạy cùng kịch bản: chạy 1 giây, nhả phím, đứng yên rồi nhảy giữ hết cỡ:
+
+![Hai đồ thị: vận tốc sau khi thả phím, Nặng giảm chậm nhất trượt 0.49; độ cao cú nhảy, Nhẹ 6.19, Cân bằng 5.23, Nặng 4.23](/images/posts/unity-platformer/07/three-chars-graphs.webp)
+
+| Thông số đo | Cân bằng | Nhẹ | Nặng |
+|---|---|---|---|
+| Tốc độ tối đa | 9.00 | 10.50 | 7.50 |
+| Trượt sau khi thả | 0.27 u trong 0.08 s | 0.21 u trong 0.06 s | 0.49 u trong 0.16 s |
+| Độ cao nhảy | 5.23 | 6.19 | 4.23 |
+| Thời gian trên không | 0.72 s | 0.78 s | 0.56 s |
+
+Mọi độ cao đo được đều hụt đúng nửa bước vật lý như bài 3 (`6.5 -> 6.19`, `4.5 -> 4.23`). Khác biệt rõ nhất nằm ở cách vượt màn: Nặng mất double jump (`maxJumps = 1`) và nhảy chỉ đạt `4.23 < 5` nên không lên thẳng bệ 1 được, nhưng bù lại bám tường (`2.5 unit/s`) và bật tường (`12 unit/s`, lock `0.2 s`) mạnh nhất, leo khe cuối phòng rất nhàn. Ngược lại, Nhẹ trượt tường nhanh (`8 unit/s`) nhưng áp đảo bằng độ cao `6.19` và double jump cao bằng 100% cú đầu.
 
 ## Kiểm tra
 
-- Chọn Player, ô Data ghi `Player_Balanced`. Bấm Play, mọi thứ chạy như cuối bài 6.
-- Thoát Play, đổi Data sang `Player_Light`, bấm Play: nhân vật màu vàng, chạy nhanh hơn, nhảy cao hơn hẳn bệ 1.
-- Đổi sang `Player_Heavy`: con cáo, chạy chậm, thả phím trượt rõ ràng, và bấm nhảy lần hai trên không không có tác dụng gì. Đứng sát bệ 1 nhảy sẽ không lên tới: 4.23 thấp hơn 5.
-- Với Nặng, vào khe và leo bằng bật tường: nhân vật trượt tường rất chậm và bật ra xa. Đây là chỗ nhân vật này mạnh nhất.
+- `Player_Balanced`: chạy khớp cuối bài 6.
+- Đổi sang `Player_Light`: sprite vàng, tốc độ cao, nhảy vượt hẳn mặt bệ 1.
+- Đổi sang `Player_Heavy`: con cáo, trượt rõ khi phanh, bấm nhảy lần hai trên không vô tác dụng, nhảy sát bệ 1 không tới (`4.23 < 5`), nhưng vào khe leo bật tường rất chắc.
 
-## Bài sau
-
-Nhân vật đã có hình, có tính cách, nhưng chưa có gì làm nó chết. Bài 8 thêm bẫy, cách chết và hồi sinh ở checkpoint mà không phải load lại scene, cùng hai chỗ dễ sai: collider bẫy đặt theo mắt, và lá cờ biến thành vòng lặp chết.
+Prefab nhân vật giờ vừa gọn vừa đổi tính cách trong một nốt nhạc rồi. Sang bài 8, anh em mình cho căn phòng có độ nguy hiểm thật sự: thêm bẫy, checkpoint và chuỗi chết/hồi sinh `0.8 s` không cần load lại scene kèm `1.2 s` bất tử chống vòng lặp chết nhé.

@@ -1,12 +1,12 @@
 ---
-title: "Shmup #6: One machine, many enemy types — separate configuration from state"
+title: "Shmup #6: Data-Driven Enemies and Weapons with ScriptableObjects"
 date: "2026-09-19"
 updated: "2026-09-19"
 lang: en
 translationKey: unity-shmup-06-scriptable-objects
 series: "shmup"
 order: 6
-excerpt: "Derive EnemyData, Apply, and WeaponData from two enemy variants, while keeping shared configuration separate from per-instance health."
+excerpt: "Separate static config from runtime state using EnemyData, WeaponData, and runtime Apply()."
 coverImage: "/images/posts/unity-shmup/06/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,27 +14,28 @@ published: true
 featured: false
 ---
 
-<div class="lesson-compare"><div><strong>INSECT BASIC</strong><p>2 HP · Speed 3 · Score 10</p></div><div><strong>INSECT FAST</strong><p>1 HP · Speed 5.5 · Score 20</p></div></div>
+## Separate configuration from structure
 
-## Where do two enemies actually differ?
+Right now we have one enemy prefab with numbers typed straight into its Inspector. That feels totally fine for a single bug, right up until you want five enemy types and have to edit five prefabs every time you nudge a collider. Both of our enemy types share the exact same components (`SpriteRenderer`, `Rigidbody2D`, `Collider2D`, `Health`, `EnemyMover`, `DamageOnContact`) and differ only in data:
 
-To add a faster enemy, the first instinct is to hit Ctrl+D on the prefab and edit a few numbers. That works right up until you need to change the collider and have to open every copy to change it again.
+| Type | HP | Speed | Score |
+|---|---|---|---|
+| **InsectBasic** | 2 | 3 | 10 |
+| **InsectFast** | 1 | 5.5 | 20 |
 
-Look at the two cards above. Both enemies use exactly the same component set: Sprite Renderer, Rigidbody, collider, `Health`, `EnemyMover`, `DamageOnContact`. All that differs is the sprite and a handful of numbers. So we keep **one prefab** and move the differences into **two data assets** that live separately.
+Keep **one prefab** and move variant stats into **ScriptableObject assets**. Save the scene as `SEU_06_Data`.
 
-Save the scene as `SEU_06_Data`.
+## Three data layers that must stay separate
 
-## Three kinds of data that must not mix
-
-| Where | Holds | Example |
+| Layer | Responsibility | Example |
 |---|---|---|
-| Prefab | Component structure and shared references | Rigidbody, collider, Enemy |
-| ScriptableObject asset | Configuration for one type | Max HP 2, Speed 3 |
-| Component on an instance | Per-object runtime state | Enemy A has 1 HP left, enemy B has 2 |
+| **Prefab** | Component hierarchy and shared setup | `Rigidbody2D`, collider, `Enemy` |
+| **ScriptableObject** | Shared read-only type config | `maxHealth = 2`, `speed = 3` |
+| **Instance component** | Mutable per-object runtime state | Enemy A at 1 HP, Enemy B at 2 HP |
 
-A ScriptableObject is an asset living in Project, not a component you drop onto a GameObject. That leads to a consequence you have to remember: two enemies read the same `EnemyData`, so writing current health into that asset would drain the health of the entire type when one of them gets shot. Current health belongs to the instance, and lesson 5 already put it in the right place inside `Health.Current`.
+Never store mutable runtime HP on a `ScriptableObject`: if you do, every enemy sharing that asset loses health together and drops dead the moment you shoot one of them (funny once, awful in a real game). Runtime HP stays on `Health.Current`.
 
-## Build the data from the comparison table
+## Define EnemyData
 
 **Assets/_ShootEmUp/Scripts/Data/EnemyData.cs**
 
@@ -60,26 +61,24 @@ namespace ShootEmUp.Data
 }
 ```
 
-`[CreateAssetMenu]` is what makes this asset creatable with the mouse: it adds an entry to the Project window's Create menu. Without the attribute the class still compiles, but you would need code to create an instance.
+`[CreateAssetMenu]` exposes the asset in the Project window's **Create** menu. Including `scoreValue` now avoids revisiting every enemy asset in lesson 8.
 
-`scoreValue` is stored now even though this lesson has no scoring. Lesson 8 reads it when an enemy dies, and declaring it up front saves editing all six assets later.
-
-In `ScriptableObjects/Enemies`, choose Create → ShootEmUp → Enemy Data twice:
+In `ScriptableObjects/Enemies`, create two assets via **Create → ShootEmUp → Enemy Data**:
 
 | Asset | Sprite | Max Health | Speed | Contact Damage | Score |
 |---|---|---|---|---|---|
-| Enemy_InsectBasic | Standard enemy | 2 | 3 | 1 | 10 |
-| Enemy_InsectFast | Second enemy | 1 | 5.5 | 1 | 20 |
+| `Enemy_InsectBasic` | Standard enemy | 2 | 3 | 1 | 10 |
+| `Enemy_InsectFast` | Second enemy | 1 | 5.5 | 1 | 20 |
 
 ![An EnemyData asset in the Inspector](/images/posts/unity-shmup/06/data_02_enemydata-inspector.webp)
 
-## Apply bridges configuration and behavior
+## Apply config to components at runtime
 
-An asset is just data sitting still. Something has to read it and hand each value to the component that knows what to do with it:
+Data flow at activation:
 
-<div class="lesson-flow"><span>EnemyData</span><span>Enemy.Apply</span><span>Sprite / Health / Mover / Damage</span></div>
+`EnemyData → Enemy.Apply() → SpriteRenderer / Health / EnemyMover / DamageOnContact`
 
-Before creating `Enemy`, replace `Health`, `DamageOnContact`, and `EnemyMover` with the complete versions in the lesson 6 package. Those three files add `SetMax` plus the `Speed` and `Damage` properties that `Apply` writes into. Overwrite the files at the same paths, do not create a second class, and the prefab's references survive untouched.
+Before creating `Enemy`, overwrite `Health`, `DamageOnContact`, and `EnemyMover` with the lesson 6 versions (which expose `SetMax`, `Speed`, and `Damage`) at their existing paths so prefab GUID references stay intact.
 
 **Assets/_ShootEmUp/Scripts/Enemies/Enemy.cs**
 
@@ -134,37 +133,31 @@ namespace ShootEmUp.Enemies
 }
 ```
 
-`Apply` runs in `OnEnable`, following the pooling rule from lesson 4: every time an object is switched on it starts a new lifetime, so the configuration must be reloaded. `SetMax` both sets the ceiling and refills, so a recycled enemy never inherits the previous one's health.
+`Apply` runs in `OnEnable` so pooled enemies always reload their stats and refill HP via `SetMax`. Making `Apply` public lets lesson 7's spawner rent a generic enemy and assign its type on the fly.
 
-`Apply` is also public because lesson 7 needs it: the spawner rents an object from the pool and only then decides what type it should be.
+Open `Enemy_Insect.prefab`, attach `Enemy`, and assign **`Enemy_InsectBasic`** to `Data`. Individual component numbers now act only as fallback defaults before `OnEnable` overwrites them.
 
-Open the `Enemy_Insect` prefab, add the `Enemy` component, and drag **Enemy_InsectBasic** into the Data field. From now on the sprite and numbers sitting on the individual components are only starting values, because `Apply` overwrites them the moment the object is enabled.
-
-This is exactly the part that is hardest to believe, so look at it directly. Before running, the enemy's Inspector holds the prefab's values:
+Before Play Mode (prefab defaults):
 
 ![Components on the enemy before Apply runs](/images/posts/unity-shmup/06/data_04_enemy-component-before.webp)
 
-Press Play and the same Inspector now holds the asset's values:
+In Play Mode (populated from `EnemyData`):
 
 ![Components on the enemy after Apply runs](/images/posts/unity-shmup/06/data_05_enemy-component-after.webp)
 
-Those two screenshots are the proof that the asset beats the prefab. If nothing changes, check whether the Data field is empty and whether the Console printed `no EnemyData assigned`.
+If values stay unchanged, check that `Data` is assigned and check the Console for `no EnemyData assigned`.
 
-## Make a variant with an instance override
+## Test a variant via instance override
 
-The scene still has the three hand-placed enemies from lesson 5. Select the middle one and change its Data field to `Enemy_InsectFast`.
+Select the middle hand-placed enemy in the scene and override its `Data` field to `Enemy_InsectFast`:
 
 ![The overridden Data row shown in bold on the instance](/images/posts/unity-shmup/06/data_06_instance-override.webp)
 
-Unity bolds the changed row and adds a blue bar on the left to mark it as an override belonging to that instance alone. Do not press Apply All in the top bar, because that pushes the change up to the prefab and makes `InsectFast` the default for every enemy.
-
-Press Play: the two ordinary enemies move slowly and need two hits, the middle one is fast and dies to a single hit.
+Resist the muscle memory to click **Apply All** here, or `InsectFast` will overwrite the prefab default for every bug. Press Play and verify all three properties: the outer enemies move slowly and take 2 hits, while the middle enemy zips down fast and pops in 1 hit.
 
 ![Two different enemy types produced from one prefab](/images/posts/unity-shmup/06/data_08_two-enemy-types.webp)
 
-Check all three things rather than just the sprite. A changed sprite only proves `spriteRenderer.sprite` was assigned; the speed and the number of hits are what prove `mover.Speed` and `health.SetMax` received their data too.
-
-## Reuse the same idea for the gun
+## Extract WeaponData
 
 **Assets/_ShootEmUp/Scripts/Data/WeaponData.cs**
 
@@ -183,11 +176,11 @@ namespace ShootEmUp.Data
 }
 ```
 
-Create a **Weapon_Laser** asset with Shots Per Second 6, Projectile Speed 14, Damage 1.
+Create **`Weapon_Laser`** with **Shots Per Second = 6**, **Projectile Speed = 14**, and **Damage = 1**:
 
 ![The WeaponData asset in the Inspector](/images/posts/unity-shmup/06/data_03_weapondata-inspector.webp)
 
-Replace `Projectile` and `PlayerShooting` with the lesson 6 versions from the source package. `PlayerShooting` drops its own fire-rate field in favour of a `WeaponData`, and after renting a bullet from the pool it calls `Configure` to set that bullet's travel speed and damage.
+Update `Projectile` and `PlayerShooting` from the lesson 6 package. `PlayerShooting` replaces its raw fire-rate field with a `WeaponData` reference and calls `Configure(speed, damage)` on each rented projectile.
 
 **Assets/_ShootEmUp/Scripts/Combat/Projectile.cs**
 
@@ -245,24 +238,20 @@ namespace ShootEmUp.Combat
 }
 ```
 
-Select `Player`, drag `Weapon_Laser` into the Weapon field, then confirm `Controls`, `Projectile Pool`, and `Muzzle` are still intact:
+Select `Player`, assign `Weapon_Laser` to **Weapon**, and confirm `Controls`, `Projectile Pool`, and `Muzzle` remain wired:
 
 ![PlayerShooting with the Weapon field wired](/images/posts/unity-shmup/06/data_07_playershooting-weapon.webp)
 
-## When a number actually takes effect
+## When ScriptableObject edits take effect
 
-This is the most confusing part of ScriptableObjects, and it follows a clear rule.
+During Play Mode, changing `Weapon_Laser.shotsPerSecond` from 6 to 12 alters fire rate immediately because `PlayerShooting` reads `WeaponData` **on every shot**. Changing `Enemy_InsectBasic.speed` affects only newly enabled enemies because `Enemy` reads `EnemyData` **once in `OnEnable`**. ScriptableObjects do not push updates to existing instances.
 
-Press Play and change `Weapon_Laser`'s Shots Per Second from 6 to 12: the cadence changes immediately. Still in Play, change `Enemy_InsectBasic`'s Speed: enemies already in flight do not speed up, and only the ones enabled afterwards pick up the new value.
+One Unity quirk to keep in mind: **ScriptableObject edits persist after you exit Play Mode** (unlike regular scene component edits). That's awesome for live balancing, and super sneaky if you forget to revert a test tweak. Reset `Weapon_Laser` back to `6 / 14 / 1` once you're done playing around.
 
-The difference is who reads the asset and when. `PlayerShooting` reads its `WeaponData` on **every shot**, so changes show up instantly. `Enemy` reads its `EnemyData` once in `OnEnable`, which is **at spawn**, so an enemy already spawned keeps its old copy. A data asset does not push changes out to everything using it.
-
-One warning while experimenting: edits to an asset during Play Mode are kept by the Editor after you stop, unlike edits to a component. If you were only testing, reset the numbers to 6 / 14 / 1.
-
-This stage is done when one prefab represents two enemy types, each instance's health is independent, and you can tell configuration-read-at-spawn apart from configuration-read-per-shot. Next lesson replaces the three hand-placed enemies with a schedule.
+Save your scene when both enemy types and the weapon asset behave cleanly. In lesson 7, we ditch the three hand-placed enemies and build a proper wave spawner.
 
 ## Source for this stage
 
-[Download the lesson 6 scripts](/downloads/shmup/lesson-06.zip) — code and assembly definitions only, no scenes, prefabs, or the pictured artwork. When upgrading from an earlier lesson, overwrite files at the same paths.
+[Download the lesson 6 scripts](/downloads/shmup/lesson-06.zip) (code and assembly definitions only; no scenes, prefabs, or artwork). When upgrading from an earlier lesson, overwrite files at the same paths.
 
 Next: [Shmup #7](/lab/unity-shmup-07-waves-asteroids-en).

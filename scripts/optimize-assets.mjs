@@ -93,11 +93,12 @@ async function optimizeVideos() {
 
 // ========== GLB COMPRESSION ==========
 async function compressGLB() {
-    let io, document, dedup, quantize, prune;
+    let io, dedup, quantize, prune;
     try {
         const core = await import('@gltf-transform/core');
+        const extensions = await import('@gltf-transform/extensions');
         const functions = await import('@gltf-transform/functions');
-        io = new core.NodeIO();
+        io = new core.NodeIO().registerExtensions(extensions.ALL_EXTENSIONS);
         dedup = functions.dedup;
         quantize = functions.quantize;
         prune = functions.prune;
@@ -111,21 +112,15 @@ async function compressGLB() {
     let totalSaved = 0;
 
     for (const glbPath of glbs) {
-        const backupPath = glbPath + '.original';
-        if (existsSync(backupPath)) continue; // Already compressed
-
         try {
             const origSize = statSync(glbPath).size;
             const doc = await io.read(glbPath);
-            
+            const alreadyQuantized = doc.getRoot().listExtensionsUsed().some((e) => e.extensionName === 'KHR_mesh_quantization');
+            if (alreadyQuantized) continue;
+
             await doc.transform(dedup(), quantize(), prune());
-            
-            // Backup original
-            const origData = readFileSync(glbPath);
-            writeFileSync(backupPath, origData);
-            
             await io.write(glbPath, doc);
-            
+
             const newSize = statSync(glbPath).size;
             const saved = origSize - newSize;
             totalSaved += saved;

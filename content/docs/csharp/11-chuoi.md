@@ -1,158 +1,92 @@
 ---
 title: "Chuỗi (string) trong C#"
-description: "Làm việc với chuỗi trong C#: nối chuỗi, chuỗi nội suy $\"\", Length, ToUpper, Contains, Substring và vì sao chuỗi không sửa tại chỗ được."
+description: "Khai báo, chuỗi nội suy $\"\", các phương thức xử lý string phổ biến, tính bất biến (immutable) và lưu ý cấp phát bộ nhớ GC trong Unity."
 section: "Cơ bản"
 order: 11
-tags: ["chuỗi", "string", "interpolation"]
-image: /images/docs/csharp/chuoi.webp
-imageIdea: "Nhân vật anime xâu các hạt chữ cái vào một sợi dây như làm vòng tay, các hạt ghép thành chữ 'Aki Lv.5', một kéo nhỏ đang cắt ra đoạn 'Lv.5' như Substring."
-imagePrompt: "Edit this image: the character is threading letter beads onto a string like making a bracelet, the beads spell 'Aki Lv.5'. A small pair of scissors hovers near the string, cutting off the part 'Lv.5'. Keep the original art style, 16:9."
+tags: ["chuỗi", "string", "interpolation", "StringBuilder"]
 ---
 
-Chuỗi (`string`) là một đoạn chữ: tên nhân vật, lời thoại, tên vật phẩm, thông báo trên màn hình. Chuỗi viết trong dấu nháy kép và có sẵn nhiều hàm để đo độ dài, tìm kiếm, cắt ghép.
+Tên nhân vật, lời thoại NPC, đường dẫn file save hay text hiển thị lên UI đều đi qua `string`. Trong C#, `string` là kiểu tham chiếu biểu diễn chuỗi ký tự UTF-16 và có một đặc tính cực kỳ quan trọng mà anh em cần nắm kỹ: nó là **bất biến (`immutable`)**.
 
-## Tạo chuỗi
-
-```csharp
-string heroName = "Aki";
-string emptyNote = "";
-Console.WriteLine(heroName); // Aki
-```
-
-Muốn có dấu nháy kép bên trong chuỗi, thêm `\` phía trước. `\n` là xuống dòng.
-
-```csharp
-string line = "Bà lão nói: \"Hãy cẩn thận với rồng.\"";
-Console.WriteLine(line); // Bà lão nói: "Hãy cẩn thận với rồng."
-Console.WriteLine("Dòng 1\nDòng 2");
-// Dòng 1
-// Dòng 2
-```
-
-## Nối chuỗi bằng dấu +
+## Literal, ký tự thoát và chuỗi nguyên văn
 
 ```csharp
 string heroName = "Aki";
-int level = 5;
-string title = heroName + " Lv." + level;
-Console.WriteLine(title); // Aki Lv.5
+string dialogue = "Bà lão nói: \"Hãy cẩn thận với rồng.\"";
+string multiLine = "Dòng 1\nDòng 2";
+string filePath = @"D:\Builds\Game\save.json"; // Verbatim string: không cần gõ \\
 ```
 
-Nối nhiều mảnh bằng `+` nhanh chóng trở nên khó đọc, dễ quên dấu cách và dễ sai thứ tự.
+## Nối chuỗi `+` và chuỗi nội suy `$"..."`
 
-> **Lỗi hay gặp:** viết `Console.WriteLine("Tổng: " + 10 + 5);` và mong ra `Tổng: 15`. C# đọc từ trái sang phải: `"Tổng: " + 10` thành chuỗi `"Tổng: 10"`, rồi nối tiếp `5` thành `Tổng: 105`. Bọc phép cộng số trong ngoặc: `"Tổng: " + (10 + 5)`.
-
-## Chuỗi nội suy $""
-
-Đặt `$` trước dấu nháy, rồi viết biến hoặc biểu thức trong `{ }` ngay trong chuỗi. Cách này dễ đọc hơn nối bằng `+`.
+Anh em cứ ưu tiên dùng chuỗi nội suy (`$""`) thay vì cộng từng mảnh bằng dấu `+`: vừa dễ đọc, không bị sót khoảng trắng, lại format số ngay trong cặp `{ }` được luôn:
 
 ```csharp
 string heroName = "Aki";
 int hp = 72;
 int maxHp = 100;
-
-Console.WriteLine($"{heroName}: {hp}/{maxHp} HP"); // Aki: 72/100 HP
-Console.WriteLine($"Còn thiếu {maxHp - hp} máu"); // Còn thiếu 28 máu
-```
-
-Trong `{ }` còn định dạng được số. `:F1` là giữ một chữ số thập phân:
-
-```csharp
 double dps = 123.456;
-Console.WriteLine($"DPS: {dps:F1}"); // DPS: 123.5
+
+Console.WriteLine($"{heroName}: {hp}/{maxHp} HP (thiếu {maxHp - hp})");
+Console.WriteLine($"DPS: {dps:F1}");    // DPS: 123.5 (1 chữ số thập phân)
+Console.WriteLine($"Gold: {12500:N0}"); // Gold: 12,500 (tách hàng nghìn theo locale)
 ```
 
-> **Lưu ý:** máy đặt định dạng Việt Nam sẽ in `DPS: 123,5` thay vì `DPS: 123.5`. Kết quả trong bài theo định dạng quốc tế.
+Nhớ một mẹo nhỏ khi dùng `+` giữa chuỗi và số nhé: C# tính từ trái sang phải, nên `"Tổng: " + 10 + 5` sẽ biến `10` thành chuỗi trước rồi ghép thêm `5`, ra `"Tổng: 105"`. Muốn cộng số trước thì bọc ngoặc `"Tổng: " + (10 + 5)`, hoặc viết gọn bằng `$"{10 + 5}"`.
 
-## Length
+## Thuộc tính và phương thức thường dùng
 
-`Length` cho biết chuỗi có bao nhiêu ký tự. Hay dùng để kiểm tra tên người chơi nhập vào:
+| Thành phần | Công dụng | Ví dụ | Kết quả |
+| --- | --- | --- | --- |
+| `.Length` | Số lượng ký tự (thuộc tính, không có `()`) | `"Dragon".Length` | `6` |
+| `.Trim()` | Bỏ khoảng trắng đầu và cuối chuỗi | `"  Aki  ".Trim()` | `"Aki"` |
+| `.ToUpper()` / `.ToLower()` | Chuyển toàn bộ sang hoa / thường | `"boss".ToUpper()` | `"BOSS"` |
+| `.Contains(...)` | Kiểm tra có chứa chuỗi con không | `"Kiếm lửa".Contains("lửa")` | `True` |
+| `.Replace(old, new)` | Thay thế mọi đoạn khớp | `"HP: 0".Replace("0", "100")` | `"HP: 100"` |
+| `.Substring(start, len)` | Cắt chuỗi từ vị trí `start` (đếm từ 0) | `"LV05-BOSS".Substring(0, 4)` | `"LV05"` |
+| `.Split(sep)` | Tách chuỗi thành mảng | `"a,b,c".Split(',')` | `["a", "b", "c"]` |
 
-```csharp
-string playerName = "DragonSlayer";
-Console.WriteLine(playerName.Length); // 12
+Vài chi tiết thực chiến các bạn nên nhớ thêm:
 
-if (playerName.Length > 10)
-{
-    Console.WriteLine("Tên tối đa 10 ký tự"); // Tên tối đa 10 ký tự
-}
-```
-
-`Length` không có dấu ngoặc tròn phía sau, vì nó là thuộc tính, không phải hàm.
-
-## ToUpper và ToLower
-
-```csharp
-string rank = "legendary";
-Console.WriteLine(rank.ToUpper()); // LEGENDARY
-Console.WriteLine("BOSS".ToLower()); // boss
-```
-
-Hay dùng khi so sánh câu người dùng gõ, để `"Yes"`, `"YES"` và `"yes"` được coi như nhau:
-
-```csharp
-string answer = "YeS";
-Console.WriteLine(answer.ToLower() == "yes"); // True
-```
-
-## Contains
-
-`Contains` kiểm tra chuỗi có chứa một đoạn chữ khác không, trả về `bool`. Có phân biệt hoa thường.
-
-```csharp
-string itemName = "Kiếm lửa cổ đại";
-Console.WriteLine(itemName.Contains("lửa")); // True
-Console.WriteLine(itemName.Contains("Lửa")); // False
-```
-
-## Substring
-
-`Substring(vị trí bắt đầu, số ký tự)` cắt ra một đoạn. Vị trí đếm từ 0.
+- **So sánh không phân biệt hoa thường:** thay vì tạo chuỗi mới bằng `answer.ToLower() == "yes"`, anh em dùng `string.Equals(answer, "yes", StringComparison.OrdinalIgnoreCase)` hoặc `item.Contains("lửa", StringComparison.OrdinalIgnoreCase)` để vừa chuẩn Unicode vừa đỡ sinh rác bộ nhớ.
+- **Cắt chuỗi gọn hơn (C# 8+):** ngoài `Substring` (ném `ArgumentOutOfRangeException` nếu vượt `Length`), anh em có thể dùng range operator khá tiện:
 
 ```csharp
 string code = "LV05-BOSS";
-string levelPart = code.Substring(0, 4);
-string typePart = code.Substring(5);
-Console.WriteLine(levelPart); // LV05
-Console.WriteLine(typePart);  // BOSS
+Console.WriteLine(code[..4]); // LV05
+Console.WriteLine(code[5..]); // BOSS
 ```
 
-Chỉ truyền một số thì cắt từ vị trí đó tới hết chuỗi.
+## Tính bất biến (Immutable)
 
-> **Lỗi hay gặp:** cắt vượt quá độ dài chuỗi, như `"Aki".Substring(1, 5)`. Chương trình dừng với `ArgumentOutOfRangeException`. Kiểm tra `Length` trước khi cắt.
-
-## Chuỗi không sửa tại chỗ được
-
-Người mới hay gọi `ToUpper()` rồi thắc mắc sao chuỗi không đổi:
+Một đối tượng `string` đã tạo ra rồi thì **không sửa trực tiếp nội dung tại chỗ được**. Mọi phương thức biến đổi (`Trim`, `ToUpper`, `Replace`, `Substring`) đều trả về một chuỗi mới và giữ nguyên chuỗi gốc:
 
 ```csharp
 string heroName = "aki";
-heroName.ToUpper();
-Console.WriteLine(heroName); // aki
+heroName.ToUpper();            // Kết quả bị bỏ qua!
+Console.WriteLine(heroName);   // aki
+
+heroName = heroName.ToUpper(); // Gán lại để giữ chuỗi mới
+Console.WriteLine(heroName);   // AKI
 ```
 
-Chuỗi trong C# là **immutable**, nghĩa là tạo ra rồi thì không sửa được. `ToUpper()`, `Substring()`, `Replace()` đều trả về một chuỗi **mới**, chuỗi cũ giữ nguyên. Muốn giữ kết quả thì gán lại:
+Anh em đọc từng ký tự theo chỉ số (`heroName[0]` ra `'A'`) thì thoải mái, nhưng không gán đè được đâu (`heroName[0] = 'B';` sẽ báo lỗi biên dịch `CS0200`).
+
+## Lưu ý trong Unity: cấp phát bộ nhớ (GC Allocation)
+
+Chính vì `string` bất biến, mỗi lần anh em nối chuỗi bằng `+` hay nội suy `$"HP: {hp}"` là hệ thống lại cấp phát thêm một đối tượng `string` mới trên heap. Chạy console một lần thì chẳng thấm vào đâu, nhưng trong Unity mà đặt dòng đó trong `Update()` (chạy 60-120 lần mỗi giây), rác bộ nhớ sẽ dồn rất nhanh và làm game khựng khung hình mỗi lần Garbage Collector (GC) quét dọn.
+
+Hai thói quen tốt để tránh GC allocation khi cập nhật UI trong Unity:
+
+1. **Chỉ cập nhật text khi giá trị thực sự đổi** (dùng event hoặc cache giá trị cũ `_lastHp != hp`), tuyệt đối đừng format chuỗi mỗi frame trong `Update()`.
+2. **Dùng `StringBuilder`** (hoặc `TMP_Text.SetText("HP: {0}", hp)` của TextMeshPro) khi cần ghép chuỗi nhiều lần trong vòng lặp:
 
 ```csharp
-string heroName = "aki";
-heroName = heroName.ToUpper();
-Console.WriteLine(heroName); // AKI
+using System.Text;
+
+var sb = new StringBuilder();
+sb.Append("Inventory: ");
+sb.Append("Kiếm gỗ, ");
+sb.Append("Bình máu");
+Console.WriteLine(sb.ToString()); // Inventory: Kiếm gỗ, Bình máu
 ```
-
-Bạn cũng không gán được từng ký tự: `heroName[0] = 'B';` báo lỗi CS0200 vì chỉ đọc được, không ghi được. Đọc thì vẫn được: `heroName[0]` trả về `'A'`.
-
-## Bài tập
-
-Cho `string raw = "  slime king  ";`. Hãy bỏ khoảng trắng hai đầu (dùng `Trim()`), viết hoa toàn bộ, rồi in ra dạng `Boss: SLIME KING (10 ký tự)`.
-
-<details>
-<summary>Xem đáp án</summary>
-
-```csharp
-string raw = "  slime king  ";
-string bossName = raw.Trim().ToUpper();
-
-Console.WriteLine($"Boss: {bossName} ({bossName.Length} ký tự)"); // Boss: SLIME KING (10 ký tự)
-```
-
-</details>

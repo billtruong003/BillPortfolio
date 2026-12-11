@@ -1,0 +1,45 @@
+{
+  "_note": "Bill Harness configuration for BillPortfolio (Phase REFA: Hybrid Classic 3D + Clean Lab)",
+  "project_name": "BillPortfolio",
+  "reviewer": "Bill",
+  "reviewer_email": "",
+  "ai_trailers": [
+    "noreply@anthropic.com",
+    "noreply@openai.com",
+    "noreply@google.com",
+    "noreply@github.com"
+  ],
+  "device_name": "desktop-browser",
+  "branch": "feat/portfolio-a-refined",
+  "max_attempts": 3,
+  "adapters": [],
+  "always_allowed": [
+    "data/posts.json",
+    "data/docs.json",
+    "public/lab/feed.xml",
+    "docs/image-concepts.md"
+  ],
+  "scope_ignore": [
+    "data/posts.json",
+    "data/docs.json",
+    "public/lab/feed.xml",
+    "docs/image-concepts.md"
+  ],
+  "generic_checks": [],
+  "bootstrap": {
+    "env": [
+      {
+        "name": "python 3.9+",
+        "run": ["python", "-c", "import sys; assert sys.version_info >= (3, 9)"],
+        "fix": "Install Python 3.9+"
+      },
+      {
+        "name": "node 18+",
+        "run": ["node", "-v"],
+        "fix": "Install Node.js 18+"
+      }
+    ],
+    "server": [],
+    "device": []
+  }
+}

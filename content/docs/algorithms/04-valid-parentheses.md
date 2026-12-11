@@ -1,29 +1,28 @@
 ---
-title: "Valid Parentheses: kiểm tra ngoặc đóng mở hợp lệ"
-description: "Kiểm tra chuỗi ngoặc (), [], {} có đóng mở đúng thứ tự không: từ cách xóa lặp O(n²) tới dùng stack O(n), giải bằng C# và Python."
+title: "Valid Parentheses: kiểm tra ngoặc đóng mở hợp lệ bằng Stack"
+description: "Giải bài Valid Parentheses với Stack (LIFO): lý do xóa cặp lặp chậm O(n²), cách tối ưu O(n), tránh lỗi pop stack rỗng và biến thể độ sâu ngoặc bằng C# và Python."
 section: "Chuỗi"
 order: 4
 difficulty: "Dễ"
-tags: ["chuỗi", "stack", "phỏng vấn"]
-image: /images/docs/algorithms/valid-parentheses.webp
-imageIdea: "Nhân vật anime là pháp sư đang niệm chú, trước mặt là ba vòng phép hình ngoặc lồng vào nhau { [ ( ) ] }, vòng trong cùng vừa khép lại phát sáng."
-imagePrompt: "Edit this image: the character is a mage casting a spell, with three glowing magic rings shaped like nested brackets '{ [ ( ) ] }' floating in front of them. The innermost pair '( )' is closing and glowing brightest. Keep the original art style, 16:9."
+tags: ["valid parentheses", "chuỗi", "stack", "phỏng vấn"]
 ---
 
-Cho một chuỗi chỉ gồm các ký tự `(`, `)`, `[`, `]`, `{`, `}`. Chuỗi hợp lệ khi mỗi ngoặc mở được đóng bằng đúng loại ngoặc, và ngoặc mở sau phải đóng trước.
+Mỗi khi anh em gõ thiếu một dấu `}` trong C# hay đóng nhầm `]` thành `)` trong JSON, trình soạn thảo lập tức gạch chân báo lỗi đỏ chót trước cả khi bấm chạy. Đằng sau tính năng kiểm tra cú pháp đó là một trong những ứng dụng kinh điển nhất của cấu trúc **Stack (ngăn xếp)**.
+
+Bài toán **Valid Parentheses** yêu cầu kiểm tra một chuỗi `s` chỉ gồm sáu ký tự `(`, `)`, `[`, `]`, `{`, `}`. Chuỗi được xem là hợp lệ khi đáp ứng hai điều kiện: mỗi ngoặc mở phải khớp đúng loại ngoặc đóng của nó, và ngoặc nào mở sau thì bắt buộc phải đóng trước.
 
 ```text
-Đầu vào: s = "()[]{}"   Đầu ra: true
-Đầu vào: s = "{[]}"     Đầu ra: true
-Đầu vào: s = "(]"       Đầu ra: false
-Đầu vào: s = "([)]"     Đầu ra: false
+Đầu vào: s = "()[]{}"   -> true
+Đầu vào: s = "{[]}"     -> true
+Đầu vào: s = "(]"       -> false  (sai loại ngoặc)
+Đầu vào: s = "([)]"     -> false  (đóng chéo thứ tự)
 ```
 
-**Trong game:** công cụ viết script cho modder cần báo lỗi ngay khi họ quên đóng một ngoặc, trước khi script được nạp vào game.
+Một mẹo nhỏ giúp loại nhanh nhiều test case ngay từ cổng: nếu độ dài chuỗi là **số lẻ**, chắc chắn trả về `false`, vì ngoặc hợp lệ luôn đi theo từng cặp.
 
-## Cách thử hết: xóa dần các cặp liền nhau
+## Ý tưởng ngây thơ: cứ thấy cặp dính liền thì xóa
 
-Một chuỗi hợp lệ luôn có ít nhất một cặp `()`, `[]` hoặc `{}` nằm sát nhau. Xóa cặp đó đi, chuỗi còn lại vẫn hợp lệ. Cứ xóa tới khi không còn cặp nào: chuỗi rỗng là hợp lệ.
+Nếu một chuỗi ngoặc hợp lệ, thế nào bên trong nó cũng phải chứa ít nhất một cặp đóng mở nằm sát rạt nhau: `()`, `[]`, hoặc `{}`. Gỡ cặp đó ra, hai nửa còn lại chập vào nhau và vẫn tạo thành một chuỗi hợp lệ mới. Cứ lặp lại việc gỡ cặp cho tới khi không còn cặp nào dính liền nữa: nếu chuỗi rỗng hoàn toàn thì hợp lệ, ngược lại là sai.
 
 ```csharp tab
 bool IsValid(string s)
@@ -41,19 +40,22 @@ def is_valid(s):
     return len(s) == 0
 ```
 
-Độ phức tạp: thời gian **O(n²)**. Chuỗi lồng sâu như `((((...))))` mỗi vòng chỉ xóa được một cặp, mà mỗi lần `Replace` lại quét và tạo chuỗi mới dài gần n.
+Cách này trông khá khéo, nhưng hiệu năng lại yếu: độ phức tạp thời gian rơi vào **O(n²)**. Hãy thử với trường hợp xấu nhất là chuỗi lồng sâu `((((....))))`. Mỗi lượt vòng `while` chỉ xóa được đúng một cặp ở chính giữa, trong khi mỗi lần gọi `Replace` lại phải quét toàn bộ chuỗi và cấp phát một chuỗi mới (vì `string` trong cả C# lẫn Python đều bất biến).
 
-## Cách nhanh: dùng stack
+## Vì sao Stack khớp bài này như in?
 
-Để ý thứ tự: ngoặc mở **sau cùng** phải được đóng **trước tiên**. Đó đúng là cách hoạt động của stack (ngăn xếp): vào sau, ra trước, như chồng đĩa.
+Quay lại quy luật cốt lõi của đề bài: **"ngoặc nào mở sau cùng phải được đóng đầu tiên"**. Trong khoa học máy tính, cơ chế vào sau ra trước (LIFO, Last In First Out) chính là định nghĩa của **Stack**, giống y như chồng đĩa rửa bát ở nhà, bạn đặt cái nào lên trên cùng thì lát nữa phải nhấc cái đó ra trước.
 
-- Gặp ngoặc mở: đẩy vào stack.
-- Gặp ngoặc đóng: lấy phần tử trên cùng ra. Nếu stack rỗng hoặc không đúng loại ngoặc mở thì chuỗi sai.
-- Hết chuỗi: stack phải rỗng, nếu không là còn ngoặc chưa đóng.
+Quy trình duyệt chuỗi từ trái sang phải lúc này cực kỳ thẳng thắn:
+
+1. Gặp ngoặc mở (`(`, `[`, `{`): đẩy thẳng vào stack để "nhớ" là nó đang chờ được đóng.
+2. Gặp ngoặc đóng (`)`, `]`, `}`): lấy phần tử trên đỉnh stack ra kiểm tra. Nếu stack đang rỗng (tức là đóng thừa) hoặc ngoặc lấy ra không cùng cặp với ngoặc đóng hiện tại, trả về `false` ngay.
+3. Đi hết chuỗi: kiểm tra stack có **rỗng hoàn toàn** không. Nếu vẫn còn sót phần tử tức là có ngoặc mở bị bỏ quên chưa đóng.
 
 ```csharp tab
 bool IsValid(string s)
 {
+    if (s.Length % 2 != 0) return false;
     var pairs = new Dictionary<char, char> { [')'] = '(', [']'] = '[', ['}'] = '{' };
     var stack = new Stack<char>();
     foreach (char c in s)
@@ -74,6 +76,8 @@ bool IsValid(string s)
 
 ```python tab
 def is_valid(s):
+    if len(s) % 2 != 0:
+        return False
     pairs = {")": "(", "]": "[", "}": "{"}
     stack = []
     for c in s:
@@ -85,31 +89,34 @@ def is_valid(s):
     return not stack
 ```
 
-Python không có lớp Stack riêng, `list` với `append` và `pop` làm được việc đó.
+Bên Python không cần import lớp Stack riêng, kiểu `list` dựng sẵn với `append()` và `pop()` ở cuối mảng đã là một stack chạy O(1) rồi.
 
-Chạy tay với `"{[]}"`:
+Mình cùng theo dõi stack biến đổi ra sao với chuỗi `"{[]}"`:
 
-| Bước | Ký tự | Việc làm | Stack sau bước |
+| Bước | Ký tự | Xử lý | Stack sau bước |
 |---|---|---|---|
-| 1 | `{` | mở, đẩy vào | `{` |
-| 2 | `[` | mở, đẩy vào | `{ [` |
-| 3 | `]` | đóng, lấy ra `[`, khớp | `{` |
-| 4 | `}` | đóng, lấy ra `{`, khớp | rỗng |
+| 1 | `{` | Ngoặc mở, đẩy vào | `{` |
+| 2 | `[` | Ngoặc mở, đẩy vào | `{ [` |
+| 3 | `]` | Ngoặc đóng, pop ra `[`, khớp cặp | `{` |
+| 4 | `}` | Ngoặc đóng, pop ra `{`, khớp cặp | Rỗng |
 
-Hết chuỗi, stack rỗng, kết quả `true`. Với `"([)]"`, tới bước 3 gặp `)` nhưng trên cùng stack là `[`, trả về `false`.
+Hết vòng lặp, stack rỗng tinh tươm nên trả về `true`. Ngược lại với `"([)]"`, đến ký tự `)` ở bước 3, đỉnh stack đang là `[` chứ không phải `(`, hàm lập tức cắt ngang và trả về `false`.
 
-Độ phức tạp: thời gian **O(n)**, bộ nhớ **O(n)** vì trường hợp xấu nhất mọi ký tự đều là ngoặc mở.
+Mỗi ký tự được đẩy vào stack tối đa một lần và lấy ra tối đa một lần, nên thời gian chạy chỉ là **O(n)**. Bộ nhớ phụ là **O(n)** trong trường hợp tệ nhất khi cả chuỗi toàn là ngoặc mở kiểu `"((((("`.
 
-> **Lỗi hay gặp:** gọi `Pop` mà không kiểm tra stack rỗng. Với chuỗi `")"`, C# văng `InvalidOperationException: Stack empty`, Python văng `IndexError: pop from empty list`. Lỗi thứ hai là quên kiểm tra stack ở cuối: chuỗi `"(("` không gặp ngoặc đóng nào nên vòng lặp chạy hết mà không trả về `false`.
+## Hai chỗ dễ dính lỗi runtime nhất
 
-## Khi đi phỏng vấn
+> **Lỗi hay gặp:** gọi thẳng `stack.Pop()` mà quên kiểm tra xem stack có đang rỗng hay không. Chỉ cần gặp chuỗi đầu vào là `")"` hoặc `"())"`, C# lập tức ném `InvalidOperationException: Stack empty`, còn Python báo `IndexError: pop from empty list`. Lỗi thứ hai là quên kiểm tra `stack.Count == 0` ở dòng `return` cuối cùng: chuỗi `"(("` sẽ chạy mượt qua hết vòng `foreach` rồi trả `true` sai bét.
 
-- Có một mẹo nhanh để loại sớm: chuỗi có độ dài lẻ thì chắc chắn sai.
-- Nếu đề chỉ có một loại ngoặc `()`, không cần stack: một biến đếm tăng khi mở, giảm khi đóng, không bao giờ được âm, cuối cùng phải bằng 0. Nói được điều này cho thấy bạn hiểu vì sao cần stack khi có nhiều loại.
+## Một câu hỏi phụ rất hay gặp lúc phỏng vấn
 
-## Bài tập
+Giả sử người phỏng vấn hỏi tiếp: *"Nếu đề bài chỉ có duy nhất một loại ngoặc `(` và `)` thôi, anh có cách nào giảm bộ nhớ xuống O(1) không?"*
 
-Chuỗi chỉ gồm `(` và `)` và đã hợp lệ. Trả về độ sâu lồng lớn nhất. Trong game: combo lồng nhau, mỗi tầng lồng nhân thêm điểm.
+Câu trả lời là **có**. Khi chỉ có một loại ngoặc, bạn không cần nhớ "ngoặc mở gần nhất thuộc loại nào", chỉ cần nhớ **số lượng ngoặc đang mở** bằng một biến đếm `openCount`. Gặp `(` thì tăng 1, gặp `)` thì giảm 1; hễ `openCount` bị âm ở bất kỳ thời điểm nào là sai, và kết thúc chuỗi thì `openCount` phải bằng 0. Nói ra được điểm này cho thấy anh em thực sự hiểu vì sao ta phải dùng tới Stack khi có nhiều loại ngoặc.
+
+## Thử sức với biến thể
+
+Cho một chuỗi chỉ gồm `(` và `)` và đảm bảo đã hợp lệ. Hãy tìm **độ sâu lồng nhau lớn nhất** của các cặp ngoặc. Nếu liên tưởng sang làm game, hãy nghĩ tới một chuỗi combo lồng nhiều tầng, mỗi tầng lồng sâu hơn lại nhân thêm hệ số điểm.
 
 ```text
 Đầu vào: s = "(()(()))"
@@ -122,7 +129,7 @@ Chuỗi chỉ gồm `(` và `)` và đã hợp lệ. Trả về độ sâu lồn
 <details>
 <summary>Xem đáp án</summary>
 
-Chỉ có một loại ngoặc nên dùng biến đếm thay cho stack. Thời gian O(n), bộ nhớ O(1).
+Áp dụng đúng mẹo biến đếm cho một loại ngoặc vừa bàn ở trên: tăng `depth` khi gặp `(` và cập nhật kỷ lục `best`, giảm `depth` khi gặp `)`. Thời gian O(n), bộ nhớ O(1).
 
 ```csharp tab
 int MaxDepth(string s)

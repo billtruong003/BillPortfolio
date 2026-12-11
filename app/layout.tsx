@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
-import { Lexend, JetBrains_Mono } from "next/font/google";
+import { Outfit, Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { SmoothScroll } from "@/components/layout/SmoothScroll";
 import { Analytics } from "@/components/logic/Analytics";
 import { SITE } from "@/lib/site";
 
-// Lexend over Outfit: Outfit has no Vietnamese letters, so words like "phần" or "viền" mixed in a
-// fallback font for ầ/ề. Lexend is as geometric and covers Vietnamese. (The CSS variable keeps its name.)
-const outfit = Lexend({ subsets: ["latin", "latin-ext", "vietnamese"], variable: "--font-outfit" });
+const outfit = Outfit({ subsets: ["latin", "latin-ext"], variable: "--font-outfit" });
+const viFont = Be_Vietnam_Pro({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-vi",
+});
 const mono = JetBrains_Mono({ subsets: ["latin", "latin-ext", "vietnamese"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
@@ -26,7 +29,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${outfit.variable} ${mono.variable}`}>
+    <html lang="en" className={`${outfit.variable} ${viFont.variable} ${mono.variable}`}>
       <body className="antialiased bg-black text-white">
         <Analytics />
         <SmoothScroll>{children}</SmoothScroll>

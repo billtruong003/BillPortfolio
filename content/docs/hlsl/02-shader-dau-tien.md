@@ -1,25 +1,22 @@
 ---
 title: "Shader đầu tiên trong Unity 6 URP"
-description: "Tạo file .shader đầu tiên trong Unity 6 URP, gắn vào material và cube, tô một màu. Kèm cách xử lý khi vật thể hiện màu hồng."
+description: "Tạo file .shader URP 17 đầu tiên với HLSLPROGRAM và SRP Batcher CBUFFER, gán lên Material và xử lý nhanh lỗi shader màu hồng (magenta)."
 section: "Bắt đầu"
 order: 2
 tags: ["shader", "urp", "unlit", "material"]
-image: /images/docs/hlsl/shader-dau-tien.webp
-imageIdea: "Nhân vật anime cầm một khối lập phương màu hồng chóe, mặt ngơ ngác, bên cạnh là tờ giấy nhớ ghi 'Shader error?'."
-imagePrompt: "Edit this image: the character holds a bright magenta pink cube in both hands with a confused face. A yellow sticky note next to them reads 'Shader error?'. On the desk behind, a laptop screen shows a Unity editor. Keep the original art style, 16:9."
 ---
 
-Trang này đi từ con số 0 tới một cube được tô bằng shader của chính bạn. Shader chỉ tô một màu, nhưng đã có đủ bộ khung mà mọi shader URP về sau đều dùng lại.
+Chào anh em, Bill quay lại rồi đây. Lý thuyết xong rồi thì bài này tụi mình bắt tay vào dựng ngay một Unlit shader tối giản chạy trên Unity 6 (URP 17), tương thích sẵn với SRP Batcher nhé. Đây cũng sẽ là bộ khung nền mà hầu hết shader ở các bài sau kế thừa lại.
 
 ## Chuẩn bị project
 
-Bạn cần một project Unity 6 dùng URP. Cách nhanh nhất là tạo project mới từ template **Universal 3D** trong Unity Hub. Project tạo từ template 3D (Built-in) sẽ không chạy được shader trong bộ tài liệu này.
+Trước tiên, nhớ kiểm tra project của anh em đang dùng **Universal Render Pipeline** (tạo từ template **Universal 3D** trong Unity Hub). Nếu mở nhầm project Built-in 3D, shader có tag `"RenderPipeline"="UniversalPipeline"` sẽ bị Unity bỏ qua và hiện màu hồng ngay.
 
-## Tạo file shader
+## Tạo file `.shader`
 
-1. Trong cửa sổ Project, chuột phải vào thư mục `Assets` > **Create > Shader > Unlit Shader**. Đặt tên `SolidColor`.
-2. Mở file bằng editor code. Unity sinh sẵn một mẫu dùng `CGPROGRAM`, đó là mẫu cũ của Built-in. **Xóa hết** nội dung đó.
-3. Dán đoạn code dưới đây vào và lưu lại.
+1. Trong cửa sổ Project, chuột phải vào thư mục `Assets` > **Create > Shader > Unlit Shader**, đặt tên `SolidColor`.
+2. Mở file bằng IDE quen tay của anh em. Template mặc định của Unity vẫn sinh khung `CGPROGRAM` cũ của Built-in, cứ **xóa sạch** nội dung đó đi nhé.
+3. Dán đoạn code URP 17 dưới đây vào rồi lưu lại:
 
 ```hlsl
 Shader "Docs/SolidColor"
@@ -71,35 +68,38 @@ Shader "Docs/SolidColor"
 }
 ```
 
-Dòng đầu `Shader "Docs/SolidColor"` là tên hiện trong menu chọn shader. Dấu `/` tạo thư mục con, nên shader này sẽ nằm trong mục **Docs**. Từng khối còn lại được giải thích ở trang [Cấu trúc một shader](/docs/hlsl/cau-truc-shader).
+Chuỗi `"Docs/SolidColor"` ở dòng đầu quyết định vị trí shader hiện trong dropdown của Material (dấu `/` sẽ tự tạo nhóm con `Docs`). Khối `CBUFFER_START(UnityPerMaterial)` bọc `_BaseColor` để URP giữ shader tương thích với **SRP Batcher**. Chưa cần nhớ hết từng dòng vội, sang bài [Cấu trúc một shader](/docs/hlsl/cau-truc-shader) tụi mình sẽ mổ xẻ kỹ từng khối một.
 
-## Tạo material và gán cho cube
+Anh em thử bấm chuyển từng bước từ Bước 1 tới Bước 3 trên bản render GLSL chạy trực tiếp ngay bên dưới (logic màu y hệt đoạn HLSL trên) để xem shader tô màu đặc, đổi màu qua uniform và pha theo trục UV trông như thế nào:
 
-Shader không gắn thẳng vào vật thể. Nó đi qua một **material**: material giữ shader cùng các giá trị cụ thể như màu, texture.
+<div class="glsl-embed" data-demo="hlsl-02-first-shader" data-step="0"></div>
 
-1. Chuột phải trong Project > **Create > Material**, đặt tên `M_Slime`.
-2. Chọn material, ở ô **Shader** trên cùng của Inspector, chọn **Docs > SolidColor**.
-3. Tạo cube: **GameObject > 3D Object > Cube**.
-4. Kéo `M_Slime` từ Project thả vào cube trong Scene.
+## Gắn qua Material lên mesh
 
-Cube giờ có màu đỏ hồng nhạt. Đổi ô **Base Color** trong Inspector của material sang xanh lá, cube đổi màu ngay, như một con slime.
+Trong Unity, mesh không nhận trực tiếp file `.shader`, mà đi qua một **Material** để lưu bộ tham số riêng:
 
-Bạn sẽ thấy cube phẳng lì, không có mặt sáng mặt tối. Shader này là loại **unlit**: không tính ánh sáng, chỉ trả về đúng một màu. Chiếu sáng có ở trang [Ánh sáng Lambert](/docs/hlsl/anh-sang-lambert).
+1. Chuột phải trong Project > **Create > Material**, đặt tên `M_SolidTest`.
+2. Chọn `M_SolidTest`, ở dropdown **Shader** trên cùng của Inspector, chọn **Docs > SolidColor**.
+3. Tạo một Cube (**GameObject > 3D Object > Cube**) rồi kéo `M_SolidTest` thả vào Cube.
 
-> **Lỗi hay gặp:** cube hiện màu hồng tím chói (magenta). Đây là cách Unity báo "shader này không dùng được". Có hai nguyên nhân chính. Một là shader lỗi compile: bấm vào file shader, Inspector sẽ liệt kê lỗi kèm số dòng, Console cũng có dòng như `Shader error in 'Docs/SolidColor': undeclared identifier '_BaseColr'`. Hai là sai pipeline: project đang dùng Built-in mà shader có tag `"RenderPipeline"="UniversalPipeline"`, hoặc ngược lại bạn dùng shader Built-in (surface shader, `Standard`) trong project URP. Kiểm tra ở **Edit > Project Settings > Graphics**: ô Default Render Pipeline phải có một URP Asset.
+Giờ thử đổi **Base Color** trên Inspector, anh em sẽ thấy màu Cube cập nhật tức thì. Bề mặt đang phẳng lì, không có bóng đổ hay vùng sáng tối vì đây là shader **Unlit** (chưa tính chiếu sáng). Phần làm việc với đèn tụi mình sẽ xử lý ở trang [Ánh sáng Lambert](/docs/hlsl/anh-sang-lambert).
 
-## Đổi tên shader không làm mất material
+> **Lỗi hay gặp:** Cube đột ngột biến thành màu hồng tím chói (magenta). Đừng hoảng, đây chỉ là shader fallback báo lỗi quen thuộc của Unity, thường do hai nguyên nhân:
+> 1. **Lỗi biên dịch HLSL**: chọn file `.shader` trong Project để xem danh sách lỗi kèm số dòng trong Inspector (hoặc Console, ví dụ `undeclared identifier '_BaseColr'`).
+> 2. **Lệch Render Pipeline**: shader gắn tag `"RenderPipeline"="UniversalPipeline"` nhưng project đang chạy Built-in, hoặc ngược lại. Mở **Edit > Project Settings > Graphics** và kiểm tra ô **Default Render Pipeline** đã gán URP Asset chưa.
 
-Tên trong dòng `Shader "..."` và tên file có thể khác nhau. Material nhớ shader theo file, nên đổi chuỗi tên thì material vẫn giữ liên kết. Chỉ có đường dẫn trong menu là thay đổi. Nên giữ tên file và tên shader giống nhau để dễ tìm.
+## Lưu ý nhỏ khi đổi tên shader
+
+Material tham chiếu tới file `.shader` theo GUID của asset, không phải theo chuỗi tên ở dòng `Shader "..."`. Vậy nên nếu anh em đổi `"Docs/SolidColor"` thành `"Custom/SolidColor"`, các Material đang dùng vẫn không bị mất liên kết, chỉ có vị trí hiển thị trong menu thay đổi thôi. Dù vậy, mình vẫn khuyên giữ tên file và tên shader khớp nhau để sau này project phình to lên đỡ phải đi tìm mệt nghỉ.
 
 ## Bài tập
 
-Tạo thêm shader `Docs/Coin` màu vàng kim `(1, 0.8, 0.1, 1)`, material `M_Coin`, rồi gán cho một **Sphere**. Nếu bạn nhân bản file `SolidColor.shader` bằng Ctrl+D, cần sửa chỗ nào để hai shader không đụng nhau?
+Thử tay chút nhé: nhân bản `SolidColor.shader` bằng `Ctrl+D` thành `Coin.shader`, đổi màu mặc định thành vàng kim `(1, 0.8, 0.1, 1)`, tạo Material `M_Coin` và gán cho một **Sphere**. Khi nhân bản bằng `Ctrl+D`, dòng nào bắt buộc phải sửa để tránh đụng với shader cũ?
 
 <details>
 <summary>Xem đáp án</summary>
 
-Tạo file `Coin.shader`, dán cùng khung code và đổi hai chỗ:
+Bắt buộc phải đổi chuỗi tên ở dòng `Shader "..."`, kèm theo giá trị màu mặc định:
 
 ```hlsl
 Shader "Docs/Coin"
@@ -108,9 +108,11 @@ Shader "Docs/Coin"
     {
         [MainColor] _BaseColor ("Base Color", Color) = (1, 0.8, 0.1, 1)
     }
-    // phần SubShader giữ nguyên như SolidColor
+    // Khối SubShader giữ nguyên như SolidColor
 ```
 
-Ctrl+D chỉ đổi tên file, chuỗi tên bên trong vẫn là `Docs/SolidColor`. Hai shader trùng tên thì Unity không phân biệt được khi tìm theo tên (menu chọn shader, `Shader.Find`), rất dễ gán nhầm. Luôn sửa dòng `Shader "..."` ngay sau khi nhân bản.
+`Ctrl+D` chỉ đổi tên file trên ổ đĩa, còn chuỗi `"Docs/SolidColor"` bên trong vẫn y nguyên. Hai file trùng tên shader sẽ đè lên nhau trong menu chọn shader và khiến `Shader.Find(...)` trả về kết quả rất khó lường.
 
 </details>
+
+Chạy được con Cube đỏ rồi là anh em đã qua cửa ải đầu tiên. Sang bài tiếp theo để giải phẫu từng khối trong [Cấu trúc một shader](/docs/hlsl/cau-truc-shader) nhé!

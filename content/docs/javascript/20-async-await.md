@@ -1,56 +1,41 @@
 ---
-title: "Async await trong JavaScript"
-description: "Promise là gì, dùng async/await để chờ dữ liệu, fetch một file JSON cấu hình level cho mini game và bắt lỗi bằng try/catch."
+title: "Async/Await và Fetch API trong JavaScript"
+description: "Hiểu Promise, viết code bất đồng bộ dễ đọc với async/await, gọi API bằng fetch, kiểm tra response.ok, xử lý lỗi try/catch/finally và chạy song song với Promise.all."
 section: "Dữ liệu"
 order: 20
-tags: ["async", "await", "Promise", "fetch", "try catch"]
-image: /images/docs/javascript/async-await.webp
-imageIdea: "Nhân vật anime ngồi chờ ở quầy tiệm rèn, tay cầm tấm vé ghi 'Promise', trên tường có đồng hồ cát; thợ rèn phía sau đang mang ra thanh kiếm có thẻ 'await'."
-imagePrompt: "Edit this image: the character waits at a blacksmith shop counter holding a ticket that reads 'Promise', an hourglass on the wall, while the blacksmith in the back brings out a sword tagged 'await'. Keep the original art style, 16:9."
+tags: ["javascript", "async", "await", "Promise", "fetch", "Promise.all"]
 ---
 
-Có những việc không xong ngay: tải file level từ server, đọc dữ liệu từ mạng. JavaScript không đứng chờ những việc đó, vì chờ thì cả trang đứng hình. Nó dùng Promise để hẹn "xong thì báo", và `async`/`await` để bạn viết code chờ đợi mà vẫn đọc từ trên xuống như bình thường.
-
-## Vấn đề: dữ liệu chưa về
-
-Người mới hay viết code tải dữ liệu như thể nó có ngay:
+Gần như ai mới đụng tới gọi API trong JavaScript cũng từng gõ một đoạn code kiểu này rồi ngẩn người nhìn console:
 
 ```js
-const response = fetch("level1.json");
-console.log(response); // Promise { <pending> }
+const result = fetch("/api/level1.json");
+console.log(result); // Promise { <pending> }
 ```
 
-`fetch` không trả về dữ liệu. Nó trả về một Promise, tức một tấm vé hẹn: "dữ liệu đang tải, lát nữa có". Đọc `response.enemies` lúc này chỉ ra `undefined`.
+Tại sao `result` không phải là dữ liệu JSON? Vì tải file qua mạng mất thời gian (vài chục mili-giây tới vài giây). JavaScript chạy trên một luồng chính duy nhất; nếu nó đứng im chờ mạng phản hồi thì cả trang web sẽ đơ cứng, không cuộn được, không bấm được nút nào. Thay vào đó, `fetch` trả ngay về một **Promise**, giống như tờ giấy hẹn "cứ làm việc khác đi, khi nào dữ liệu về mình báo".
 
-## Promise
+## Hiểu nhanh về Promise
 
-Promise có ba trạng thái:
+Một Promise luôn nằm ở một trong ba trạng thái:
 
-- **pending**: đang chờ.
-- **fulfilled**: xong, có kết quả.
-- **rejected**: thất bại, có lỗi.
+- **pending**: đang chờ kết quả.
+- **fulfilled**: hoàn thành và có giá trị trả về.
+- **rejected**: thất bại (mất mạng, timeout, ném lỗi...).
 
-Tự tạo một Promise để thấy rõ, ví dụ đếm ngược trước khi vào trận:
-
-```js
-function wait(ms) {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-```
-
-`wait(1000)` trả về Promise sẽ chuyển sang fulfilled sau 1 giây. Bạn ít khi phải tự viết Promise. Phần lớn thời gian bạn nhận Promise từ hàm có sẵn như `fetch`, và việc của bạn là chờ nó.
-
-## async và await
-
-`await` đặt trước một Promise, nghĩa là "dừng hàm này ở đây, chờ Promise xong, lấy kết quả". `await` chỉ dùng được trong hàm có chữ `async` phía trước (hoặc ở cấp ngoài cùng của [module](/docs/javascript/module)).
+Trong công việc hàng ngày anh em chủ yếu nhận Promise từ các hàm có sẵn như `fetch`, ít khi phải tự tạo. Tuy nhiên tự viết một hàm `sleep` nhỏ giúp thấy rõ cơ chế bên trong:
 
 ```js
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+```
 
+## Viết code chờ đợi mạch lạc với `async` và `await`
+
+Đặt `await` trước một Promise có nghĩa là tạm dừng riêng hàm hiện tại ở dòng đó cho tới khi Promise có kết quả, còn các phần khác của trang web vẫn chạy mượt mà:
+
+```js
 async function countdown() {
   console.log("3");
   await wait(1000);
@@ -58,102 +43,103 @@ async function countdown() {
   await wait(1000);
   console.log("1");
   await wait(1000);
-  console.log("Chiến!");
+  console.log("Bắt đầu!");
 }
 
 countdown();
-console.log("Đang tải bản đồ...");
+console.log("Đang nạp tài nguyên nền...");
+// Thứ tự in ra:
 // 3
-// Đang tải bản đồ...
+// Đang nạp tài nguyên nền...
 // 2
 // 1
-// Chiến!
+// Bắt đầu!
 ```
 
-Để ý thứ tự in. `countdown` in "3" rồi gặp `await`, tạm dừng. Trong lúc đó code bên ngoài chạy tiếp và in "Đang tải bản đồ...". Chỉ hàm `async` chờ, phần còn lại của trang không bị chặn.
+Nhìn thứ tự in là thấy ngay điểm hay của bất đồng bộ: `countdown` gặp `await` đầu tiên thì nhường luồng để dòng `"Đang nạp tài nguyên nền..."` chạy trước.
 
-Hàm `async` luôn trả về một Promise. Muốn lấy giá trị nó `return` thì cũng phải `await`.
+Hai quy tắc cần nhớ:
 
-> **Lỗi hay gặp:** dùng `await` trong hàm thường. JS báo `SyntaxError: await is only valid in async functions and the top level bodies of modules`. Thêm `async` trước `function` là xong.
+- `await` chỉ dùng được bên trong hàm có từ khóa `async`, hoặc ở cấp ngoài cùng của một ES Module (`<script type="module">`).
+- Một hàm `async` **luôn luôn** trả về một Promise, kể cả khi bạn `return 42`.
 
-## fetch một file JSON
+## Tải dữ liệu bằng `fetch` và bắt lỗi với `try / catch / finally`
 
-Giả sử cạnh `index.html` có file `level1.json`:
+Giả sử dự án có file `level1.json` (hoặc một API endpoint) trả về cấu hình màn chơi:
 
 ```json
 { "name": "Rừng tối", "enemies": ["Slime", "Goblin"], "timeLimit": 90 }
 ```
 
-Tải và dùng nó:
+Cách viết chuẩn thực chiến luôn kèm kiểm tra `response.ok` và dọn trạng thái loading trong `finally`:
 
 ```js
-async function loadLevel(file) {
-  const response = await fetch(file);
-  const level = await response.json();
-  return level;
-}
+async function loadLevel(url) {
+  let isLoading = true;
 
-const level = await loadLevel("level1.json");
-console.log(level.name);           // Rừng tối
-console.log(level.enemies.length); // 2
-```
-
-Có hai lần `await`. Lần đầu chờ server trả lời. Lần hai chờ đọc hết nội dung và đổi từ [JSON](/docs/javascript/json) sang object. `response.json()` cũng trả về Promise.
-
-Dòng `await loadLevel(...)` ở ngoài hàm chỉ chạy được trong module (`<script type="module">`). Trong script thường thì gọi bên trong một hàm `async` khác.
-
-`fetch` cần trang chạy qua một server. Mở file `index.html` bằng cách nhấp đúp (địa chỉ bắt đầu bằng `file://`) thì trình duyệt chặn `fetch`. Dùng tiện ích Live Server của VS Code, hoặc chạy `npx serve` trong thư mục dự án.
-
-## Bắt lỗi với try/catch
-
-Mạng có thể rớt, file có thể sai tên. Promise bị rejected thì `await` ném ra lỗi, và không bắt thì hàm dừng giữa chừng. Bọc trong `try...catch`:
-
-```js
-async function loadLevel(file) {
   try {
-    const response = await fetch(file);
+    const response = await fetch(url);
     if (!response.ok) {
-      throw new Error(`Không tải được ${file}: ${response.status}`);
+      throw new Error(`Lỗi HTTP ${response.status} khi tải ${url}`);
     }
     return await response.json();
   } catch (error) {
-    console.error(error.message);
+    console.error("Không tải được màn chơi:", error.message);
     return null;
+  } finally {
+    isLoading = false; // luôn chạy dù thành công hay lỗi, rất hợp để tắt spinner
   }
 }
-
-const level = await loadLevel("level99.json");
-// Không tải được level99.json: 404
-console.log(level); // null
 ```
 
-Chỗ dễ sót: `fetch` không coi lỗi 404 là thất bại. Server trả lời "không có file" vẫn là một câu trả lời, nên Promise vẫn fulfilled. Phải tự kiểm tra `response.ok` và tự `throw` lỗi.
+Có hai chi tiết cực quan trọng ở đoạn code trên mà người mới rất hay bỏ sót:
 
-Code trong `try` chạy bình thường. Dòng nào ném lỗi thì nhảy thẳng xuống `catch`, bỏ qua các dòng còn lại trong `try`. Biến `error` chứa thông tin lỗi, `error.message` là câu mô tả.
+1. **Phải `await` hai lần:** lần đầu chờ server trả phần header (`fetch`), lần hai chờ đọc xong thân dữ liệu và giải mã [JSON](/docs/javascript/json) (`response.json()`).
+2. **`fetch` không coi mã 404 hay 500 là lỗi mạng:** với `fetch`, chỉ khi rớt mạng hoặc bị chặn CORS thì Promise mới `rejected`. Server trả về 404 vẫn tính là có phản hồi, nên anh em bắt buộc kiểm tra `if (!response.ok)` và tự `throw` lỗi.
 
-## Bài tập
+Lưu ý môi trường chạy: nếu mở trực tiếp file `index.html` bằng cách nhấp đúp (địa chỉ `file://`), trình duyệt sẽ chặn `fetch` vì lý do bảo mật. Hãy chạy qua local server như tiện ích Live Server trong VS Code, Vite, hoặc gõ `npx serve` trong terminal.
 
-Viết hàm `async` tên `startGame()`: tải `config.json` (có dạng `{ "startHp": 100 }`), in `Bắt đầu với 100 máu`. Nếu tải lỗi thì dùng máu mặc định 50 và in `Dùng cấu hình mặc định`.
+## Chạy song song nhiều yêu cầu bằng `Promise.all`
 
-<details>
-<summary>Xem đáp án</summary>
+Khi tải một trang dashboard cần gọi cả thông tin người dùng lẫn danh sách thông báo, nếu viết hai dòng `await` nối tiếp nhau thì tổng thời gian chờ bị cộng dồn một cách lãng phí:
 
 ```js
-async function startGame() {
-  let startHp = 50;
+// Chậm: chờ xong user mới bắt đầu tải notifications
+const user = await fetchJson("/api/user");
+const notifications = await fetchJson("/api/notifications");
+
+// Nhanh: gửi cả hai cùng lúc, chờ cả hai xong
+const [userData, notifData] = await Promise.all([
+  fetchJson("/api/user"),
+  fetchJson("/api/notifications"),
+]);
+```
+
+Nếu hai yêu cầu độc lập nhau, `Promise.all` giúp giảm thời gian tải xuống gần một nửa. Trường hợp anh em muốn lấy kết quả của các yêu cầu thành công ngay cả khi một yêu cầu trong nhóm bị lỗi, hãy đổi sang `Promise.allSettled`.
+
+## Thử viết nhanh
+
+Viết hàm `async function loadConfig()` tải file `config.json` (có dạng `{ "startHp": 100 }`). Nếu tải được thì trả về `config.startHp`, còn nếu file không tồn tại (404) hoặc lỗi mạng thì in cảnh báo và trả về giá trị mặc định `50`.
+
+<details>
+<summary>Xem đáp án gợi ý</summary>
+
+```js
+async function loadConfig() {
   try {
     const response = await fetch("config.json");
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
     const config = await response.json();
-    startHp = config.startHp;
-  } catch {
-    console.log("Dùng cấu hình mặc định");
+    return config.startHp ?? 50;
+  } catch (error) {
+    console.warn("Dùng cấu hình mặc định vì:", error.message);
+    return 50;
   }
-  console.log(`Bắt đầu với ${startHp} máu`);
 }
 
-startGame();
-// có file: Bắt đầu với 100 máu
+loadConfig().then((hp) => console.log(`Bắt đầu với ${hp} máu`));
 ```
 
 </details>

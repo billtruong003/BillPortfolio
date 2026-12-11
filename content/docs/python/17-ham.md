@@ -1,51 +1,48 @@
 ---
 title: "Hàm trong Python"
-description: "Hàm trong Python: định nghĩa bằng def, trả kết quả với return, tham số mặc định, gọi hàm bằng keyword arguments và phạm vi biến."
+description: "Định nghĩa và gọi hàm trong Python 3 với def, phân biệt print và return, dùng tham số mặc định tránh bẫy mutable default, keyword arguments và phạm vi biến."
 section: "Hàm"
 order: 17
-tags: ["hàm", "def", "return", "tham số"]
-image: /images/docs/python/ham.webp
-imageIdea: "Nhân vật anime vận hành một cỗ máy rèn vũ khí: bỏ vào phễu một thỏi sắt và viên ngọc, nhấn nút 'def forge()', đầu ra rơi xuống thanh kiếm sáng lấp lánh có gắn thẻ 'return'."
-imagePrompt: "Edit this image: the character is operating a magical forging machine. They drop an iron ingot and a gem into a funnel on top, press a big button labeled 'def forge()', and a shiny sword slides out of the output tray with a small tag reading 'return'. Keep the original art style, 16:9."
+tags: ["hàm", "def", "return", "tham số", "keyword arguments", "python"]
 ---
 
-Hàm là một đoạn code có tên, viết một lần rồi gọi lại bao nhiêu lần cũng được. Thay vì chép đi chép lại công thức tính sát thương ở mười chỗ, bạn gói nó vào hàm `calc_damage` và gọi hàm đó. Khi đổi công thức, chỉ sửa một chỗ.
+Viết script dài quá vài chục dòng mà cứ copy-paste cùng một công thức ở năm bảy chỗ là sớm muộn gì cũng dính bug: sửa chỗ này lại quên chỗ kia. Hàm (`function`) giúp bạn đóng gói một đoạn logic lại, đặt cho nó một cái tên dễ hiểu, rồi cần ở đâu thì gọi ra dùng ở đó.
 
 ## Định nghĩa và gọi hàm
 
-```python
-def show_welcome():
-    print("Chào mừng tới Làng Khởi Đầu")
-    print("Nhấn phím bất kỳ để tiếp tục")
+Dùng từ khóa `def`, tiếp theo là tên hàm viết theo chuẩn `snake_case` giống [biến](/docs/python/bien), cặp ngoặc tròn và dấu `:`:
 
-show_welcome()
-# Chào mừng tới Làng Khởi Đầu
-# Nhấn phím bất kỳ để tiếp tục
+```python
+def show_banner():
+    print("=== Asset Exporter v1.2 ===")
+    print("Sẵn sàng xử lý thư mục đầu vào")
+
+show_banner()
+# === Asset Exporter v1.2 ===
+# Sẵn sàng xử lý thư mục đầu vào
 ```
 
-`def`, tên hàm, cặp ngoặc, dấu `:`, rồi thân hàm thụt vào. Tên hàm đặt theo `snake_case` giống [biến](/docs/python/bien), thường bắt đầu bằng động từ: `show_menu`, `calc_damage`, `spawn_enemy`.
+Tên hàm nên bắt đầu bằng một động từ mô tả rõ nó làm gì: `calc_damage`, `resize_texture`, `load_config`.
 
-Định nghĩa hàm chưa chạy gì cả. Code bên trong chỉ chạy khi bạn gọi `show_welcome()`.
+Một điểm cần nhớ: Python đọc file từ trên xuống dưới, nên khối `def` phải đứng **trước** chỗ bạn gọi hàm. Gọi trước khi định nghĩa sẽ dính ngay `NameError: name '...' is not defined`.
 
-> **Lỗi hay gặp:** gọi hàm trước dòng `def`. Python chạy từ trên xuống, chưa gặp `def` thì chưa biết hàm đó tồn tại, báo `NameError: name 'show_welcome' is not defined`. Đặt các hàm ở đầu file.
+## Tham số đầu vào
 
-## Tham số
-
-Tham số là giá trị bạn đưa vào hàm lúc gọi:
+Tham số là những dữ liệu bạn truyền vào cho hàm xử lý:
 
 ```python
 def heal(hp, amount):
-    print(f"Hồi {amount} máu, từ {hp} lên {hp + amount}")
+    print(f"Hồi {amount} máu: {hp} -> {hp + amount}")
 
-heal(40, 25)  # Hồi 25 máu, từ 40 lên 65
-heal(10, 50)  # Hồi 50 máu, từ 10 lên 60
+heal(40, 25)  # Hồi 25 máu: 40 -> 65
+heal(10, 50)  # Hồi 50 máu: 10 -> 60
 ```
 
-Gọi thiếu hay thừa tham số đều lỗi: `heal(40)` báo `TypeError: heal() missing 1 required positional argument: 'amount'`.
+Truyền thiếu hoặc thừa tham số bắt buộc sẽ báo `TypeError`.
 
-## return
+## `print` khác `return` ở chỗ nào
 
-Chỗ người mới hay nhầm: `print` trong hàm chỉ **hiện** kết quả lên màn hình. Code gọi hàm không lấy được con số đó để tính tiếp.
+Người mới rất hay nhầm hai thứ này. `print()` chỉ đẩy chữ ra màn hình cho mắt người đọc, còn đoạn code gọi hàm không nhận lại được gì (Python mặc định trả về `None`).
 
 ```python
 def calc_damage(attack, defense):
@@ -55,12 +52,11 @@ result = calc_damage(50, 20)  # in ra 30
 print(result)                 # None
 ```
 
-Hàm không có `return` thì trả về `None`. Muốn lấy giá trị ra dùng tiếp, phải `return`:
+Muốn lấy kết quả ra để tính tiếp hoặc lưu vào biến, bạn phải dùng `return`:
 
 ```python
-def calc_damage(attack, defense):
-    damage = attack - defense
-    return max(damage, 1)   # ít nhất 1 sát thương
+def calc_damage(attack: int, defense: int) -> int:
+    return max(attack - defense, 1)  # sát thương tối thiểu là 1
 
 boss_hp = 500
 boss_hp -= calc_damage(50, 20)
@@ -68,61 +64,72 @@ boss_hp -= calc_damage(10, 99)
 print(boss_hp)  # 469
 ```
 
-`return` kết thúc hàm ngay lập tức. Code sau `return` trong cùng nhánh không chạy. Tận dụng điều này để thoát sớm:
+Ở ví dụ trên bạn sẽ thấy thêm chú thích kiểu `: int` và `-> int` (type hints). Python không ép buộc phải viết type hints lúc chạy, nhưng ở Python 3.12+ viết kèm chúng giúp VS Code gợi ý code chuẩn xác hơn và người đọc lướt qua biết ngay hàm nhận gì, trả gì.
+
+Ngay khi gặp `return`, hàm dừng lập tức. Anh em có thể tận dụng điểm này để viết **guard clause** (thoát sớm khi đầu vào không thỏa điều kiện), giữ code phẳng và dễ đọc:
 
 ```python
-def buy(gold, price):
+def buy(gold: int, price: int) -> int:
     if gold < price:
-        return gold          # không đủ tiền, giữ nguyên
+        return gold  # không đủ tiền thì giữ nguyên số dư
     return gold - price
 
 print(buy(100, 250))  # 100
 print(buy(300, 250))  # 50
 ```
 
-Trả nhiều giá trị thì ngăn cách bằng dấu phẩy, Python gói thành [tuple](/docs/python/tuple):
+Hàm trong Python còn trả được nhiều giá trị cùng lúc, thực chất là tự gói chúng thành một [tuple](/docs/python/tuple):
 
 ```python
-def split_loot(gold, players):
+def split_loot(gold: int, players: int) -> tuple[int, int]:
     return gold // players, gold % players
 
-each, left = split_loot(100, 3)
-print(each, left)  # 33 1
+each, leftover = split_loot(100, 3)
+print(each, leftover)  # 33 1
 ```
 
-## Tham số mặc định
+## Tham số mặc định và cái bẫy `bag=[]`
 
-Cho tham số một giá trị sẵn, người gọi không truyền thì dùng giá trị đó:
+Bạn có thể gán giá trị sẵn cho các tham số không bắt buộc. Tham số có giá trị mặc định luôn phải đứng sau tham số bắt buộc:
 
 ```python
-def spawn_enemy(name, hp=50, level=1):
+def spawn_enemy(name: str, hp: int = 50, level: int = 1) -> str:
     return f"{name} (lv{level}, {hp} máu)"
 
-print(spawn_enemy("Slime"))             # Slime (lv1, 50 máu)
-print(spawn_enemy("Orc", 120))          # Orc (lv1, 120 máu)
-print(spawn_enemy("Orc", 120, 5))       # Orc (lv5, 120 máu)
+print(spawn_enemy("Slime"))          # Slime (lv1, 50 máu)
+print(spawn_enemy("Orc", 120))       # Orc (lv1, 120 máu)
+print(spawn_enemy("Orc", 120, 5))    # Orc (lv5, 120 máu)
 ```
 
-Tham số có mặc định phải đứng sau tham số không có mặc định. `def spawn_enemy(hp=50, name):` báo `SyntaxError: parameter without a default follows parameter with a default`.
+> **Lỗi hay gặp:** Không bao giờ dùng `list` hoặc `dict` làm giá trị mặc định, kiểu `def add_item(item, bag=[]):`. Giá trị mặc định chỉ được Python tạo **đúng một lần** lúc định nghĩa hàm, nên mọi lần gọi sau sẽ dùng chung đúng cái list cũ đó và đồ của lần trước cứ dồn sang lần sau.
 
-> **Lỗi hay gặp:** dùng list làm giá trị mặc định, kiểu `def add_item(item, bag=[])`. List này được tạo **một lần** lúc định nghĩa hàm và dùng chung cho mọi lần gọi, nên đồ của lần gọi trước còn nằm lại ở lần gọi sau. Dùng `bag=None` rồi trong hàm viết `if bag is None: bag = []`.
-
-## Keyword arguments
-
-Gọi hàm bằng tên tham số thay vì thứ tự. Cách này rõ nghĩa hơn khi hàm có nhiều tham số:
+Cách viết chuẩn mỗi khi cần giá trị mặc định là `list` hay `dict`: đặt mặc định là `None`, rồi khởi tạo bên trong hàm:
 
 ```python
-print(spawn_enemy("Goblin", level=3))          # Goblin (lv3, 50 máu)
-print(spawn_enemy(level=2, hp=80, name="Bat")) # Bat (lv2, 80 máu)
+def add_item(item: str, bag: list[str] | None = None) -> list[str]:
+    if bag is None:
+        bag = []
+    bag.append(item)
+    return bag
+
+print(add_item("Kiếm"))  # ['Kiếm']
+print(add_item("Khiên")) # ['Khiên'] (không bị dính 'Kiếm' từ lần trước)
 ```
 
-Dòng đầu bỏ qua `hp` để nó giữ mặc định, chỉ đổi `level`. Không có keyword arguments thì phải truyền cả `hp` dù không muốn đổi.
+## Gọi hàm bằng keyword arguments
 
-Trộn hai kiểu được, nhưng tham số theo vị trí phải đứng trước: `spawn_enemy(name="Bat", 80)` báo `SyntaxError`.
+Khi hàm có nhiều tham số, gọi theo tên (keyword arguments) giúp bạn bỏ qua các tham số ở giữa mà vẫn đọc hiểu ngay từng con số có ý nghĩa gì:
 
-## Biến trong hàm
+```python
+print(spawn_enemy("Goblin", level=3))           # Goblin (lv3, 50 máu)
+print(spawn_enemy(level=2, hp=80, name="Bat"))  # Bat (lv2, 80 máu)
+```
 
-Biến tạo bên trong hàm chỉ sống trong hàm đó:
+Có thể trộn tham số theo vị trí và theo tên trong cùng một lời gọi, miễn là phần theo vị trí luôn đứng trước phần theo tên.
+
+## Phạm vi biến trong hàm
+
+Biến bạn tạo ra bên trong hàm là biến cục bộ (local), nó chỉ tồn tại trong lúc hàm đó chạy:
 
 ```python
 def roll_crit():
@@ -134,19 +141,17 @@ print(crit_bonus)
 # NameError: name 'crit_bonus' is not defined
 ```
 
-Muốn lấy giá trị ra ngoài thì dùng `return`, đừng cố đọc biến bên trong hàm. Hàm nhận dữ liệu qua tham số và trả kết quả qua `return` thì dễ hiểu và dễ kiểm tra hơn nhiều.
-
-Bài tiếp theo: hàm viết trên một dòng với [lambda](/docs/python/lambda).
+Đi làm thực tế, hàm càng ít phụ thuộc vào biến toàn cục (global) bên ngoài thì càng dễ test và dễ tái sử dụng: cứ đưa dữ liệu vào qua tham số rồi đẩy kết quả ra qua `return`.
 
 ## Bài tập
 
-Viết hàm `calc_reward(level, is_boss=False)` trả về số vàng: `level * 10`, nếu là boss thì nhân 5. Gọi cho quái level 3, và boss level 4 bằng keyword argument.
+Viết hàm `calc_reward(level, is_boss=False)` trả về lượng vàng rơi ra theo công thức `level * 10`, nếu là boss thì nhân thêm `5`. Gọi thử cho quái thường level `3`, và boss level `4` bằng keyword argument.
 
 <details>
 <summary>Xem đáp án</summary>
 
 ```python
-def calc_reward(level, is_boss=False):
+def calc_reward(level: int, is_boss: bool = False) -> int:
     gold = level * 10
     if is_boss:
         gold *= 5

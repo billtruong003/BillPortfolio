@@ -1,135 +1,104 @@
 ---
-title: "Biến trong JavaScript"
-description: "Khai báo biến trong JavaScript bằng let và const, vì sao không dùng var nữa, quy tắc đặt tên và lỗi ReferenceError hay gặp."
+title: "Biến trong JavaScript: const, let và lý do bỏ var"
+description: "Cách khai báo biến trong JavaScript hiện đại với const và let, giải thích cơ chế tham chiếu của const, lý do không nên dùng var và cách xử lý ReferenceError."
 section: "Cơ bản"
 order: 5
-tags: ["biến", "let", "const", "var"]
-image: /images/docs/javascript/bien.webp
-imageIdea: "Nhân vật anime xếp hai loại hũ lên kệ: hũ nắp mở ghi 'let hp' đang được đổ thêm nước máu, hũ khoá kín bằng ổ khoá ghi 'const MAX_HP'."
-imagePrompt: "Edit this image: the character arranges jars on a shelf, an open jar labeled 'let hp' being refilled with red liquid, and a jar sealed with a small padlock labeled 'const MAX_HP = 100'. Keep the original art style, 16:9."
+tags: ["biến javascript", "const", "let", "var", "scope"]
 ---
 
-Biến là một cái tên gắn với một giá trị. Máu của nhân vật, điểm số, tên người chơi: mỗi thứ nằm trong một biến để code đọc và đổi được. JavaScript hiện nay khai báo biến bằng hai từ khóa: `let` và `const`.
+Mở bất kỳ file JavaScript nào lên, thứ xuất hiện dày đặc nhất luôn là biến: tên người dùng, tổng tiền giỏ hàng, trạng thái đang mở menu hay điểm số hiện tại. Hiểu ngắn gọn, biến là một cái tên bạn đặt để giữ lấy một giá trị, giúp code đọc ra và thay đổi khi cần.
 
-## Khai báo bằng let
+Trong JavaScript hiện đại (từ ES6 trở đi), chúng ta chỉ cần dùng hai từ khóa: **`const`** và **`let`**.
 
-Dùng `let` cho giá trị sẽ đổi trong lúc chơi.
+## Mặc định hãy dùng `const`
+
+`const` dùng cho biến **không gán lại** giá trị mới sau khi khởi tạo. Nếu bạn lỡ gán đè lên nó, JS sẽ chặn ngay lúc chạy bằng `TypeError`:
+
+```js
+const MAX_UPLOAD_MB = 10;
+const appName = "TaskBoard";
+
+// MAX_UPLOAD_MB = 20; // TypeError: Assignment to constant variable.
+```
+
+Một thói quen cực kỳ tốt trong JS hiện đại: **luôn gõ `const` trước**, chỉ khi nào thực sự cần gán lại giá trị cho biến đó thì mới đổi sang `let`. Sau này đọc lại file dài vài trăm dòng, nhìn thấy `const` là đầu óc nhẹ gánh ngay vì biết chắc cái tên đó không bị ai gán sang thứ khác giữa chừng.
+
+Có một điểm nhiều bạn hay hiểu nhầm: `const` chỉ khóa việc **gán lại biến**, chứ không đóng băng dữ liệu bên trong [mảng](/docs/javascript/mang) hay [object](/docs/javascript/object). Bạn vẫn thêm phần tử vào mảng hoặc sửa thuộc tính object bình thường:
+
+```js
+const tags = ["js", "web"];
+tags.push("frontend");
+console.log(tags); // [ 'js', 'web', 'frontend' ]
+
+// Gán cả mảng mới vào biến tags thì mới bị lỗi:
+// tags = []; // TypeError: Assignment to constant variable.
+```
+
+## Khi nào dùng `let`
+
+Khi giá trị của biến cần thay đổi theo thời gian (như bộ đếm, số máu còn lại, trạng thái đang tải), hãy dùng `let`:
 
 ```js
 let hp = 100;
-let playerName = "Aki";
-let isAlive = true;
+let isLoading = true;
+
+hp = 80;
+hp += 15;
+isLoading = false;
+
+console.log(hp, isLoading); // 95 false
 ```
 
-Đọc dòng đầu: tạo biến tên `hp`, gán giá trị `100`. Khác với C# hay Java, JS không bắt bạn ghi kiểu dữ liệu. Biến tự mang kiểu của giá trị đang giữ.
+Khác với C# hay Java, JS là ngôn ngữ kiểu động nên bạn không cần ghi tên kiểu phía trước `let` hay `const`. Khi cập nhật lại giá trị, chỉ gọi tên biến chứ không viết lại từ khóa `let`. Nếu lỡ gõ `let hp = 80;` lần thứ hai trong cùng khối `{ }`, JS sẽ báo `SyntaxError: Identifier 'hp' has already been declared`.
 
-Đổi giá trị thì chỉ viết tên, không viết lại `let`:
+## Vì sao code mới không dùng `var` nữa
 
-```js
-let hp = 100;
-hp = 80;        // trúng đòn
-hp = hp + 15;   // uống bình máu
-console.log(hp); // 95
-```
+Đọc bài cũ trên mạng hoặc code legacy, anh em vẫn sẽ bắt gặp `var`. Nó vẫn chạy để giữ tương thích cho web cũ, nhưng có hai cái bẫy khiến `let` và `const` ra đời để thay thế:
 
-> **Lỗi hay gặp:** viết `let hp = 80;` lần thứ hai trong cùng một khối. JS báo `SyntaxError: Identifier 'hp' has already been declared`. Lần gán sau chỉ cần `hp = 80;`.
-
-## Khai báo bằng const
-
-Dùng `const` cho giá trị không gán lại. Gán lại sẽ báo lỗi ngay lúc chạy.
-
-```js
-const MAX_HP = 100;
-MAX_HP = 120; // TypeError: Assignment to constant variable.
-```
-
-Thói quen tốt: mặc định dùng `const`, chỉ đổi sang `let` khi thật sự cần gán lại. Đọc code thấy `const` là biết giá trị đó đứng yên, bớt một thứ phải theo dõi.
-
-`const` chặn gán lại, không chặn sửa bên trong. Với [mảng](/docs/javascript/mang) và [object](/docs/javascript/object), bạn vẫn thêm phần tử hay đổi thuộc tính được:
-
-```js
-const inventory = ["kiếm"];
-inventory.push("khiên");
-console.log(inventory); // [ 'kiếm', 'khiên' ]
-
-inventory = []; // TypeError: Assignment to constant variable.
-```
-
-## Vì sao không dùng var nữa
-
-Code cũ trên mạng hay dùng `var`. Nó vẫn chạy, nhưng có hai cái bẫy mà `let` và `const` đã sửa.
-
-Bẫy thứ nhất: `var` không bị giới hạn trong khối `{ }`. Biến tạo trong `if` lọt ra ngoài.
+**Thứ nhất, `var` bỏ qua phạm vi khối `{ }` (block scope).** Biến tạo bằng `var` bên trong `if` hay vòng `for` vẫn rò rỉ ra ngoài khối đó:
 
 ```js
 if (true) {
-  var bonus = 50;
+  var leaked = 50;
 }
-console.log(bonus); // 50, dù bonus sinh ra trong if
+console.log(leaked); // 50 (vẫn đọc được ngoài if!)
 
 if (true) {
-  let reward = 50;
+  let scoped = 50;
 }
-console.log(reward); // ReferenceError: reward is not defined
+// console.log(scoped); // ReferenceError: scoped is not defined
 ```
 
-Với `let`, biến chỉ sống trong khối nó được tạo. Muốn dùng ở ngoài thì khai báo ở ngoài. Luật rõ ràng hơn, ít bị ghi đè nhầm.
+Với `let` và `const`, biến sinh ra trong cặp `{ }` nào thì chỉ sống gọn trong cặp ngoặc đó. Code đỡ bị tình trạng biến chỗ này âm thầm đè lên chỗ kia.
 
-Bẫy thứ hai: `var` cho khai báo lại cùng tên mà không báo gì. Hai đoạn code cùng đặt tên `var score` là âm thầm đè lên nhau.
+**Thứ hai, `var` cho phép khai báo trùng tên mà không hề cảnh báo:**
 
 ```js
 var score = 10;
-var score = 0; // không lỗi, điểm cũ mất
+var score = 0; // không báo lỗi, giá trị 10 biến mất lúc nào không hay
 ```
 
-Kết luận: code mới chỉ dùng `let` và `const`. Gặp `var` trong code cũ thì hiểu nó là gì, không cần viết theo.
+Chốt gọn: khi học code cũ thấy `var` thì biết nó là cách khai báo đời trước, còn code bạn tự viết cứ nhất quán dùng `const` và `let`.
 
-## ReferenceError
+## Làm quen với lỗi `ReferenceError`
 
-Lỗi hay gặp nhất với biến là dùng một tên chưa khai báo.
+Lỗi phổ biến nhất khi mới làm việc với biến là `ReferenceError`, thường xoay quanh ba nguyên nhân:
 
-```js
-console.log(gold); // ReferenceError: gold is not defined
-```
-
-Có ba nguyên nhân thường gặp:
-
-- Gõ sai tên: khai báo `playerHp` nhưng dùng `playerHP`. JS [phân biệt hoa thường](/docs/javascript/cu-phap-va-comment).
-- Dùng biến ở ngoài khối nó được tạo, như ví dụ `reward` ở trên.
-- Dùng biến trước dòng khai báo:
+1. **Gõ sai tên hoặc sai hoa thường:** khai báo `totalPrice` nhưng bên dưới lại gọi `totalprice`.
+2. **Gọi biến ngoài phạm vi sống:** tạo bằng `let`/`const` trong `if` rồi ra ngoài đem in.
+3. **Đọc biến trước dòng khai báo:**
 
 ```js
 console.log(level); // ReferenceError: Cannot access 'level' before initialization
 let level = 1;
 ```
 
-Đọc kỹ tên biến trong thông báo lỗi. Nó cho bạn biết chính xác tên nào đang bị thiếu.
+Mỗi khi gặp dòng chữ đỏ `ReferenceError`, cứ đọc đúng tên biến trong thông báo lỗi rồi dò ngược lên phía trên là ra ngay.
 
-## Quy tắc đặt tên
+## Quy tắc đặt tên biến
 
-- Bắt đầu bằng chữ cái, `_` hoặc `$`. Không bắt đầu bằng số: `player1` được, `1player` thì không.
-- Không có dấu cách: `moveSpeed`, không phải `move speed`.
-- Không dùng từ khóa như `let`, `if`, `function`, `class`.
-- Biến thường viết `camelCase`: `enemyCount`, `isGameOver`.
+- Chỉ bắt đầu bằng chữ cái, `_` hoặc `$`, tuyệt đối không bắt đầu bằng chữ số (`item1` hợp lệ, `1item` bị lỗi).
+- Không chứa khoảng trắng và không trùng từ khóa của JS (`let`, `const`, `return`, `class`, `if`...).
+- Đặt tên có nghĩa theo kiểu `camelCase`: `cartTotal`, `unreadCount`, `isDarkMode` luôn dễ bảo trì hơn `a`, `b`, `x1`.
 
-Tên nên nói lên ý nghĩa. `enemyCount` dễ đọc hơn `n` rất nhiều.
-
-## Bài tập
-
-Khai báo biến cho một con quái: tên "Slime" (không đổi), máu 30, tốc độ 1.5. Cho nó mất 12 máu rồi in máu còn lại. Chọn `let` hay `const` cho từng biến.
-
-<details>
-<summary>Xem đáp án</summary>
-
-Tên và tốc độ không đổi nên dùng `const`. Máu bị trừ nên dùng `let`.
-
-```js
-const enemyName = "Slime";
-const enemySpeed = 1.5;
-let enemyHp = 30;
-
-enemyHp = enemyHp - 12;
-console.log(enemyName, enemyHp); // Slime 18
-```
-
-</details>
+Nắm được cách giữ dữ liệu bằng biến rồi, mời anh em qua trang [Kiểu dữ liệu trong JavaScript](/docs/javascript/kieu-du-lieu) để xem bên trong biến có thể chứa những loại giá trị nào nha.

@@ -1,47 +1,29 @@
 ---
-title: "If else trong JavaScript"
-description: "Rẽ nhánh trong JavaScript với if, else if, else, toán tử ba ngôi, và các giá trị truthy, falsy hay làm người mới rẽ nhầm nhánh."
+title: "Câu lệnh if else và Truthy/Falsy trong JavaScript"
+description: "Cách rẽ nhánh trong JavaScript bằng if, else if, else, toán tử ba ngôi (? :) và bảng các giá trị truthy, falsy cần nắm để tránh lỗi logic ngầm."
 section: "Điều khiển luồng"
 order: 12
-tags: ["if", "else", "điều kiện", "truthy", "falsy"]
-image: /images/docs/javascript/if-else.webp
-imageIdea: "Nhân vật anime đứng giữa ngã ba trong hầm ngục, biển chỉ đường ghi 'if (hp > 50)' trỏ vào phòng boss và 'else' trỏ về phía suối hồi máu."
-imagePrompt: "Edit this image: the character stands at a fork in a dungeon corridor, a wooden signpost reads 'if (hp > 50)' pointing toward a boss door and 'else' pointing toward a glowing healing fountain. Keep the original art style, 16:9."
+tags: ["if else javascript", "toán tử ba ngôi", "truthy", "falsy", "điều kiện"]
 ---
 
-`if` cho code chọn đường: nếu điều kiện đúng thì làm việc này, không thì làm việc khác. Game nào cũng đầy những lựa chọn như vậy: hết máu thì game over, đủ điểm thì lên level, có chìa khóa thì mở cửa.
+Từ nãy tới giờ code của mình hầu như chỉ chạy thẳng một mạch từ trên xuống dưới. Nhưng một ứng dụng web hay trò chơi thực tế luôn phải ra quyết định: người dùng chưa đăng nhập thì đẩy về trang login, giỏ hàng trống thì khóa nút thanh toán, máu về 0 thì hiện màn hình kết thúc. Câu lệnh `if...else` chính là công cụ để code rẽ nhánh theo từng tình huống.
 
-## if
+## `if`, `else` và `else if`
 
-Điều kiện đặt trong ngoặc tròn. Đúng thì chạy khối trong ngoặc nhọn.
-
-```js
-const hp = 0;
-
-if (hp <= 0) {
-  console.log("Game over");
-}
-// Game over
-```
-
-## if else
-
-Thêm `else` cho trường hợp điều kiện sai.
+Biểu thức điều kiện nằm trong cặp ngoặc tròn `(...)`. Nếu kết quả là đúng, JavaScript thực thi khối lệnh trong `{ ... }`; ngược lại nó nhảy sang nhánh `else` (nếu có):
 
 ```js
-const hasKey = false;
+const hasPermission = false;
 
-if (hasKey) {
-  console.log("Cửa mở");
+if (hasPermission) {
+  console.log("Mở bảng quản trị");
 } else {
-  console.log("Cần tìm chìa khóa");
+  console.log("Bạn không có quyền truy cập");
 }
-// Cần tìm chìa khóa
+// Bạn không có quyền truy cập
 ```
 
-## else if
-
-Nhiều trường hợp thì nối bằng `else if`. JS kiểm tra từ trên xuống, gặp điều kiện đúng đầu tiên thì chạy khối đó và bỏ qua phần còn lại.
+Khi có từ ba kịch bản trở lên, bạn nối thêm `else if`. JS kiểm tra tuần tự từ trên xuống dưới, hễ gặp nhánh đầu tiên thỏa mãn là chạy nhánh đó rồi **bỏ qua toàn bộ phần còn lại**:
 
 ```js
 const score = 850;
@@ -58,90 +40,66 @@ if (score >= 1000) {
 // Hạng A
 ```
 
-Thứ tự có ý nghĩa. Người mới hay viết điều kiện rộng lên trước:
+Thứ tự viết điều kiện ở đây rất quan trọng. Nếu bạn lỡ đảo `score >= 400` lên đầu tiên, thì điểm `850` hay thậm chí `1500` đều bị giữ lại ở nhánh `Hạng B` và không bao giờ chạm được tới nhánh `Hạng S`. Nguyên tắc dễ nhớ: **đặt điều kiện chặt nhất hoặc ngưỡng cao nhất lên trên cùng**.
 
-```js
-if (score >= 400) {
-  console.log("Hạng B");
-} else if (score >= 1000) {
-  console.log("Hạng S"); // không bao giờ chạy tới
-}
-```
+Một lỗi gõ phím khá âm thầm nữa là nhầm `===` thành một dấu `=`: ví dụ viết `if (hp = 0)` với biến `let hp`. Một dấu `=` là phép gán, nó vừa âm thầm xóa sạch `hp` về `0`, vừa trả về `0` (bị hiểu là sai) nên nhánh `if` không chạy và cũng chẳng có thông báo lỗi nào hiện ra. Dùng `const` bất cứ khi nào có thể sẽ giúp bạn phát hiện ngay lỗi gõ nhầm này bằng `TypeError`.
 
-850 thoả `>= 400` ngay nhánh đầu, nên nhánh hạng S không bao giờ được xét. Cách đúng: điều kiện chặt nhất đặt trên cùng.
+## Toán tử ba ngôi (`? :`) cho lựa chọn ngắn gọn
 
-> **Lỗi hay gặp:** viết `if (hp = 0)` thay vì `if (hp === 0)`. Một dấu bằng là phép gán: `hp` bị gán thành 0, và điều kiện là giá trị 0 nên sai. Không có lỗi nào báo, chỉ có máu tự dưng về 0. Nếu `hp` là `const` thì bạn may mắn hơn: JS báo `TypeError: Assignment to constant variable.`
-
-## Toán tử ba ngôi
-
-Khi chỉ cần chọn một trong hai giá trị, `if else` viết dài bốn năm dòng. Toán tử ba ngôi gọn hơn: `điều kiện ? giá trị khi đúng : giá trị khi sai`.
+Nếu chỉ cần chọn một trong hai giá trị để gán vào biến hoặc chèn vào giao diện, viết nguyên cụm `if...else` năm dòng nhìn hơi cồng kềnh. Toán tử ba ngôi rút tất cả về một dòng theo khuôn `điều kiện ? giá trị đúng : giá trị sai`:
 
 ```js
 const hp = 25;
-const status = hp > 30 ? "Khoẻ" : "Nguy hiểm";
-console.log(status); // Nguy hiểm
-```
+const statusText = hp > 30 ? "Ổn định" : "Nguy hiểm";
+console.log(statusText); // "Nguy hiểm"
 
-Hay dùng khi gán hoặc ghép chuỗi:
-
-```js
 const lives = 1;
 console.log(`Còn ${lives} mạng${lives === 1 ? " (mạng cuối!)" : ""}`);
 // Còn 1 mạng (mạng cuối!)
 ```
 
-Đừng lồng nhiều tầng ba ngôi vào nhau. Quá hai lựa chọn thì quay về `if else if` cho dễ đọc.
+Lời khuyên cá nhân của mình: chỉ dùng toán tử ba ngôi cho đúng hai nhánh đơn giản. Tuyệt đối đừng lồng ba bốn dấu `? :` vào nhau trên một dòng, sau một tuần quay lại đọc chính bạn cũng phải mất cả phút mới lần ra nổi luồng chạy. Nhiều hơn hai nhánh cứ quay về `if...else if` cho sáng sủa.
 
-## Truthy và falsy
+## Truthy và Falsy: luật ngầm của `if` trong JavaScript
 
-Điều kiện trong `if` không nhất thiết là `true` hay `false`. JS tự đổi mọi giá trị sang boolean. Chỉ có đúng các giá trị sau bị coi là sai (falsy):
+Trong JavaScript, thứ đặt bên trong `if (...)` không nhất thiết phải là `true` hay `false`. JS sẽ tự động quy đổi mọi giá trị về boolean để quyết định rẽ nhánh.
+
+Tin tốt là bạn chỉ cần nhớ đúng danh sách các giá trị bị coi là **falsy** (tương đương `false`):
 
 - `false`
-- `0`
+- `0`, `-0` và `0n` (BigInt 0)
 - `""` (chuỗi rỗng)
 - `null`
 - `undefined`
 - `NaN`
 
-Mọi thứ khác đều là đúng (truthy), kể cả `"0"`, `"false"`, mảng rỗng `[]` và object rỗng `{}`.
+Mọi thứ còn lại trong ngôn ngữ đều là **truthy** (tương đương `true`), bao gồm cả những thứ thoạt nhìn tưởng là rỗng như chuỗi `"0"`, chuỗi `"false"`, mảng rỗng `[]` và object rỗng `{}`.
 
 ```js
-const playerName = "";
-if (playerName) {
-  console.log(`Chào ${playerName}`);
+const username = "";
+
+if (username) {
+  console.log(`Xin chào ${username}`);
 } else {
-  console.log("Nhập tên đi");
+  console.log("Tên người dùng đang để trống");
 }
-// Nhập tên đi
+// Tên người dùng đang để trống
 ```
 
-Dùng truthy cho gọn thì được, nhưng có cái bẫy khi giá trị hợp lệ lại là `0`:
+Viết gọn kiểu `if (username)` rất tiện cho chuỗi hoặc kiểm tra object có tồn tại không, nhưng hãy cẩn thận với **hai cái bẫy kinh điển**:
 
-```js
-const gold = 0;
-if (gold) {
-  console.log(`Bạn có ${gold} vàng`);
-} else {
-  console.log("Không tìm thấy dữ liệu vàng");
-}
-// Không tìm thấy dữ liệu vàng
-```
+1. **Khi số `0` là giá trị hợp lệ:** nếu một người dùng có `balance = 0` và bạn viết `if (balance)`, nhánh `else` sẽ chạy vì `0` là falsy. Với số, hãy so sánh tường minh như `if (balance !== undefined)` hoặc `if (balance >= 0)`.
+2. **Kiểm tra mảng rỗng:** vì `[]` là **truthy**, nên `if (cart)` luôn đúng kể cả khi giỏ hàng không có món nào. Để kiểm tra mảng trống, luôn viết `if (cart.length === 0)`.
 
-Người chơi có 0 vàng thật, nhưng code lại nghĩ là mất dữ liệu. Cách đúng: so sánh rõ ràng với thứ bạn thật sự muốn kiểm tra.
+## Thử sức nhanh
 
-```js
-if (gold !== undefined) {
-  console.log(`Bạn có ${gold} vàng`); // Bạn có 0 vàng
-}
-```
+Viết một đoạn kiểm tra kỹ năng dựa trên biến `mana`:
 
-Tương tự, mảng rỗng là truthy. Muốn kiểm tra kho đồ trống thì dùng `inventory.length === 0`, không dùng `if (!inventory)`.
+- Từ `20` trở lên: in `"Cầu lửa!"`
+- Từ `5` đến dưới `20`: in `"Đánh thường"`
+- Dưới `5`: in `"Hết mana"`
 
-Xem thêm các toán tử so sánh và `??` ở trang [Toán tử](/docs/javascript/toan-tu). Khi một biến có nhiều giá trị cố định để so, [switch](/docs/javascript/switch) có thể gọn hơn.
-
-## Bài tập
-
-Viết code cho nút tấn công: nếu `mana` từ 20 trở lên thì in "Cầu lửa!", nếu từ 5 tới dưới 20 thì in "Đánh thường", còn lại in "Hết mana". Thử với `mana = 12`. Sau đó dùng toán tử ba ngôi gán `label` là "Sẵn sàng" nếu `mana >= 20`, không thì "Đang hồi".
+Sau đó dùng toán tử ba ngôi tạo biến `buttonLabel` nhận `"Sẵn sàng"` nếu `mana >= 20`, ngược lại nhận `"Đang hồi"`. Chạy thử với `mana = 12`.
 
 <details>
 <summary>Xem đáp án</summary>
@@ -158,8 +116,10 @@ if (mana >= 20) {
 }
 // Đánh thường
 
-const label = mana >= 20 ? "Sẵn sàng" : "Đang hồi";
-console.log(label); // Đang hồi
+const buttonLabel = mana >= 20 ? "Sẵn sàng" : "Đang hồi";
+console.log(buttonLabel); // "Đang hồi"
 ```
 
 </details>
+
+Trong trường hợp bạn cần so sánh một biến với nhiều giá trị cố định rời rạc (ví dụ trạng thái đơn hàng hoặc phím bấm điều hướng), câu lệnh ở bài kế tiếp [Switch trong JavaScript](/docs/javascript/switch) sẽ giúp code gọn hơn `else if` rất nhiều.

@@ -1,66 +1,32 @@
 ---
 title: "Nhập dữ liệu từ bàn phím trong C#"
-description: "Đọc dữ liệu người dùng gõ vào bằng Console.ReadLine trong C#, đổi sang số với int.Parse hoặc int.TryParse và tránh lỗi FormatException."
+description: "Đọc input bằng Console.ReadLine(), xử lý kiểu nullable string?, chuyển sang số an toàn bằng TryParse và lưu ý CultureInfo với số thực."
 section: "Cơ bản"
 order: 8
 tags: ["nhập dữ liệu", "Console.ReadLine", "int.TryParse"]
-image: /images/docs/csharp/nhap-du-lieu.webp
-imageIdea: "Nhân vật anime làm lính gác cổng thành, cầm sổ hỏi tên người đến, một lữ khách đưa tờ giấy ghi 'năm mươi' thay vì '50' và nhân vật nhíu mày giơ biển 'FormatException'."
-imagePrompt: "Edit this image: the character is a castle gate guard holding a ledger titled 'Console.ReadLine()'. A traveler hands over a paper that says 'năm mươi' instead of '50', and the guard frowns while holding up a small sign reading 'FormatException'. Keep the original art style, 16:9."
 ---
 
-Chương trình thú vị hơn khi người chơi được gõ vào: nhập tên nhân vật, chọn số lượng vật phẩm muốn mua. Trong C# chạy trên cửa sổ dòng lệnh, bạn đọc những gì người dùng gõ bằng `Console.ReadLine`. Phần khó nằm ở chỗ đổi chữ họ gõ thành số mà không làm chương trình sập.
+Trên ứng dụng console, `Console.ReadLine()` sẽ đọc một dòng văn bản từ bàn phím cho tới lúc người dùng bấm Enter. Cái hay gây rắc rối ở phần này không phải là chuyện đọc chuỗi, mà là làm sao đổi chuỗi đó sang số an toàn để chương trình không bị sập giữa chừng.
 
-## Đọc một dòng với Console.ReadLine
-
-`Console.ReadLine()` dừng chương trình, chờ người dùng gõ rồi bấm Enter, sau đó trả về đúng dòng họ gõ dưới dạng `string`.
+## Đọc chuỗi với `Console.ReadLine()`
 
 ```csharp
 Console.Write("Nhập tên nhân vật: ");
 string? heroName = Console.ReadLine();
-Console.WriteLine("Chào mừng, " + heroName + "!");
+Console.WriteLine($"Chào mừng, {heroName}!");
 // Nhập tên nhân vật: Aki
 // Chào mừng, Aki!
 ```
 
-Dấu `?` sau `string` nghĩa là biến này có thể không có giá trị (`null`). `ReadLine` trả về `null` khi không còn gì để đọc, ví dụ lúc chương trình chạy mà không có bàn phím. Nếu bạn bỏ dấu `?`, VS Code sẽ gạch vàng cảnh báo CS8600. Code vẫn chạy, chỉ là C# nhắc bạn cẩn thận.
+Ở dòng nhắc nhập, anh em dùng `Console.Write` thay vì `WriteLine` để con trỏ đứng ngay trên cùng một dòng cho tự nhiên nhé.
 
-Dùng `Console.Write` cho câu hỏi để con trỏ nằm ngay sau dấu hai chấm, nhìn tự nhiên hơn.
+Kiểu trả về của `Console.ReadLine()` là `string?` (nullable string) vì luồng nhập vẫn có khả năng kết thúc và trả về `null` (như khi redirect file hoặc bấm `Ctrl+Z` / `Ctrl+D`). Nếu bỏ dấu `?`, trình biên dịch .NET 8 sẽ nhắc cảnh báo `CS8600`.
 
-## Chuỗi không phải số
+## Parse an toàn với `TryParse`
 
-Người mới hay đọc tuổi hay số lượng rồi cộng thẳng:
+Mọi thứ đọc từ `ReadLine()` đều ra `string`. Anh em không thể lấy chuỗi `"3"` đem nhân với số `15` được (compiler báo lỗi `CS0019` ngay).
 
-```csharp
-Console.Write("Mua bao nhiêu bình máu? ");
-string? input = Console.ReadLine();
-// int total = input * 15; // lỗi CS0019: không nhân string với int được
-```
-
-`ReadLine` luôn trả về chuỗi, kể cả khi người dùng gõ `3`. Chuỗi `"3"` chưa phải số `3`. Phải đổi kiểu trước.
-
-## int.Parse
-
-`int.Parse` đổi chuỗi thành số nguyên:
-
-```csharp
-Console.Write("Mua bao nhiêu bình máu? ");
-int amount = int.Parse(Console.ReadLine()!);
-int total = amount * 15;
-Console.WriteLine("Tổng: " + total + " vàng");
-// Mua bao nhiêu bình máu? 3
-// Tổng: 45 vàng
-```
-
-Dấu `!` sau `ReadLine()` là bạn nói với C#: "tôi chắc chắn chỗ này không null". Nó tắt cảnh báo, không đổi cách chạy.
-
-Vấn đề là người dùng không phải lúc nào cũng gõ đúng.
-
-> **Lỗi hay gặp:** người chơi gõ `ba` hoặc `3 bình` thay vì `3`. `int.Parse` không đổi được và chương trình dừng hẳn với `System.FormatException: The input string 'ba' was not in a correct format.` Gõ trống rồi bấm Enter cũng ra lỗi này.
-
-## int.TryParse
-
-`int.TryParse` thử đổi chuỗi. Đổi được thì trả về `true` và đặt số vào biến sau từ khoá `out`. Không đổi được thì trả về `false`, chương trình không sập.
+Còn nếu gọi `int.Parse(Console.ReadLine()!)`, chỉ cần người chơi lỡ gõ chữ (`"ba"`), gõ thêm đơn vị (`"3 bình"`) hay bấm Enter trống là chương trình văng `FormatException` lập tức. Trong thực tế, các bạn cứ tập thói quen mặc định dùng `int.TryParse` nha:
 
 ```csharp
 Console.Write("Mua bao nhiêu bình máu? ");
@@ -68,45 +34,52 @@ string? input = Console.ReadLine();
 
 if (int.TryParse(input, out int amount))
 {
-    Console.WriteLine("Tổng: " + amount * 15 + " vàng");
+    Console.WriteLine($"Tổng: {amount * 15} vàng");
 }
 else
 {
-    Console.WriteLine("Hãy nhập một con số.");
+    Console.WriteLine("Vui lòng nhập một số nguyên hợp lệ.");
 }
-// Mua bao nhiêu bình máu? ba
-// Hãy nhập một con số.
 ```
 
-`TryParse` nhận được cả `null`, nên không cần dấu `!`. Với dữ liệu người dùng gõ, luôn ưu tiên `TryParse`. Chỉ dùng `Parse` khi bạn chắc chắn chuỗi là số, như dữ liệu do chính bạn viết trong file cấu hình.
+`int.TryParse` trả về `true` nếu chuyển đổi ngon lành (đồng thời nhét kết quả vào biến `out int amount`) và trả về `false` nếu thất bại. Nó xử lý luôn cả trường hợp `null` nên anh em cũng không cần toán tử `!`.
 
-## Hỏi lại tới khi nhập đúng
+## Lặp lại cho tới khi input hợp lệ
 
-Kết hợp `TryParse` với vòng lặp `while` để hỏi lại cho tới khi người dùng gõ số hợp lệ:
+Anh em có thể kết hợp `TryParse` với vòng lặp `while` (xem kỹ hơn ở trang [Vòng lặp while](/docs/csharp/vong-lap-while)) để hỏi lại cho tới khi người chơi nhập đúng khoảng giá trị mong muốn:
 
 ```csharp
 int level;
 Console.Write("Chọn level (1-10): ");
 while (!int.TryParse(Console.ReadLine(), out level) || level < 1 || level > 10)
 {
-    Console.Write("Không hợp lệ, nhập lại: ");
+    Console.Write("Không hợp lệ, nhập lại (1-10): ");
 }
-Console.WriteLine("Vào level " + level);
-// Chọn level (1-10): mười
-// Không hợp lệ, nhập lại: 15
-// Không hợp lệ, nhập lại: 4
-// Vào level 4
+
+Console.WriteLine($"Vào level {level}");
 ```
 
-Vòng lặp `while` được giải thích kỹ ở trang [vòng lặp while](/docs/csharp/vong-lap-while).
+## Parse số thực và vấn đề dấu thập phân
 
-## Số thực
+Với số thực (`float.TryParse`, `double.TryParse`), chuyện máy hiểu dấu `.` hay `,` lại phụ thuộc vào ngôn ngữ hệ điều hành. Trên Windows đặt vùng Việt Nam (`vi-VN`), chuỗi `"1.5"` rất hay bị parse sai hoặc báo lỗi.
 
-Đọc số có phần thập phân thì dùng `double.TryParse` hoặc `float.TryParse`. Lưu ý: máy đặt định dạng Việt Nam dùng dấu phẩy làm dấu thập phân, nên `1.5` có thể không đổi được trong khi `1,5` thì được.
+Để parse nhất quán dấu chấm thập phân trên mọi máy (đặc biệt là lúc đọc file save, JSON, CSV hay các thông số kỹ thuật), anh em truyền thêm `CultureInfo.InvariantCulture` vào nhé:
+
+```csharp
+using System.Globalization;
+
+string rawSpeed = "5.5";
+if (float.TryParse(rawSpeed, NumberStyles.Float, CultureInfo.InvariantCulture, out float speed))
+{
+    Console.WriteLine(speed); // 5.5
+}
+```
+
+Sau này làm Unity, mỗi lần đọc text từ `TMP_InputField.text` (ô nhập liệu trên UI như số lượng giao dịch, sensitivity chuột...), anh em cũng áp dụng đúng mẫu `int.TryParse` / `float.TryParse` này thay vì `Parse` nha.
 
 ## Bài tập
 
-Hỏi người chơi có bao nhiêu vàng. Nếu nhập đúng số, in ra số bình máu mua được (mỗi bình 15 vàng). Nếu nhập sai, in "Số vàng không hợp lệ".
+Thử viết đoạn code hỏi người chơi nhập số vàng đang có: nếu là số nguyên hợp lệ và không âm, in ra số bình máu mua được (mỗi bình 15 vàng). Ngược lại, in `"Số vàng không hợp lệ"`.
 
 <details>
 <summary>Xem đáp án</summary>
@@ -114,17 +87,16 @@ Hỏi người chơi có bao nhiêu vàng. Nếu nhập đúng số, in ra số 
 ```csharp
 Console.Write("Bạn có bao nhiêu vàng? ");
 
-if (int.TryParse(Console.ReadLine(), out int gold))
+if (int.TryParse(Console.ReadLine(), out int gold) && gold >= 0)
 {
     int potions = gold / 15;
-    Console.WriteLine("Mua được " + potions + " bình máu");
+    Console.WriteLine($"Mua được {potions} bình máu");
 }
 else
 {
     Console.WriteLine("Số vàng không hợp lệ");
 }
-// Bạn có bao nhiêu vàng? 100
-// Mua được 6 bình máu
+// Ví dụ input 100 -> Mua được 6 bình máu
 ```
 
 </details>

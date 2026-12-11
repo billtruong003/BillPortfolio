@@ -1,164 +1,116 @@
 ---
 title: "Toán tử trong C#"
-description: "Các toán tử trong C#: số học, gán, so sánh, logic, tăng giảm ++ và --, cùng cái bẫy chia số nguyên khiến 7 / 2 ra 3."
+description: "Tổng hợp toán tử số học, gán, tăng giảm, so sánh và logic trong C#, cùng bẫy chia số nguyên và cơ chế short-circuit."
 section: "Cơ bản"
 order: 9
 tags: ["toán tử", "số học", "so sánh", "logic"]
-image: /images/docs/csharp/toan-tu.webp
-imageIdea: "Nhân vật anime chia 7 miếng bánh cho 2 bạn đồng hành, mỗi người được 3 miếng, miếng thứ 7 còn lại trên đĩa có cắm lá cờ ghi '7 % 2 = 1'."
-imagePrompt: "Edit this image: the character is sharing 7 slices of cake between 2 adventurer companions, each companion holds 3 slices, and one leftover slice on the plate has a tiny flag reading '7 % 2 = 1'. A chalkboard behind shows '7 / 2 = 3'. Keep the original art style, 16:9."
 ---
 
-Toán tử là các ký hiệu như `+`, `-`, `==`, `&&` dùng để tính toán, so sánh và kết hợp điều kiện. Trong game, gần như dòng code nào cũng có toán tử: trừ máu, cộng vàng, kiểm tra người chơi còn sống không.
+Có biến và kiểu dữ liệu rồi, giờ anh em mình sang các toán tử để tính toán, gán giá trị, so sánh và ghép điều kiện logic cho gameplay nhé.
 
 ## Toán tử số học
 
-| Toán tử | Ý nghĩa | Ví dụ | Kết quả |
+| Toán tử | Phép toán | Ví dụ | Kết quả |
 | --- | --- | --- | --- |
 | `+` | Cộng | `100 + 20` | `120` |
 | `-` | Trừ | `100 - 35` | `65` |
 | `*` | Nhân | `12 * 3` | `36` |
 | `/` | Chia | `20 / 4` | `5` |
-| `%` | Chia lấy dư | `17 % 5` | `2` |
+| `%` | Chia lấy dư (modulo) | `17 % 5` | `2` |
 
-```csharp
-int attack = 12;
-int critMultiplier = 2;
-int damage = attack * critMultiplier;
-Console.WriteLine(damage); // 24
-```
-
-`%` hay dùng để kiểm tra chẵn lẻ hoặc làm việc gì đó mỗi N lượt:
+Toán tử `%` anh em sẽ dùng rất nhiều khi cần lặp theo chu kỳ, xoay vòng chỉ số mảng, hoặc cho boss tung chiêu đặc biệt mỗi N lượt:
 
 ```csharp
 int turn = 9;
-Console.WriteLine(turn % 3 == 0); // True, lượt chia hết cho 3 thì boss hồi máu
+bool isBossHealTurn = turn % 3 == 0;
+Console.WriteLine(isBossHealTurn); // True
 ```
 
-## Chia số nguyên: 7 / 2 = 3
+### Chia số nguyên (`7 / 2 == 3`)
 
-Đây là cái bẫy mà gần như ai học C# cũng dính một lần.
+Khi cả hai vế đều là số nguyên (`int`, `long`), dấu `/` sẽ chia lấy phần nguyên và bỏ thẳng phần dư, không làm tròn nha:
 
 ```csharp
-Console.WriteLine(7 / 2);   // 3
-Console.WriteLine(7.0 / 2); // 3.5
+Console.WriteLine(7 / 2);    // 3
+Console.WriteLine(7.0 / 2);  // 3.5
+Console.WriteLine(7f / 2);   // 3.5
 ```
 
-Khi cả hai số đều là `int`, C# chia số nguyên: bỏ phần dư, không làm tròn. `7 / 2` ra `3`, không phải `3.5` hay `4`.
+> **Lỗi hay gặp:** tính tỉ lệ thanh máu kiểu `float ratio = hp / maxHp;` hoặc `int percent = hp / maxHp * 100;` khi cả `hp` và `maxHp` đều là `int`. Với `hp = 45`, `maxHp = 100`, phép `45 / 100` chia nguyên ra `0` trước khi gán sang `float` hay nhân `100`. Kết quả là thanh máu UI tụt thẳng về 0% dù nhân vật vẫn còn gần nửa cây.
 
-> **Lưu ý:** máy đặt định dạng Việt Nam sẽ in `3,5` thay vì `3.5`. Kết quả trong bài theo định dạng quốc tế.
-
-> **Lỗi hay gặp:** tính phần trăm máu kiểu `int percent = hp / maxHp * 100;`. Với `hp = 45`, `maxHp = 100`, phép `45 / 100` ra `0`, nhân 100 vẫn là `0`. Thanh máu hiện 0% dù nhân vật còn gần nửa máu.
-
-Cách sửa: nhân trước rồi chia, hoặc đổi một vế sang số thực.
+Muốn tính chuẩn, anh em ép ít nhất một vế sang số thực (xem lại trang [Ép kiểu](/docs/csharp/ep-kieu)) hoặc nhân trước rồi mới chia nếu đang làm phép tính số nguyên:
 
 ```csharp
 int hp = 45;
 int maxHp = 100;
 
-int wrong = hp / maxHp * 100;
-int right = hp * 100 / maxHp;
-double ratio = (double)hp / maxHp;
-
-Console.WriteLine(wrong); // 0
-Console.WriteLine(right); // 45
-Console.WriteLine(ratio); // 0.45
+float fillAmount = (float)hp / maxHp; // 0.45 (dùng cho Image.fillAmount trong Unity)
+int percent = hp * 100 / maxHp;       // 45
 ```
 
-Cách ép `(double)` được giải thích ở trang [ép kiểu](/docs/csharp/ep-kieu).
+## Toán tử gán và tăng giảm
 
-## Toán tử gán
-
-`=` gán giá trị bên phải vào biến bên trái. Các toán tử gán kết hợp giúp viết gọn:
+Các toán tử gán kết hợp giúp viết gọn phép cập nhật giá trị tại chỗ:
 
 ```csharp
 int gold = 100;
-gold += 50;  // gold = gold + 50
-gold -= 30;  // gold = gold - 30
-gold *= 2;   // gold = gold * 2
-gold /= 4;   // gold = gold / 4
-Console.WriteLine(gold); // 60
+gold += 50; // 150
+gold -= 30; // 120
+gold *= 2;  // 240
+gold /= 4;  // 60
 ```
 
-## Tăng giảm với ++ và --
+Toán tử `++` (tăng 1) và `--` (giảm 1) có hai kiểu đặt trước (prefix) và đặt sau (postfix):
 
-`++` cộng thêm 1, `--` trừ đi 1. Rất hay dùng để đếm.
-
-```csharp
-int killCount = 0;
-killCount++;
-killCount++;
-Console.WriteLine(killCount); // 2
-
-int lives = 3;
-lives--;
-Console.WriteLine(lives); // 2
-```
-
-Đặt `++` trước hay sau biến có khác nhau khi dùng ngay trong biểu thức. `x++` trả về giá trị cũ rồi mới tăng, `++x` tăng trước rồi trả về giá trị mới.
+- `level++`: trả về giá trị hiện tại rồi mới cộng 1.
+- `++level`: cộng 1 trước rồi mới trả về giá trị mới.
 
 ```csharp
 int level = 5;
-Console.WriteLine(level++); // 5
-Console.WriteLine(level);   // 6
+Console.WriteLine(level++); // 5 (sau dòng này level = 6)
 Console.WriteLine(++level); // 7
 ```
 
-Để dễ đọc, nên viết `++` trên một dòng riêng thay vì nhét vào giữa biểu thức.
+Để code dễ đọc và khỏi phải đoán thứ tự thực thi, các bạn cứ tách `level++;` ra một dòng riêng thay vì nhét vào giữa biểu thức phức tạp nhé.
 
 ## Toán tử so sánh
 
-So sánh hai giá trị, kết quả luôn là `bool`:
+Mọi phép so sánh đều trả về `bool`:
 
-```csharp
-int hp = 30;
-Console.WriteLine(hp == 30); // True   bằng
-Console.WriteLine(hp != 0);  // True   khác
-Console.WriteLine(hp > 50);  // False  lớn hơn
-Console.WriteLine(hp < 50);  // True   nhỏ hơn
-Console.WriteLine(hp >= 30); // True   lớn hơn hoặc bằng
-Console.WriteLine(hp <= 0);  // False  nhỏ hơn hoặc bằng
-```
+| Toán tử | Ý nghĩa | Ví dụ (`hp = 30`) | Kết quả |
+| --- | --- | --- | --- |
+| `==` | Bằng | `hp == 30` | `True` |
+| `!=` | Khác | `hp != 0` | `True` |
+| `>` | Lớn hơn | `hp > 50` | `False` |
+| `<` | Nhỏ hơn | `hp < 50` | `True` |
+| `>=` | Lớn hơn hoặc bằng | `hp >= 30` | `True` |
+| `<=` | Nhỏ hơn hoặc bằng | `hp <= 0` | `False` |
 
-Một dấu `=` là gán, hai dấu `==` là so sánh. Viết `if (hp = 0)` sẽ báo lỗi CS0029 vì kết quả phép gán là `int`, không phải `bool`.
+Đừng nhầm giữa gán `=` và so sánh `==` nha: trong C#, lỡ viết `if (hp = 0)` sẽ bị compiler bắt ngay lỗi `CS0029` vì kết quả phép gán có kiểu `int`, không phải `bool`.
 
-## Toán tử logic
+## Toán tử logic và short-circuit
 
-Kết hợp nhiều điều kiện:
-
-- `&&` (và): đúng khi **cả hai** đều đúng.
-- `||` (hoặc): đúng khi **ít nhất một** vế đúng.
-- `!` (phủ định): đảo đúng thành sai và ngược lại.
+| Toán tử | Ý nghĩa | Điều kiện đúng |
+| --- | --- | --- |
+| `&&` | AND (và) | Cả hai vế đều `true` |
+| `\|\|` | OR (hoặc) | Ít nhất một vế `true` |
+| `!` | NOT (phủ định) | Đảo `true` thành `false` và ngược lại |
 
 ```csharp
 bool hasKey = true;
 int level = 8;
 bool isStunned = false;
 
-Console.WriteLine(hasKey && level >= 10); // False, đủ chìa nhưng chưa đủ level
+Console.WriteLine(hasKey && level >= 10); // False
 Console.WriteLine(hasKey || level >= 10); // True
-Console.WriteLine(!isStunned);            // True, không bị choáng thì được đi
+Console.WriteLine(!isStunned);            // True
 ```
 
-Toán tử logic dùng nhiều nhất trong câu lệnh [if else](/docs/csharp/if-else).
-
-## Bài tập
-
-Người chơi có 250 vàng, mỗi mũi tên giá 40 vàng. Tính số mũi tên mua được và số vàng thừa. Sau đó in ra `True` nếu người chơi mua được ít nhất 5 mũi tên **và** còn thừa vàng.
-
-<details>
-<summary>Xem đáp án</summary>
+Cả `&&` và `||` đều chạy theo cơ chế **short-circuit evaluation** (đánh giá ngắn mạch): nếu vế trái đã đủ chốt kết quả (`false && ...` hoặc `true || ...`), vế phải sẽ được bỏ qua luôn. Nhờ vậy anh em có thể đặt kiểm tra `null` ở vế trái để chắn `NullReferenceException` cho vế phải:
 
 ```csharp
-int gold = 250;
-int arrowPrice = 40;
-
-int arrows = gold / arrowPrice;
-int leftover = gold % arrowPrice;
-
-Console.WriteLine(arrows);   // 6
-Console.WriteLine(leftover); // 10
-Console.WriteLine(arrows >= 5 && leftover > 0); // True
+string? itemName = null;
+bool isSword = itemName != null && itemName.Contains("Kiếm"); // False, không bị crash
 ```
 
-</details>
+Các biểu thức so sánh và logic này sẽ được dùng trực tiếp trong cấu trúc rẽ nhánh ở trang [if else](/docs/csharp/if-else) nha.

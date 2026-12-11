@@ -1,33 +1,32 @@
 ---
-title: "Top K Frequent Elements: k phần tử xuất hiện nhiều nhất"
-description: "Tìm k phần tử xuất hiện nhiều nhất: đếm bằng Dictionary rồi sắp xếp O(n log n), hoặc chia vào các giỏ theo số lần xuất hiện để được O(n), giải bằng C# và Python."
+title: "Top K Frequent Elements: tìm k phần tử phổ biến nhất bằng Sort, Heap và Bucket"
+description: "Ba cách giải bài toán Top K Frequent Elements theo từng nấc tối ưu: đếm bằng Hash Map kết hợp Sắp xếp O(n log n), Min-Heap O(n log k) và Bucket Sort O(n) với C# và Python."
 section: "Mảng và bảng băm"
 order: 22
 difficulty: "Trung bình"
-tags: ["bảng băm", "đếm", "bucket", "phỏng vấn"]
-image: /images/docs/algorithms/top-k-pho-bien.webp
-imageIdea: "Nhân vật anime làm chủ tiệm vũ khí trong game, đang cắm biển Bán chạy nhất lên ba món đồ trên kệ, bên cạnh là cuốn sổ đếm vạch ghi số lần mỗi món được mua."
-imagePrompt: "Edit this image: the character runs a fantasy weapon shop in an RPG, placing a 'TOP 2' sign on a sword and a health potion on the shelf, next to an open ledger filled with tally marks counting how many times each item was bought. Keep the original art style, 16:9."
+tags: ["bảng băm", "top k", "heap", "bucket sort", "phỏng vấn"]
 ---
 
-Cho một mảng và số `k`. Trả về `k` phần tử xuất hiện nhiều lần nhất. Thứ tự trong kết quả không quan trọng, và đề đảm bảo đáp án là duy nhất.
+Giả sử bạn vận hành một cửa hàng vật phẩm trong game online. Cuối ngày, server ghi lại lịch sử hàng trăm nghìn lượt mua đồ và bạn cần tự động gắn nhãn "Bán chạy nhất" lên đúng `k` món được người chơi mua nhiều nhất.
+
+Phát biểu gọn lại thành bài toán thuật toán: cho một mảng phần tử và số nguyên dương `k`, hãy trả về `k` phần tử xuất hiện nhiều lần nhất (thứ tự trong mảng kết quả không quan trọng, và đề bài đảm bảo đáp án là duy nhất).
 
 ```text
 Đầu vào: items = ["kiếm", "bình máu", "kiếm", "cung", "bình máu", "kiếm"], k = 2
-Đầu ra:  ["kiếm", "bình máu"]   vì kiếm 3 lần, bình máu 2 lần, cung 1 lần
+Đầu ra:  ["kiếm", "bình máu"]   (kiếm: 3 lần, bình máu: 2 lần, cung: 1 lần)
 ```
 
-**Trong game:** tiệm đồ đọc lịch sử mua hàng của cả server để treo biển "bán chạy nhất" lên `k` món được mua nhiều nhất.
+## Bước nền tảng: Đếm tần suất trong O(n)
 
-## Bước 1: đếm bằng bảng băm
+Nếu dùng hai vòng lặp lồng nhau để đếm xem mỗi món xuất hiện bao nhiêu lần, ta sẽ tốn **O(n^2)** và đếm đi đếm lại cùng một món nhiều lần. Mọi lời giải tốt cho bài Top K đều bắt đầu bằng một bước chung: quét mảng đúng một lượt và cộng dồn số lần xuất hiện vào bảng băm (`Dictionary` hoặc `dict`). Bước này tốn đúng **O(n)**.
 
-Người mới hay dùng hai vòng lặp: với mỗi món, đi hết mảng đếm xem nó xuất hiện mấy lần. Như vậy tốn **O(n²)**, và cùng một món bị đếm lại nhiều lần. Cách đúng là đi qua mảng một lần, cộng dồn vào bảng băm: key là món, value là số lần.
+> **Lỗi mới học hay dính khi đếm:** Viết thẳng `count[item]++` trong C# hoặc `count[item] += 1` trong Python khi `item` chưa tồn tại trong bảng. Cả hai ngôn ngữ sẽ lập tức ném lỗi (`KeyNotFoundException` ở C#, `KeyError` ở Python). Hãy dùng `count.GetValueOrDefault(item) + 1` (C#) và `count.get(item, 0) + 1` (Python) cho an toàn.
 
-Bước đếm này giống nhau ở cả hai cách bên dưới, tốn thời gian **O(n)**.
+Có xong bảng tần suất rồi, ta có ba nấc tối ưu tăng dần tùy vào quy mô dữ liệu.
 
-## Cách 1: đếm rồi sắp xếp
+## Cách 1: Sắp xếp bảng đếm, O(n + m log m)
 
-Có bảng đếm rồi thì sắp các cặp (món, số lần) theo số lần giảm dần, lấy `k` cặp đầu.
+Cách trực tiếp và dễ bảo trì nhất: đổ các cặp `(món, số lần)` ra danh sách, sắp xếp giảm dần theo số lần rồi cắt lấy `k` món đầu tiên.
 
 ```csharp tab
 List<string> TopK(string[] items, int k)
@@ -62,15 +61,72 @@ items = ["kiếm", "bình máu", "kiếm", "cung", "bình máu", "kiếm"]
 print(", ".join(top_k(items, 2)))  # kiếm, bình máu
 ```
 
-Chạy bản C# trên console Windows mà chữ có dấu hiện thành dấu `?` thì thêm dòng `Console.OutputEncoding = System.Text.Encoding.UTF8;` lên đầu file.
+Mẹo nhỏ: nếu chạy bản C# trên terminal Windows mà thấy chữ tiếng Việt biến thành dấu `?`, thêm dòng `Console.OutputEncoding = System.Text.Encoding.UTF8;` ở đầu file. Còn bên Python, khi đi làm thật bạn có thể gói gọn cả hàm này thành đúng một dòng: `Counter(items).most_common(k)` từ module `collections`.
 
-Với `m` là số món khác nhau, thời gian **O(n + m log m)**, bộ nhớ **O(m)**. Trong Python có thể viết gọn bằng `Counter(items).most_common(k)` trong thư viện `collections`.
+Gọi `m` là số loại vật phẩm khác nhau, cách này tốn **O(n + m log m)** thời gian và **O(m)** bộ nhớ.
 
-> **Lỗi hay gặp:** trong C# viết `count[item]++` khi `item` chưa có trong bảng. Đọc một key chưa tồn tại sẽ ném `KeyNotFoundException`. Python tương tự với `count[item] += 1` sẽ báo `KeyError`. Dùng `GetValueOrDefault` hoặc `get(item, 0)` để có giá trị mặc định là 0.
+## Cách 2: Min-Heap kích thước k, O(n + m log k)
 
-## Cách 2: chia vào giỏ theo số lần
+Nếu cửa hàng có tới 100.000 loại vật phẩm khác nhau (`m = 100.000`) nhưng bạn chỉ cần lấy đúng Top 5 (`k = 5`), việc sắp xếp toàn bộ 100.000 món hơi phí công.
 
-Người phỏng vấn hay hỏi: "Có nhanh hơn O(n log n) không?" Để ý rằng số lần xuất hiện của một món chỉ nằm trong khoảng 1 tới `n`. Tạo `n + 1` cái giỏ (bucket), giỏ thứ `f` chứa các món xuất hiện đúng `f` lần. Sau đó đi từ giỏ lớn nhất xuống, nhặt đủ `k` món thì dừng.
+Ta có thể dùng một **Min-Heap** (hàng đợi ưu tiên luôn đẩy phần tử có tần suất nhỏ nhất lên đầu) và luôn giữ kích thước tối đa đúng `k` phần tử:
+- Lần lượt đưa từng món kèm tần suất vào heap.
+- Hễ heap vượt quá `k` món, lập tức loại bỏ món đứng đầu (chính là món có tần suất nhỏ nhất trong nhóm đang giữ).
+
+Sau khi duyệt hết bảng đếm, đúng `k` món có tần suất cao nhất sẽ ở lại trong heap! Mỗi thao tác trên heap kích thước `k` chỉ tốn `O(log k)`, nên tổng thời gian rút xuống **O(n + m log k)** và heap chỉ giữ đúng `k` phần tử.
+
+```csharp tab
+List<string> TopKHeap(string[] items, int k)
+{
+    var count = new Dictionary<string, int>();
+    foreach (var item in items)
+        count[item] = count.GetValueOrDefault(item) + 1;
+
+    var minHeap = new PriorityQueue<string, int>();
+    foreach (var (item, freq) in count)
+    {
+        minHeap.Enqueue(item, freq);
+        if (minHeap.Count > k)
+            minHeap.Dequeue();
+    }
+
+    var result = new List<string>();
+    while (minHeap.Count > 0)
+        result.Add(minHeap.Dequeue());
+    return result;
+}
+
+string[] items = { "kiếm", "bình máu", "kiếm", "cung", "bình máu", "kiếm" };
+Console.WriteLine(string.Join(", ", TopKHeap(items, 2))); // bình máu, kiếm
+```
+
+```python tab
+import heapq
+
+def top_k_heap(items, k):
+    count = {}
+    for item in items:
+        count[item] = count.get(item, 0) + 1
+
+    min_heap = []
+    for item, freq in count.items():
+        heapq.heappush(min_heap, (freq, item))
+        if len(min_heap) > k:
+            heapq.heappop(min_heap)
+
+    return [item for _, item in min_heap]
+
+items = ["kiếm", "bình máu", "kiếm", "cung", "bình máu", "kiếm"]
+print(", ".join(top_k_heap(items, 2)))  # bình máu, kiếm
+```
+
+## Cách 3: Bucket Sort theo tần suất, đạt hẳn O(n)
+
+Trong phòng phỏng vấn, nếu người hỏi tiếp tục thách thức: "Bạn có làm nhanh hơn O(n log k), đưa về hẳn **O(n)** không?", lúc này kỹ thuật **chia giỏ (Bucket Sort)** sẽ tỏa sáng.
+
+Hãy để ý một giới hạn cực kỳ thú vị: với mảng dài `n`, một vật phẩm xuất hiện nhiều nhất cũng chỉ tới `n` lần. Vậy tần suất của mọi món chắc chắn nằm gọn trong đoạn `[1, n]`.
+
+Ta dựng một mảng gồm `n + 1` cái giỏ (`buckets`), trong đó **giỏ số `f` chứa danh sách các món xuất hiện đúng `f` lần**. Phân loại xong, ta chỉ cần đi ngược từ giỏ `n` về giỏ `1`, nhặt dần cho tới khi đủ `k` món thì dừng!
 
 ```csharp tab
 List<string> TopK(string[] items, int k)
@@ -116,30 +172,30 @@ items = ["kiếm", "bình máu", "kiếm", "cung", "bình máu", "kiếm"]
 print(", ".join(top_k(items, 2)))  # kiếm, bình máu
 ```
 
-Các giỏ với ví dụ trên (`n = 6`):
+Nhìn các giỏ với mảng ví dụ có độ dài `n = 6`:
 
-| Giỏ f | Món | Nhặt? |
+| Giỏ tần suất f | Các món trong giỏ | Hành động khi quét ngược |
 |---|---|---|
-| 6, 5, 4 | trống | |
-| 3 | kiếm | nhặt, có 1 món |
-| 2 | bình máu | nhặt, đủ 2 món, dừng |
-| 1 | cung | không xét tới |
+| 6, 5, 4 | trống | bỏ qua |
+| 3 | kiếm | nhặt (được 1 món) |
+| 2 | bình máu | nhặt (đủ 2 món, dừng luôn) |
+| 1 | cung | không cần xem tới |
 
-Thời gian **O(n)** vì số giỏ là `n + 1` và mỗi món vào đúng một giỏ. Bộ nhớ **O(n)**.
+Không hề có bước sắp xếp nào ở đây: tạo `n + 1` giỏ, thả mỗi món vào đúng 1 giỏ, rồi quét ngược qua tối đa `n` giỏ. Tổng thời gian đạt chuẩn **O(n)**, bộ nhớ **O(n)**.
 
-> **Lỗi hay gặp:** tạo `n` giỏ thay vì `n + 1`. Khi mọi phần tử giống nhau, số lần xuất hiện bằng đúng `n`, truy cập `buckets[n]` sẽ gặp `IndexOutOfRangeException` ở C# hoặc `IndexError` ở Python.
+> **Lỗi off-by-one quen thuộc:** Khai báo mảng `buckets` kích thước `n` thay vì `n + 1`. Khi toàn bộ đầu vào chỉ gồm một món duy nhất lặp lại `n` lần, chỉ số tần suất bằng đúng `n` sẽ làm văng `IndexOutOfRangeException` (C#) hoặc `IndexError` (Python).
 
-## Khi đi phỏng vấn
+## Lộ trình trả lời ghi điểm khi phỏng vấn
 
-- Đi theo thứ tự: đếm bằng bảng băm, sắp xếp O(n log n), rồi tối ưu bằng giỏ O(n). Nhắc thêm cách dùng heap (hàng đợi ưu tiên, `PriorityQueue` trong C#, `heapq` trong Python) giữ `k` phần tử, được O(n log k), hợp khi `k` nhỏ hơn nhiều so với `n`.
-- Hỏi lại khi có hai món cùng số lần: trả món nào? Câu trả lời quyết định bạn cần thêm tiêu chí phụ khi sắp xếp.
+1. Trình bày mạch lạc cả ba nấc: **Hash Map + Sort** (O(n log n)) -> **Min-Heap** (O(n log k), cực tốt khi `k << n` hoặc xử lý luồng dữ liệu lớn) -> **Bucket Sort** (O(n) khi tần suất bị chặn bởi `n`).
+2. Luôn hỏi thêm tình huống bằng nhau (tie-breaking): "Nếu hai món có cùng số lần xuất hiện thì chọn món nào trước?". Câu trả lời sẽ quyết định bạn cần thêm tiêu chí phụ khi so sánh.
 
-## Bài tập
+## Bài tập: Top K từ xuất hiện nhiều nhất trong kênh chat
 
-Trả về `k` từ xuất hiện nhiều nhất trong đoạn chat của trận đấu. Cùng số lần thì xếp theo thứ tự chữ cái. Ví dụ `["gg", "ez", "gg", "nt", "ez", "wp"]`, `k = 3` trả về `["ez", "gg", "nt"]`.
+Cho mảng các từ trong khung chat trận đấu và số `k`, hãy trả về `k` từ xuất hiện nhiều nhất. Nếu hai từ có cùng số lần xuất hiện, từ nào đứng trước theo **thứ tự bảng chữ cái** sẽ được ưu tiên. Ví dụ `["gg", "ez", "gg", "nt", "ez", "wp"]` với `k = 3` trả về `["ez", "gg", "nt"]`.
 
 <details>
-<summary>Xem đáp án</summary>
+<summary>Xem đáp án gợi ý</summary>
 
 ```csharp tab
 List<string> TopWords(string[] words, int k)

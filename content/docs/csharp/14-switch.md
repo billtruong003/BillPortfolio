@@ -1,44 +1,22 @@
 ---
 title: "Câu lệnh switch trong C#"
-description: "Dùng switch statement và switch expression trong C# để chọn nhánh theo giá trị, gộp nhiều case và hiểu vì sao C# không cho rơi xuống case sau."
+description: "So sánh switch statement và switch expression trong C#: chọn nhánh theo giá trị, gộp case, pattern theo khoảng và cảnh báo thiếu nhánh mặc định."
 section: "Điều khiển luồng"
 order: 14
-tags: ["switch", "case", "switch expression"]
-image: /images/docs/csharp/switch.webp
-imageIdea: "Nhân vật anime đứng trước máy bán hàng tự động trong game, mỗi nút bấm ghi 'case 1: Kiếm', 'case 2: Khiên', 'case 3: Bình máu', 'default: ???', nhân vật đang bấm nút số 2."
-imagePrompt: "Edit this image: the character stands in front of a fantasy vending machine with labeled buttons 'case 1: Sword', 'case 2: Shield', 'case 3: Potion' and 'default: ???'. The character is pressing button 2 and a shield drops into the tray. Keep the original art style, 16:9."
+tags: ["switch", "case", "switch expression", "pattern matching"]
 ---
 
-`switch` chọn một nhánh dựa trên **giá trị** của một biến. Khi bạn thấy mình viết một loạt `if (choice == 1) ... else if (choice == 2) ...` so sánh cùng một biến, `switch` thường gọn và dễ đọc hơn. Hay gặp ở menu, lựa chọn nhân vật, loại vật phẩm.
+Khi anh em thấy mình đang viết một chuỗi `if / else if` dài ngoằng chỉ để so sánh cùng một biến (`int`, `string`, `char`, `enum` hay các khoảng giá trị), đó là lúc nên nghĩ tới `switch`. Trong C# hiện đại có hai dạng: **switch statement** để thực thi hành động, và **switch expression** để trả thẳng ra một giá trị rất gọn.
+
+## Chọn nhanh dạng phù hợp
+
+| Tình huống | Nên dùng |
+| --- | --- |
+| Mỗi nhánh gọi nhiều lệnh, thay đổi state (state machine, menu) | `switch` statement |
+| Ánh xạ một giá trị sang giá trị khác (độ hiếm, sát thương, nhãn UI) | `switch` expression |
+| Điều kiện phụ thuộc nhiều biến độc lập nhau | [if else](/docs/csharp/if-else) |
 
 ## Switch statement
-
-```csharp
-int choice = 2;
-
-switch (choice)
-{
-    case 1:
-        Console.WriteLine("Bắt đầu game");
-        break;
-    case 2:
-        Console.WriteLine("Mở cài đặt"); // Mở cài đặt
-        break;
-    case 3:
-        Console.WriteLine("Thoát");
-        break;
-    default:
-        Console.WriteLine("Lựa chọn không hợp lệ");
-        break;
-}
-```
-
-- `switch (choice)` là giá trị cần xét.
-- Mỗi `case` là một giá trị cụ thể. Khớp thì chạy các lệnh bên dưới nó.
-- `break` kết thúc `switch`, nhảy ra ngoài.
-- `default` chạy khi không `case` nào khớp, giống `else` cuối cùng.
-
-`switch` dùng được với `int`, `string`, `char`, `bool` và enum.
 
 ```csharp
 string command = "attack";
@@ -57,33 +35,14 @@ switch (command)
 }
 ```
 
-So sánh chuỗi trong `case` có phân biệt hoa thường: `"Attack"` sẽ rơi vào `default`. Nếu lệnh do người dùng gõ, gọi `.ToLower()` trước khi đưa vào `switch`.
+Có hai quy tắc anh em cần nhớ:
 
-## Không được rơi xuống case sau
+- **Không tự rơi xuống case sau (no fall-through):** Khác với C/C++ hay JavaScript, C# cấm bỏ `break;` khi `case` đã có lệnh bên trong (báo ngay lỗi biên dịch CS0163). Mỗi `case` có thân bắt buộc kết thúc bằng `break;`, `return;`, hoặc `throw`.
+- **Phân biệt hoa thường với `string`:** `"Attack"` sẽ không khớp `case "attack"`. Nếu dữ liệu do người chơi nhập vào, các bạn nhớ chuẩn hoá bằng `.ToLowerInvariant()` trước khi đưa vào `switch` nha.
 
-Người từng học C, C++ hay JavaScript quen kiểu bỏ `break` để chạy tiếp sang `case` bên dưới. C# cấm chuyện này:
+### Gộp nhiều case
 
-```csharp
-int choice = 1;
-
-switch (choice)
-{
-    case 1:
-        Console.WriteLine("Bắt đầu game");
-        // thiếu break
-    case 2:
-        Console.WriteLine("Mở cài đặt");
-        break;
-}
-```
-
-> **Lỗi hay gặp:** quên `break` ở cuối một `case` có lệnh. C# báo lỗi CS0163: `Control cannot fall through from one case label ('case 1:') to another`. Thêm `break;` (hoặc `return;`) vào cuối mỗi `case`, kể cả `default`.
-
-C# làm vậy vì quên `break` là lỗi rất phổ biến trong C, và nó chạy sai mà không báo gì. C# chặn ngay lúc biên dịch.
-
-## Gộp nhiều case
-
-Nếu nhiều giá trị cùng làm một việc, xếp các `case` liền nhau, không đặt lệnh nào giữa chúng. Trường hợp này được phép vì các `case` trên rỗng.
+Khi nhiều giá trị dùng chung một xử lý, anh em cứ xếp các nhãn `case` trống liền nhau là được:
 
 ```csharp
 char key = 'W';
@@ -104,9 +63,9 @@ switch (key)
 }
 ```
 
-## Switch expression
+## Switch expression (C# 8+)
 
-Khi mục đích chỉ là **chọn ra một giá trị** theo từng trường hợp, C# có cách viết ngắn hơn gọi là switch expression:
+Lúc chỉ cần tính ra một kết quả thôi, `switch` expression gọn hơn rất nhiều, không cần gõ `case` hay `break`, và có thể nằm thẳng trong câu lệnh `return`:
 
 ```csharp
 int rarity = 3;
@@ -123,14 +82,15 @@ string rarityName = rarity switch
 Console.WriteLine(rarityName); // Sử thi
 ```
 
-Khác với switch statement:
+Chú ý vài điểm cú pháp nhỏ này nhé:
 
-- Biến đứng **trước** từ khoá `switch`.
-- Mỗi nhánh viết `giá trị => kết quả`, ngăn cách bằng dấu phẩy.
-- `_` đóng vai `default`.
-- Không cần `break`, và cả khối kết thúc bằng `;`.
+- Biến đứng trước từ khoá `switch`.
+- Các nhánh ngăn nhau bằng dấu phẩy `,`, kết thúc cả khối bằng dấu `;`.
+- Nhánh discard `_` đóng vai trò `default`. Nếu bỏ qua `_` mà chưa phủ hết mọi giá trị có thể xảy ra, trình biên dịch sẽ cảnh báo CS8509 và lúc chạy có thể ném `SwitchExpressionException` khi gặp giá trị lạ.
 
-Switch expression còn so sánh được theo khoảng bằng `<`, `>=`:
+### Pattern theo khoảng và gộp giá trị
+
+Từ C# 9, `switch` expression hỗ trợ luôn toán tử quan hệ (`<`, `<=`, `>`, `>=`) và tổ hợp `or`/`and`, viết bảng phân hạng hay trạng thái máu trong game cực kỳ thoáng mắt:
 
 ```csharp
 int hp = 18;
@@ -144,31 +104,18 @@ string status = hp switch
 };
 
 Console.WriteLine(status); // Nguy kịch
-```
 
-Giống [if else](/docs/csharp/if-else), các nhánh được xét từ trên xuống, nhánh khớp đầu tiên thắng.
-
-> **Lỗi hay gặp:** quên nhánh `_` trong switch expression. C# cảnh báo CS8509 là chưa phủ hết các trường hợp. Nếu lúc chạy gặp giá trị không khớp nhánh nào, chương trình dừng với `SwitchExpressionException`.
-
-## Bài tập
-
-Dùng switch expression đổi số sao đánh giá màn chơi (`stars` từ 0 tới 3) thành số vàng thưởng: 3 sao được 300, 2 sao được 150, 1 sao được 50, còn lại 0. Thử với `stars = 2`.
-
-<details>
-<summary>Xem đáp án</summary>
-
-```csharp
-int stars = 2;
-
-int reward = stars switch
+char input = 'W';
+string move = input switch
 {
-    3 => 300,
-    2 => 150,
-    1 => 50,
-    _ => 0
+    'w' or 'W' => "Lên",
+    's' or 'S' => "Xuống",
+    'a' or 'A' => "Trái",
+    'd' or 'D' => "Phải",
+    _ => "Đứng yên"
 };
 
-Console.WriteLine($"Thưởng {reward} vàng"); // Thưởng 150 vàng
+Console.WriteLine(move); // Lên
 ```
 
-</details>
+Giống như `else if`, các nhánh được kiểm tra từ trên xuống và dừng ở nhánh khớp đầu tiên. Điểm hay là nếu anh em lỡ đặt một nhánh rộng trước nhánh hẹp khiến nhánh sau không bao giờ chạm tới được, trình biên dịch sẽ báo ngay lỗi CS8510 ngay từ lúc build.

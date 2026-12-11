@@ -2,9 +2,10 @@
 title: "Dissolve shader cho Unity URP, phần 2: tan theo hướng, từ tâm ra và từ ngoài vào"
 date: "2026-09-27"
 lang: vi
+translationKey: shader-dissolve-shapes-urp
 series: "shader"
 order: 4
-excerpt: "Cho dissolve một hình dạng: tan từ chân lên như dịch chuyển, cháy loang từ chỗ trúng đòn, co dần từ ngoài vào tâm. Trộn gradient với noise mà thanh trượt vẫn chạy đủ 0 tới 1, và để script tự đo khoảng thay vì gõ tay số."
+excerpt: "Chào anh em, quay lại với phần 2 của series dissolve nhé. Bài này mình cho dissolve có hình dạng rõ ràng: tan từ chân lên như dịch chuyển, cháy loang từ chỗ trúng đòn, co dần từ ngoài vào tâm, kèm script tự đo khoảng khỏi gõ tay."
 coverImage: "/images/lab/shaders/dissolve-shapes-still.webp"
 category: "shader"
 tags: ["Unity", "Unity 6", "URP", "Shader", "HLSL", "Dissolve"]
@@ -14,21 +15,21 @@ featured: false
 
 ![Ba con Burrow cùng tan: trái tan từ chân lên màu xanh, giữa cháy loang từ ngực, phải co dần từ ngoài vào màu tím](/images/lab/shaders/dissolve-shapes.webp)
 
-Ở [phần 1](/lab/shader-dissolve-urp), mỗi điểm trên bề mặt có một thời điểm biến mất `t`, lấy từ noise, nên vật tan lốm đốm khắp người cùng lúc. Nhìn thì đẹp, nhưng không kể được gì. Trong game, cách một vật biến mất thường phải nói lên lý do nó biến mất:
+Chào anh em, quay lại với chuỗi bài dissolve nhé! Ở [phần 1](/lab/shader-dissolve-urp), mình đã làm xong phần nền móng: mỗi điểm trên bề mặt có một thời điểm biến mất `t` lấy từ noise, nên con Burrow tan lốm đốm đều khắp người. Nhìn thì cũng bắt mắt đó, nhưng để đưa vào game thật thì nó chưa kể được câu chuyện gì hết. Trong game, cách một vật tan biến thường phải gợi cho người chơi biết lý do ngay lập tức:
 
-- Nhân vật **dịch chuyển** thì tan từ chân lên đầu, như bị một luồng sáng quét qua.
-- Quái **trúng phép** thì cháy loang ra từ đúng chỗ bị bắn.
-- Vật bị **hút năng lượng** thì co dần từ ngoài vào tâm.
+- Nhân vật **dịch chuyển** thì tan từ chân lên đầu, kiểu như có một luồng sáng quét qua.
+- Quái **trúng phép** thì cháy loang ra từ đúng chỗ đạn găm vào.
+- Vật bị **hút năng lượng** thì co dần từ ngoài rìa vào tâm.
 
-Cả ba chỉ khác nhau ở chỗ `t` lấy từ đâu. Phần cắt, viền cháy, mặt trong và bóng đổ của phần 1 giữ nguyên, không sửa dòng nào.
+Cái hay của bộ khung phần 1 là cả ba hiệu ứng trên chỉ khác nhau đúng một chỗ: `t` lấy từ đâu. Toàn bộ phần cắt, viền cháy, mặt trong với bóng đổ giữ nguyên xi, không cần sửa lấy một dòng.
 
-<div class="lesson-map"><strong>LỘ TRÌNH</strong><div class="lesson-flow"><span>Cộng độ cao với noise</span><span>Gradient 0 tới 1</span><span>Trộn noise</span><span>Script đo khoảng</span><span>Từ tâm ra</span><span>Từ ngoài vào</span></div></div>
+**Tải mã nguồn:** vẫn chung gói [bill-dissolve-urp.zip](/downloads/shaders/bill-dissolve-urp.zip) của phần 1 nha anh em, mọi thứ trong bài này mình đã để sẵn trong đó rồi.
 
-**Tải mã nguồn:** vẫn là [bill-dissolve-urp.zip](/downloads/shaders/bill-dissolve-urp.zip) của phần 1. Gói đã có sẵn mọi thứ trong bài này.
+Ok, không dài dòng nữa, mình vô thẳng bước 1 luôn nè!
 
 ## Bước 1: cộng độ cao với noise
 
-Cách nghĩ ra đầu tiên cho kiểu tan từ chân lên: lấy độ cao của điểm, cộng thêm noise cho mép cắt lởm chởm.
+Phản xạ đầu tiên của hầu hết anh em khi muốn làm kiểu tan từ chân lên chắc chắn là: lấy độ cao của điểm, cộng thêm tí noise cho mép cắt nham nhở rồi trừ `_DissolveAmount` thôi.
 
 ```hlsl
 float height = TransformObjectToWorld(input.restPositionOS).y;
@@ -36,13 +37,13 @@ half t = height + DissolveNoise(DissolveSpace(input.restPositionOS), input.restN
 clip(t);
 ```
 
-Kéo Amount lên 1:
+Kéo thanh trượt Amount lên kịch kim 1 thử xem:
 
 ![Bước 1: Amount đã kéo hết lên 1 mà Burrow mới mất phần chân, cả nửa trên vẫn còn](/images/lab/dissolve/dissolve-p2-01-naive.webp)
 
-Burrow cao khoảng 1.2 mét, noise sau khi remap chạy từ 0 tới 1. Cộng lại thì `t` trải từ 0 tới 2.2, trong khi thanh trượt chỉ tới 1. Nửa trên của Burrow không bao giờ biến mất.
+Tới đây nhìn hơi sai sai rồi đúng không! Burrow cao khoảng 1.2 mét, cộng thêm noise sau remap chạy từ 0 tới 1 thì `t` trải tận từ 0 tới 2.2, trong khi thanh trượt mới chỉ chạy tới 1. Kết quả là nửa người trên của Burrow đứng trơ ra đó, kéo cỡ nào cũng chẳng chịu tan.
 
-Có người sửa bằng cách cho thanh trượt chạy tới 2.2. Được một lúc, cho tới khi áp shader lên một cái cây cao 5 mét, rồi phải tìm số mới. Chỗ sai nằm ở gốc: `t` phải luôn nằm trong khoảng 0 tới 1, bất kể vật cao bao nhiêu và noise mạnh hay yếu, thì Amount 0 tới 1 mới luôn có nghĩa "từ nguyên vẹn tới biến mất".
+Có bạn chữa cháy bằng cách nới thanh trượt lên 2.2. Cách đó tạm ổn được đúng một lúc, cho tới hôm gắn shader lên cái cây cao 5 mét là lại phải đi dò số mới. Gốc rễ vấn đề nằm ở đây: `t` bắt buộc phải luôn nằm gọn trong khoảng 0 tới 1, mặc kệ vật cao bao nhiêu hay noise mạnh yếu cỡ nào, thì Amount từ 0 tới 1 mới luôn có nghĩa "từ nguyên vẹn tới biến mất hoàn toàn" nha anh em.
 
 ## Bước 2: gradient từ 0 tới 1
 
@@ -55,13 +56,13 @@ half shape = saturate((along - _DissolveRange.x) / max(_DissolveRange.y - _Disso
 
 `dot` với hướng cho ra vị trí của điểm dọc theo hướng đó. Hướng (0, 1, 0) thì `along` chính là độ cao. Hướng (1, 0, 0) thì vật tan từ trái sang phải, như bị gạt đi. Trừ `min` rồi chia cho độ dài khoảng thì điểm thấp nhất ra 0, điểm cao nhất ra 1.
 
-Mình tính gradient trong **world space**, khác với noise dùng object space. Noise phải dính vào vật để hoa văn không trượt. Còn hướng thì nên cố định trong thế giới: luồng dịch chuyển quét từ đất lên trời, kể cả khi nhân vật đang nằm hay đang nhào lộn.
+Nhớ nha, chỗ này mình tính gradient trong **world space**, khác với noise ở phần 1 dùng object space. Noise thì phải bám dính vào thân vật để hoa văn không bị trượt lúc nhân vật chạy nhảy. Còn hướng dịch chuyển thì nên cố định theo thế giới: luồng sáng quét từ đất lên trời thì dù nhân vật đang đứng, nằm hay nhào lộn nó vẫn phải quét từ dưới lên.
 
-Tạm thời dùng gradient không có noise để xem nó chạy đúng chưa:
+Giờ mình chạy thử gradient trơn không có noise trước xem chuẩn chưa nhé:
 
 ![Bước 2: mép cắt phẳng như dao, kèm một dải sáng dày quanh ngực](/images/lab/dissolve/dissolve-p2-02-gradient.webp)
 
-Gradient đúng, Burrow mất đúng nửa dưới ở Amount 0.5. Có thêm một chuyện đáng để ý: viền sáng giờ là một cái đai dày. `_EdgeWidth` tính theo đơn vị của `t`, mà `t` giờ là độ cao chia cho chiều cao vật, nên độ rộng 0.1 thành 10% chiều cao. Với noise thì `t` đổi nhanh trên bề mặt và viền mỏng; với gradient trơn thì `t` đổi chậm và viền dày. Sang bước sau, trộn noise vào thì viền mỏng lại.
+Gradient đúng, Burrow mất đúng nửa dưới ở Amount 0.5. Viền sáng lúc này dày thành một cái đai: `_EdgeWidth` tính theo đơn vị của `t`, mà `t` giờ là độ cao chia cho chiều cao vật, nên độ rộng 0.1 thành 10% chiều cao. Với noise thì `t` đổi nhanh trên bề mặt và viền mỏng; với gradient trơn thì `t` đổi chậm và viền dày. Sang bước sau, trộn noise vào thì viền mỏng lại.
 
 ## Bước 3: trộn noise vào gradient
 
@@ -117,19 +118,24 @@ và trong mọi pass:
 `KeywordEnum` tạo một ô chọn trong Inspector và tự bật đúng keyword `_SHAPE_` tương ứng.
 
 ![Inspector của material Dissolve_Burrow_Direction: ô Shape đang chọn Direction, Noise Strength 0.3, viền màu xanh](/images/lab/dissolve/dissolve-p2-inspector-material.webp)
- Dùng keyword thay vì `if` theo một số thực, vì mỗi material chỉ dùng một hình dạng, và Unity sẽ biên dịch riêng một bản shader không chứa code của hai nhánh kia. `shader_feature` (khác `multi_compile`) chỉ build những bản có material thật sự dùng, nên không phình build.
 
-Một chỗ dễ quên: phải khai báo keyword ở **mọi** pass, kể cả ShadowCaster và DepthOnly. Pass nào thiếu thì pass đó luôn chạy nhánh noise, và bóng lại tan một kiểu, thân tan một kiểu.
+Dùng keyword thay vì `if` theo một số thực, vì mỗi material chỉ dùng một hình dạng, và Unity sẽ biên dịch riêng một bản shader không chứa code của hai nhánh kia. `shader_feature` (khác `multi_compile`) chỉ build những bản có material thật sự dùng, nên không phình build.
+
+Một chỗ cực kỳ dễ quên nè anh em: phải khai báo dòng keyword này ở **mọi** pass, kể cả `ShadowCaster` và `DepthOnly` nha. Lỡ quên một pass nào đó là pass đó cứ hồn nhiên chạy nhánh noise mặc định, thế là thân nhân vật tan từ chân lên còn cái bóng trên sàn lại thủng lỗ chỗ lốm đốm nhìn hài lắm.
+
+Anh em kéo chuột xoay thử quả cầu 3D và gạt thanh `_Progress` trên bản GLSL bên dưới (logic quét Planar từ dưới lên kèm noise y hệt đoạn HLSL trên):
+
+<div class="glsl-embed" data-demo="lab-dissolve-shapes" data-step="0"></div>
 
 ## Bước 4: đừng gõ khoảng bằng tay
 
-`_DissolveRange` là hai con số. Gõ tay vào material thì chạy được, với đúng một vật, ở đúng một chỗ. Đặt Burrow lên một cái thùng cao 0.8 mét là thấy:
+`_DissolveRange` gồm hai con số `min` và `max`. Gõ tay vào material thì chạy được đó, nhưng chỉ đúng cho một vật duy nhất, đứng yên một chỗ duy nhất. Anh em thử đặt Burrow lên cái thùng cao 0.8 mét là thấy có vấn đề ngay:
 
 ![Trái: khoảng gõ tay từ 0 tới 1.2, Burrow đứng trên thùng thì ở Amount 0.5 gần như chưa tan. Phải: script đo khoảng theo vị trí thật, tan đúng một nửa](/images/lab/dissolve/dissolve-p2-crate-compare.webp)
 
 Khoảng 0 tới 1.2 là của Burrow khi đứng dưới đất. Lên thùng thì Burrow trải từ 0.8 tới 2.0, gradient bị dồn về phía 1, và nửa đầu thanh trượt không làm gì. Gradient tính theo world space nên phải cập nhật theo vị trí thật của vật, mỗi frame.
 
-Script `DissolveShape` lo việc đó. Cách đầu tiên mình viết là lấy `Renderer.bounds`, tức cái hộp bao quanh vật. Nó chạy đúng với hướng, nhưng với hình cầu (bước sau) thì hỏng: bán kính lấy tới góc xa nhất của hộp. Burrow dang hai tay nên cái hộp phần lớn là không khí, bán kính bị thổi phồng gần gấp đôi, và một nửa thanh trượt chạy qua chỗ không có gì. Nên script lấy mẫu vài trăm điểm từ chính mesh:
+Để giải quyết gọn vụ này, mình viết script `DissolveShape`. Hồi mới viết, cách đầu tiên mình thử là lấy `Renderer.bounds`, tức cái hộp bao quanh nhân vật. Nghe hợp lý lắm, với kiểu tan theo hướng thì chạy đúng thật, nhưng qua tới hình cầu ở bước sau là toang ngay: bán kính lại đo ra tận góc xa nhất của cái hộp. Burrow dang hai tay nên cái hộp toàn không khí là chính, làm bán kính bị phồng lên gần gấp đôi, kéo nửa thanh trượt chẳng thấy cắt trúng pixel nào. Thế là mình đổi sang lấy mẫu vài trăm điểm trực tiếp từ chính mesh luôn cho chuẩn:
 
 **Scripts/DissolveShape.cs** (trích)
 
@@ -217,13 +223,17 @@ void OnHit(RaycastHit hit, DissolveShape shape)
 }
 ```
 
-Làm con của quái thì khi quái còn đang ngã, lỗ cháy vẫn nằm đúng chỗ trên người nó. Lưu thẳng tọa độ `hit.point` thì quái ngã một đằng, lỗ cháy lơ lửng một nẻo.
+Làm con của quái thì lúc quái đang giãy hay ngã xuống, lỗ cháy vẫn bám đúng vị trí trúng đạn trên người nó. Chứ anh em mà lưu cứng tọa độ `hit.point` lúc bắn trúng là quái ngã một nơi còn lỗ cháy lơ lửng giữa không trung một nẻo đó.
 
 Trong cảnh mẫu, `HitPoint` là một object con đặt trước ngực Burrow, kéo thả vào ô Sphere Center:
 
 ![Inspector của BurrowSphereOut: Property Ping Pong đẩy _DissolveAmount từ 0 tới 1 trong 4 giây, Dissolve Shape có Sphere Center là HitPoint, Sample Points 512](/images/lab/dissolve/dissolve-p2-inspector-shape.webp)
 
 ![Bước 5: một lỗ cháy mở ra từ giữa ngực, các chỗ khác còn nguyên](/images/lab/dissolve/dissolve-p2-04-sphere-out.webp)
+
+Thử xoay quả cầu 3D và kéo `_Progress` ngay trên bản GLSL bên dưới để xem mặt nạ hình cầu loang tan biến từ một điểm tâm năng lượng:
+
+<div class="glsl-embed" data-demo="lab-dissolve-shapes" data-step="1"></div>
 
 ## Bước 6: co dần từ ngoài vào
 
@@ -237,27 +247,23 @@ shape = _SphereInvert > 0.5h ? 1.0h - shape : shape;
 
 ![Bước 6: hai tay và rìa người tan trước, viền tím, phần thân giữa còn nguyên](/images/lab/dissolve/dissolve-p2-05-sphere-in.webp)
 
-Viền tím, viền xanh, viền cam đều chỉ là `_EdgeColor` và `_InsideColor` khác nhau trên ba material. Màu viền kể câu chuyện nhiều không kém hình dạng: xanh lạnh đọc ra là công nghệ, cam đọc ra là lửa, tím đọc ra là phép thuật.
+Viền tím, viền xanh, viền cam ở trên thực ra chỉ là đổi `_EdgeColor` với `_InsideColor` trên ba material khác nhau thôi. Anh em sẽ thấy màu viền kể chuyện mạnh không kém gì hình dạng: xanh lạnh nhìn phát ra chất công nghệ, cam rực là lửa cháy, còn tím là phép thuật liền.
+
+Ngoài mặt phẳng và hình cầu, anh em có thể kéo thử thêm kiểu cắt theo hình hộp Box SDF ngay trên bản GLSL 3D bên dưới (nền tảng cho phần mặt nạ nhiều hình dạng ở bài chốt):
+
+<div class="glsl-embed" data-demo="lab-dissolve-shapes" data-step="2"></div>
 
 ## Tiếp theo
 
-Đến giờ mọi thứ vẫn chỉ là cắt pixel, còn mesh đứng yên. [Phần 3](/lab/shader-dissolve-vertex-urp) cho vertex chuyển động theo dissolve: vỏ phồng lên ở chỗ đang cháy, và cả thân bị kéo về một điểm như bị hút vào cổng không gian.
+Xong gọn phần 2 rồi nha anh em! Tải gói ZIP bên dưới về nghịch thử đổi qua lại giữa Direction, Sphere rồi pha thêm màu viền xem ra được bao nhiêu kiểu hiệu ứng nhé. Tới giờ mình mới chỉ dừng ở cắt pixel nên mesh vẫn đứng yên một chỗ. Sang [phần 3](/lab/shader-dissolve-vertex-urp), mình sẽ cho vertex chuyển động theo mép dissolve luôn: vỏ phồng lên đúng chỗ đang cháy, và cả thân nhân vật bị kéo dãn rồi hút gọn vào một điểm như cổng không gian. Hẹn anh em ở bài kế tiếp nha!
 
 ## File trong bài
 
 Mọi file nằm trong [bill-dissolve-urp.zip](/downloads/shaders/bill-dissolve-urp.zip). Các file liên quan tới phần này:
 
-<div class="lesson-files"><strong>Shader</strong><em>Shaders/Dissolve</em>
-<a href="/downloads/shaders/files/dissolve/BillDissolveCore.hlsl" download>BillDissolveCore.hlsl<small>6 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/BillDissolve.shader" download>BillDissolve.shader<small>6 KB</small></a>
-</div>
-<div class="lesson-files"><strong>Shader từng bước</strong><em>Shaders/Tutorial/Dissolve</em>
-<a href="/downloads/shaders/files/dissolve/DissolveTutorialPass.hlsl" download>DissolveTutorialPass.hlsl<small>3 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/Dissolve_07_HeightNaive.shader" download>Dissolve_07_HeightNaive.shader<small>5 KB</small></a>
-</div>
-<div class="lesson-files"><strong>Script</strong><em>Scripts</em>
-<a href="/downloads/shaders/files/dissolve/DissolveShape.cs" download>DissolveShape.cs<small>5 KB</small></a>
-</div>
+- **Shader** (`Shaders/Dissolve`): [BillDissolveCore.hlsl](/downloads/shaders/files/dissolve/BillDissolveCore.hlsl) (6 KB), [BillDissolve.shader](/downloads/shaders/files/dissolve/BillDissolve.shader) (6 KB)
+- **Shader từng bước** (`Shaders/Tutorial/Dissolve`): [DissolveTutorialPass.hlsl](/downloads/shaders/files/dissolve/DissolveTutorialPass.hlsl) (3 KB), [Dissolve_07_HeightNaive.shader](/downloads/shaders/files/dissolve/Dissolve_07_HeightNaive.shader) (5 KB)
+- **Script** (`Scripts`): [DissolveShape.cs](/downloads/shaders/files/dissolve/DissolveShape.cs) (5 KB)
 
 Noise vẫn là Perlin_02, xem cách import ở [phần 1](/lab/shader-dissolve-urp#file-và-texture-trong-bài).
 

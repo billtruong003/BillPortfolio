@@ -3,10 +3,11 @@ import { PostHeader } from '@/components/lab/PostHeader';
 import { PostBody } from '@/components/lab/PostBody';
 import { TableOfContents } from '@/components/lab/TableOfContents';
 import { ReadTracker } from '@/components/lab/ReadTracker';
-import { LabNav } from '@/components/lab/LabNav';
+import { SiteNav } from '@/components/layout/SiteNav';
+import { SiteFooter } from '@/components/layout/SiteFooter';
 import { getSeriesNav } from '@/lib/series';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, BookOpen } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { JsonLd } from '@/components/logic/JsonLd';
@@ -73,43 +74,73 @@ export default function PostPage({ params }: { params: { slug: string } }) {
 
     const seriesNav = getSeriesNav(postManifest.posts, params.slug);
 
-    // Fallback to generic prev/next if not in a series
     const prevPost = seriesNav ? seriesNav.prev
         : (postIndex < postManifest.posts.length - 1 ? postManifest.posts[postIndex + 1] : null);
     const nextPost = seriesNav ? seriesNav.next
         : (postIndex > 0 ? postManifest.posts[postIndex - 1] : null);
     const translations = getTranslations(postManifest.posts, post);
     const vi = post.lang === 'vi';
+    const seriesHref = seriesNav
+        ? `/lab/series/${seriesNav.series.id}${post.lang === 'en' && seriesNav.series.nameEn ? '-en' : ''}`
+        : null;
 
     return (
         <main lang={post.lang} className="relative min-h-screen w-full bg-[#050505]">
             <JsonLd data={articleJsonLd(post)} />
-            <LabNav postTitle={post.title} />
+            <SiteNav />
 
-            <div className="relative z-10 pt-16 pb-16 px-6">
+            <div className="relative z-10 pt-24 pb-20 px-6">
                 <div className="container mx-auto max-w-5xl">
-                    {translations.length > 1 && (
-                        <nav aria-label={vi ? 'Ngôn ngữ bài viết' : 'Article language'} className="flex flex-wrap gap-2 my-6">
-                            {translations.map(p => (
-                                <Link key={p.slug} href={`/lab/${p.slug}`} hrefLang={p.lang} lang={p.lang} aria-current={p.slug === post.slug ? 'page' : undefined}
-                                    className={`rounded-full border px-4 py-2 text-sm ${p.slug === post.slug ? 'border-primary text-primary' : 'border-zinc-700 text-zinc-300 hover:border-primary'}`}>
-                                    {languageName(p.lang)}
-                                </Link>
-                            ))}
+                    <div className="flex flex-wrap items-center justify-between gap-4 pb-6 mb-8 border-b border-white/10">
+                        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-mono text-zinc-500">
+                            <Link href="/lab" className="inline-flex items-center gap-1.5 text-zinc-400 hover:text-primary transition-colors">
+                                <ArrowLeft size={13} aria-hidden />
+                                Dev Lab
+                            </Link>
+                            {seriesNav && seriesHref && (
+                                <>
+                                    <span className="text-zinc-700">/</span>
+                                    <Link href={seriesHref} className="text-zinc-400 hover:text-primary transition-colors truncate max-w-[260px]">
+                                        {seriesNav.series.name}
+                                    </Link>
+                                </>
+                            )}
                         </nav>
-                    )}
+
+                        {translations.length > 1 && (
+                            <nav aria-label={vi ? 'Ngôn ngữ bài viết' : 'Article language'} className="inline-flex border border-white/10 bg-[#0c0c0e]">
+                                {translations.map(p => (
+                                    <Link
+                                        key={p.slug}
+                                        href={`/lab/${p.slug}`}
+                                        hrefLang={p.lang}
+                                        lang={p.lang}
+                                        aria-current={p.slug === post.slug ? 'page' : undefined}
+                                        className={`px-3 py-1.5 text-xs font-mono transition-colors ${
+                                            p.slug === post.slug
+                                                ? 'bg-primary text-black font-bold'
+                                                : 'text-zinc-400 hover:text-zinc-100'
+                                        }`}
+                                    >
+                                        {languageName(p.lang)}
+                                    </Link>
+                                ))}
+                            </nav>
+                        )}
+                    </div>
+
                     <PostHeader post={post} />
 
-                    {/* Series progress bar */}
-                    {seriesNav && (
-                        <div className="mb-8 p-4 bg-zinc-900/60 border border-zinc-800 rounded-xl">
-                            <div className="flex items-center justify-between mb-2">
-                                <span className="text-xs font-mono text-zinc-400 flex items-center gap-1.5">
-                                    <BookOpen size={12} />
-                                    {seriesNav.series.icon} {seriesNav.series.name}
-                                </span>
-                                <span className="text-[10px] font-mono text-zinc-500">
-                                    {seriesNav.position} / {seriesNav.total}
+                    {seriesNav && seriesHref && (
+                        <div className="mb-10 p-4 bg-[#0c0c0e] border border-white/10">
+                            <div className="flex items-center justify-between gap-4 mb-3">
+                                <Link href={seriesHref} className="text-xs font-mono text-zinc-300 hover:text-primary transition-colors truncate">
+                                    <span className="text-primary">{seriesNav.series.code}</span>
+                                    <span className="mx-2 text-zinc-600">{'·'}</span>
+                                    {seriesNav.series.name}
+                                </Link>
+                                <span className="text-[11px] font-mono text-zinc-500 shrink-0">
+                                    {String(seriesNav.position).padStart(2, '0')} / {String(seriesNav.total).padStart(2, '0')}
                                 </span>
                             </div>
                             <div className="flex gap-1">
@@ -118,12 +149,12 @@ export default function PostPage({ params }: { params: { slug: string } }) {
                                         key={p.slug}
                                         href={`/lab/${p.slug}`}
                                         title={p.title}
-                                        className={`h-1.5 flex-1 rounded-full transition-colors ${
+                                        className={`h-1 flex-1 transition-colors ${
                                             i < seriesNav.currentIndex
-                                                ? 'bg-primary/60'
+                                                ? 'bg-primary/50'
                                                 : i === seriesNav.currentIndex
                                                     ? 'bg-primary'
-                                                    : 'bg-zinc-700 hover:bg-zinc-600'
+                                                    : 'bg-zinc-800 hover:bg-zinc-600'
                                         }`}
                                     />
                                 ))}
@@ -141,32 +172,31 @@ export default function PostPage({ params }: { params: { slug: string } }) {
                         </aside>
                     </div>
 
-                    {/* Navigation */}
-                    <nav className="mt-16 pt-8 border-t border-zinc-800 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <nav className="mt-16 pt-8 border-t border-white/10 grid grid-cols-1 md:grid-cols-2 gap-4">
                         {prevPost ? (
                             <Link
                                 href={`/lab/${prevPost.slug}`}
-                                className="group flex items-center gap-3 p-4 bg-zinc-900/50 border border-zinc-800 hover:border-primary/50 rounded-lg transition-colors"
+                                className="group flex items-center gap-3 p-4 bg-[#0c0c0e] border border-white/10 hover:border-primary/45 transition-colors"
                             >
                                 <ArrowLeft size={16} className="text-zinc-500 group-hover:text-primary shrink-0" />
                                 <div className="min-w-0">
-                                    <div className="text-[10px] font-mono text-zinc-600 uppercase">
-                                        {seriesNav ? `← ${vi ? 'Bài' : 'Lesson'} ${prevPost.order}` : (vi ? 'Bài trước' : 'Previous')}
+                                    <div className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
+                                        {seriesNav ? `${vi ? 'Bài' : 'Lesson'} ${prevPost.order}` : (vi ? 'Bài trước' : 'Previous')}
                                     </div>
-                                    <div className="text-sm text-zinc-300 group-hover:text-primary truncate">{prevPost.title}</div>
+                                    <div className="text-sm text-zinc-200 group-hover:text-primary truncate mt-0.5">{prevPost.title}</div>
                                 </div>
                             </Link>
                         ) : <div />}
                         {nextPost ? (
                             <Link
                                 href={`/lab/${nextPost.slug}`}
-                                className="group flex items-center justify-end gap-3 p-4 bg-zinc-900/50 border border-zinc-800 hover:border-primary/50 rounded-lg transition-colors text-right"
+                                className="group flex items-center justify-end gap-3 p-4 bg-[#0c0c0e] border border-white/10 hover:border-primary/45 transition-colors text-right"
                             >
                                 <div className="min-w-0">
-                                    <div className="text-[10px] font-mono text-zinc-600 uppercase">
-                                        {seriesNav ? `${vi ? 'Bài' : 'Lesson'} ${nextPost.order} →` : (vi ? 'Bài sau' : 'Next')}
+                                    <div className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
+                                        {seriesNav ? `${vi ? 'Bài' : 'Lesson'} ${nextPost.order}` : (vi ? 'Bài sau' : 'Next')}
                                     </div>
-                                    <div className="text-sm text-zinc-300 group-hover:text-primary truncate">{nextPost.title}</div>
+                                    <div className="text-sm text-zinc-200 group-hover:text-primary truncate mt-0.5">{nextPost.title}</div>
                                 </div>
                                 <ArrowRight size={16} className="text-zinc-500 group-hover:text-primary shrink-0" />
                             </Link>
@@ -176,12 +206,7 @@ export default function PostPage({ params }: { params: { slug: string } }) {
             </div>
 
             <ReadTracker slug={post.slug} />
-
-            <footer className="relative z-10 py-12 text-center border-t border-white/5 bg-black/40 backdrop-blur-md">
-                <p className="text-zinc-600 font-mono text-xs">
-                    &copy; {new Date().getFullYear()} Bill The Dev. Engineered with Next.js.
-                </p>
-            </footer>
+            <SiteFooter />
         </main>
     );
 }

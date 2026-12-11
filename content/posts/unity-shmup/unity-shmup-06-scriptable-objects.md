@@ -1,12 +1,12 @@
 ---
-title: "Shmup #6: Một bộ máy, nhiều loại địch — tách dữ liệu khỏi trạng thái"
+title: "Shmup #6: Dùng ScriptableObject tách dữ liệu địch và vũ khí"
 date: "2026-09-19"
 updated: "2026-09-14"
 lang: vi
 translationKey: unity-shmup-06-scriptable-objects
 series: "shmup"
 order: 6
-excerpt: "Từ hai con địch khác nhau, suy ra EnemyData, Apply và WeaponData; phân biệt tài nguyên dùng chung với HP riêng từng instance."
+excerpt: "Dùng một prefab duy nhất cho nhiều loại địch qua EnemyData và Apply; áp dụng mô hình tương tự cho WeaponData."
 coverImage: "/images/posts/unity-shmup/06/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,27 +14,30 @@ published: true
 featured: false
 ---
 
-<div class="lesson-compare"><div><strong>INSECT BASIC</strong><p>2 HP · Speed 3 · Score 10</p></div><div><strong>INSECT FAST</strong><p>1 HP · Speed 5.5 · Score 20</p></div></div>
+Chào anh em, quay lại với dự án Shmup nhé! Bài 5 đã bắn được một loại bọ rồi, hôm nay mình dùng ScriptableObject tách dữ liệu khỏi prefab để thêm loại địch và vũ khí cực gọn.
 
-## Hai con địch khác nhau ở đâu
+## Một prefab, nhiều cấu hình dữ liệu
 
-Muốn thêm một con địch bay nhanh hơn, phản xạ đầu tiên là Ctrl+D cái prefab cũ rồi sửa vài con số. Cách đó chạy được, cho tới lúc bạn cần đổi collider và phải mở từng bản sao ra sửa lại.
+Nhân bản prefab cho từng loại địch sẽ rất mệt mỗi khi cần sửa collider hay component chung. So nhanh hai loại địch trong game:
 
-Nhìn hai thẻ ở trên. Hai con địch dùng đúng cùng một bộ component: Sprite Renderer, Rigidbody, collider, `Health`, `EnemyMover`, `DamageOnContact`. Thứ khác nhau chỉ là sprite và mấy con số. Vậy nên ta giữ **một prefab** và chuyển phần khác biệt sang **hai data asset** nằm riêng.
+| Loại địch | Max HP | Speed | Score |
+|---|---|---|---|
+| InsectBasic | 2 | 3 | 10 |
+| InsectFast | 1 | 5.5 | 20 |
 
-Lưu scene thành `SEU_06_Data`.
+Cả hai dùng chung cấu trúc component (`SpriteRenderer`, `Rigidbody2D`, `Collider2D`, `Health`, `EnemyMover`, `DamageOnContact`), chỉ khác sprite và vài thông số. Ta giữ **một prefab** và tách phần khác biệt ra **hai ScriptableObject asset**. Lưu scene bài 5 thành `SEU_06_Data` nha.
 
-## Ba loại dữ liệu không được trộn
+## Phân ranh giới ba tầng dữ liệu
 
-| Nơi | Chứa gì | Ví dụ |
+| Nơi lưu | Vai trò | Ví dụ |
 |---|---|---|
-| Prefab | Cấu trúc component và reference chung | Rigidbody, collider, Enemy |
-| ScriptableObject asset | Cấu hình một loại | Max HP 2, Speed 3 |
-| Component trên instance | Trạng thái riêng khi chơi | Con A còn 1 HP, con B còn 2 HP |
+| Prefab | Cấu trúc component và reference chung | Rigidbody, collider, `Enemy` |
+| ScriptableObject asset | Cấu hình dùng chung của một loại | Max HP 2, Speed 3 |
+| Component trên instance | Trạng thái runtime của từng cá thể | Con A còn 1 HP, con B còn 2 HP |
 
-ScriptableObject là asset sống trong Project, không phải component kéo lên GameObject. Điểm này dẫn tới một hệ quả phải nhớ: hai con địch cùng đọc một `EnemyData`, nên nếu bạn ghi máu hiện tại vào asset đó thì một con trúng đạn sẽ làm tụt máu của cả loại. Máu hiện tại thuộc về instance, và bài 5 đã để nó trong `Health.Current` đúng chỗ rồi.
+Nhớ nguyên tắc quan trọng với ScriptableObject: nó là asset trong Project chứ không phải component trên GameObject. Tuyệt đối không ghi trạng thái runtime (như máu hiện tại) vào asset, vì mọi instance đọc chung một file; máu hiện tại phải nằm ở `Health.Current` của từng con nha.
 
-## Tạo dữ liệu từ bảng so sánh
+## Tạo EnemyData
 
 **Assets/_ShootEmUp/Scripts/Data/EnemyData.cs**
 
@@ -60,11 +63,9 @@ namespace ShootEmUp.Data
 }
 ```
 
-`[CreateAssetMenu]` là thứ làm cho asset này tạo được bằng chuột: nó thêm một mục vào menu Create của Project window. Không có attribute đó thì class vẫn hợp lệ nhưng bạn phải viết code mới tạo được asset.
+`[CreateAssetMenu]` sẽ thêm dòng tạo nhanh vào menu Create trong Project window. Mình khai báo sẵn `scoreValue` luôn để sang bài 8 đọc ra tính điểm ngay, đỡ phải quay lại sửa từng asset.
 
-`scoreValue` được lưu sẵn từ bây giờ dù bài này chưa có hệ tính điểm. Bài 8 sẽ đọc nó khi địch chết, và khai báo trước thì lúc đó không phải quay lại sửa cả sáu asset.
-
-Trong `ScriptableObjects/Enemies`, chọn Create → ShootEmUp → Enemy Data hai lần:
+Vào `ScriptableObjects/Enemies`, chọn **Create → ShootEmUp → Enemy Data** để tạo hai asset sau:
 
 | Asset | Sprite | Max Health | Speed | Contact Damage | Score |
 |---|---|---|---|---|---|
@@ -73,13 +74,11 @@ Trong `ScriptableObjects/Enemies`, chọn Create → ShootEmUp → Enemy Data ha
 
 ![EnemyData asset trong Inspector](/images/posts/unity-shmup/06/data_02_enemydata-inspector.webp)
 
-## Apply là cầu nối giữa cấu hình và hành vi
+## Đẩy dữ liệu vào component bằng `Enemy.Apply`
 
-Asset chỉ là dữ liệu nằm yên. Phải có ai đó đọc nó rồi giao từng giá trị cho đúng component biết dùng:
+Luồng nạp dữ liệu chạy thẳng một chiều: `EnemyData` → `Enemy.Apply` → `SpriteRenderer / Health / EnemyMover / DamageOnContact`.
 
-<div class="lesson-flow"><span>EnemyData</span><span>Enemy.Apply</span><span>Sprite / Health / Mover / Damage</span></div>
-
-Trước khi tạo `Enemy`, thay `Health`, `DamageOnContact` và `EnemyMover` bằng bản đầy đủ trong gói bài 6. Ba file đó bổ sung `SetMax` cùng các property `Speed` và `Damage` để `Apply` có chỗ ghi vào. Chép đè lên file cùng đường dẫn, đừng tạo class thứ hai, và reference trên prefab vẫn giữ nguyên.
+Trước khi tạo `Enemy.cs`, anh em chép đè `Health.cs`, `DamageOnContact.cs` và `EnemyMover.cs` từ gói bài 6 (có thêm `SetMax`, property `Speed` và `Damage`). Nhớ giữ nguyên đường dẫn file để không bị rụng reference trên prefab nha.
 
 **Assets/_ShootEmUp/Scripts/Enemies/Enemy.cs**
 
@@ -134,37 +133,30 @@ namespace ShootEmUp.Enemies
 }
 ```
 
-`Apply` được gọi trong `OnEnable` theo đúng luật pool từ bài 4: mỗi lần object bật lên là một lượt sống mới, nên cấu hình phải nạp lại. `SetMax` vừa đặt trần máu vừa nạp đầy, nên con địch tái sử dụng không mang theo máu của con trước.
+- `Apply` chạy trong `OnEnable` để mỗi lần địch được lấy từ pool ra đều nhận đúng chỉ số mới và nạp đầy máu qua `SetMax`.
+- Mình để `Apply` là `public` để bài 7 `WaveSpawner` rút object từ pool ra là gán ngay loại địch mong muốn lúc spawn.
 
-`Apply` còn được để public vì bài 7 cần nó: spawner lấy một object từ pool rồi mới quyết định con này là loại gì.
-
-Mở prefab `Enemy_Insect`, Add Component `Enemy`, kéo **Enemy_InsectBasic** vào ô Data. Từ giờ sprite và mấy con số nằm trên các component chỉ còn là giá trị khởi điểm, vì `Apply` ghi đè chúng ngay khi object bật lên.
-
-Đây chính là chỗ dễ mất lòng tin nhất, nên nhìn tận mắt. Trước khi chạy, Inspector của con địch mang giá trị của prefab:
+Mở prefab `Enemy_Insect`, gắn `Enemy` rồi kéo `Enemy_InsectBasic` vào ô `Data`. Lúc vào Play Mode, các thông số trên component sẽ tự bị ghi đè theo `EnemyData` thay vì giữ giá trị mặc định cũ của prefab:
 
 ![Component trên địch trước khi Apply chạy](/images/posts/unity-shmup/06/data_04_enemy-component-before.webp)
 
-Bấm Play, và cũng Inspector đó giờ mang giá trị lấy từ asset:
-
 ![Component trên địch sau khi Apply chạy](/images/posts/unity-shmup/06/data_05_enemy-component-after.webp)
 
-Hai tấm ảnh này là bằng chứng rằng asset thắng prefab. Nếu số không đổi, kiểm tra ô Data có rỗng không và Console có dòng `no EnemyData assigned` không.
+Nếu thấy chỉ số không đổi, kiểm tra lại ô `Data` và xem Console có báo dòng `no EnemyData assigned` không nhé.
 
-## Tạo biến thể bằng override trên instance
+## Tạo biến thể bằng instance override
 
-Scene vẫn còn ba con địch đặt tay từ bài 5. Chọn con ở giữa và đổi ô Data sang `Enemy_InsectFast`.
+Giờ chọn con địch ở giữa trong scene và đổi ô `Data` sang `Enemy_InsectFast`:
 
 ![Dòng Data bị override in đậm trên instance](/images/posts/unity-shmup/06/data_06_instance-override.webp)
 
-Unity in đậm dòng vừa đổi và thêm một vạch xanh bên trái để báo đây là override của riêng instance này. Đừng bấm Apply All ở thanh trên cùng, vì lệnh đó đẩy thay đổi ngược lên prefab và biến `InsectFast` thành loại mặc định cho mọi con.
+Unity sẽ in đậm chữ và vẽ một vạch xanh bên trái để báo đây là override riêng của con này. Cẩn thận đừng bấm Apply All nha, không là nó ghi đè ngược lên prefab gốc làm cả đám hóa thành `InsectFast` hết đó.
 
-Bấm Play: hai con thường bay chậm và cần hai phát mới chết, con giữa bay nhanh và chết sau một phát.
+Bấm Play và kiểm tra nhanh: hai con ngoài rìa bay chậm (2 phát chết), còn con giữa đổi hình, lao nhanh hơn và 1 phát là rụng:
 
 ![Hai loại địch khác nhau sinh ra từ cùng một prefab](/images/posts/unity-shmup/06/data_08_two-enemy-types.webp)
 
-Phải kiểm tra cả ba thứ chứ không chỉ nhìn sprite. Sprite đổi chỉ chứng minh `spriteRenderer.sprite` được gán; còn tốc độ và số phát bắn mới chứng minh `mover.Speed` và `health.SetMax` cũng nhận đúng dữ liệu.
-
-## Dùng lại cách nghĩ đó cho khẩu súng
+## Tách thông số súng sang WeaponData
 
 **Assets/_ShootEmUp/Scripts/Data/WeaponData.cs**
 
@@ -183,11 +175,11 @@ namespace ShootEmUp.Data
 }
 ```
 
-Tạo asset **Weapon_Laser** với Shots Per Second 6, Projectile Speed 14, Damage 1.
+Tạo asset `Weapon_Laser` (`Shots Per Second = 6`, `Projectile Speed = 14`, `Damage = 1`):
 
 ![WeaponData asset trong Inspector](/images/posts/unity-shmup/06/data_03_weapondata-inspector.webp)
 
-Thay `Projectile` và `PlayerShooting` bằng bản bài 6 trong gói source. `PlayerShooting` bỏ field tốc độ bắn riêng để nhận `WeaponData`, và sau khi lấy đạn từ pool nó gọi `Configure` để đặt tốc độ bay cùng sát thương cho viên đó.
+Cập nhật `Projectile.cs` và `PlayerShooting.cs` theo gói bài 6. `PlayerShooting` đọc `WeaponData` và gọi `Configure` lên mỗi viên đạn vừa lấy từ pool.
 
 **Assets/_ShootEmUp/Scripts/Combat/Projectile.cs**
 
@@ -245,24 +237,21 @@ namespace ShootEmUp.Combat
 }
 ```
 
-Chọn `Player`, kéo `Weapon_Laser` vào ô Weapon, rồi kiểm tra `Controls`, `Projectile Pool` và `Muzzle` vẫn còn nguyên:
+Chọn `Player`, kéo `Weapon_Laser` vào ô `Weapon` trên `PlayerShooting`, kiểm tra `Controls`, `Projectile Pool` và `Muzzle` còn nguyên:
 
 ![PlayerShooting với ô Weapon đã nối](/images/posts/unity-shmup/06/data_07_playershooting-weapon.webp)
 
-## Lúc nào con số mới có tác dụng
+## Thời điểm thay đổi trên asset có hiệu lực
 
-Đây là phần dễ gây bối rối nhất của ScriptableObject, và nó có một quy luật rõ ràng.
+ScriptableObject không tự báo cho component đang chạy; thay đổi có ăn ngay không tùy lúc code đọc asset:
 
-Bấm Play rồi đổi Shots Per Second của `Weapon_Laser` từ 6 sang 12: nhịp bắn đổi ngay lập tức. Vẫn trong Play, đổi Speed của `Enemy_InsectBasic`: những con đang bay không nhanh lên, chỉ con nào được bật lên sau đó mới nhận số mới.
+- Chỉnh `Shots Per Second` của `Weapon_Laser` lúc đang Play: nhịp bắn đổi ngay vì `PlayerShooting` đọc `WeaponData` ở **mỗi phát bắn**.
+- Chỉnh `Speed` của `Enemy_InsectBasic` lúc đang Play: địch đang bay giữ tốc độ cũ, chỉ con bật sau mới nhận tốc độ mới vì `Enemy` đọc `EnemyData` trong `OnEnable` (**lúc spawn**).
 
-Khác biệt nằm ở chỗ ai đọc asset vào lúc nào. `PlayerShooting` đọc `WeaponData` ở **mỗi phát bắn**, nên đổi là thấy. `Enemy` đọc `EnemyData` một lần trong `OnEnable`, tức **lúc spawn**, nên con đã spawn rồi thì giữ nguyên bản sao cũ. Một data asset không tự đẩy thay đổi tới mọi component đang dùng nó.
-
-Lưu ý khi nghịch: chỉnh asset trong Play Mode được Editor giữ lại sau khi Stop, khác hẳn với chỉnh component. Nếu đó chỉ là thử nghiệm thì nhớ trả các số về 6 / 14 / 1.
-
-Chặng này xong khi một prefab thể hiện được hai loại địch, máu từng con độc lập với nhau, và bạn phân biệt được cấu hình đọc lúc spawn với cấu hình đọc mỗi phát bắn. Bài sau thay ba con đặt tay bằng một cái lịch.
+Chú ý bẫy ngược với component trong scene: chỉnh ScriptableObject lúc đang Play Mode sẽ được Unity **lưu luôn cả sau khi Stop** nha! Test xong nhớ trả `Weapon_Laser` về `6 / 14 / 1` kẻo game cân bằng sai đó.
 
 ## Mã nguồn chặng này
 
-[Tải script bài 6](/downloads/shmup/lesson-06.zip) — chỉ có code và assembly definition, không kèm scene, prefab hay bộ hình trong ảnh. Nâng từ bài trước thì chép đè file cùng đường dẫn.
+[Tải script bài 6](/downloads/shmup/lesson-06.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp thì chép đè file cùng đường dẫn.
 
-Tiếp theo: [Shmup #7](/lab/unity-shmup-07-waves-asteroids).
+Dữ liệu tách gọn rồi, sang bài 7 viết `WaveSpawner` bằng Coroutine để thả từng đợt địch và thiên thạch nha: [Shmup #7](/lab/unity-shmup-07-waves-asteroids).

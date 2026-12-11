@@ -1,59 +1,52 @@
 ---
 title: "Mảng (array) trong C#"
-description: "Mảng một chiều trong C#: cách khai báo, đọc phần tử bằng index bắt đầu từ 0, dùng Length và tránh lỗi IndexOutOfRangeException."
+description: "Mảng một chiều T[] trong C#: khai báo, truy cập index từ 0 và chỉ số từ cuối ^1, thuộc tính Length, IndexOutOfRangeException và dùng mảng làm buffer trong Unity."
 section: "Collection"
 order: 18
 tags: ["mảng", "array", "index", "Length"]
-image: /images/docs/csharp/mang.webp
-imageIdea: "Nhân vật anime đứng trước một dãy tủ đồ đánh số 0, 1, 2, 3, đang ngơ ngác vì mở nhầm tủ số 4 không tồn tại, bên trong chỉ có khói."
-imagePrompt: "Edit this image: the character stands in front of a row of numbered lockers labeled 0, 1, 2, 3. They are confused, holding open an extra locker labeled 4 that puffs out gray smoke. Keep the original art style, 16:9."
 ---
 
-Mảng (array) là một dãy ô nằm liền nhau, mỗi ô giữ một giá trị cùng kiểu. Khi có máu của 3 con quái, thay vì tạo 3 biến `hp1`, `hp2`, `hp3`, bạn gom chúng vào một mảng.
+Qua phần Collection rồi đây anh em, lại là Bill đây. Từ bài này trở đi, tụi mình sẽ làm quen với cách gom nhiều dữ liệu cùng loại lại để quản lý cho gọn, thay vì ngồi khai báo rời rạc kiểu `enemy1Hp`, `enemy2Hp`, `enemy3Hp`.
 
-## Khai báo mảng
+Mảng (`T[]`) là kiểu collection cơ bản nhất: nó lưu một dãy phần tử cùng kiểu nằm liên tiếp trong bộ nhớ với **kích thước cố định** ngay từ lúc tạo. Nếu số lượng phần tử cần thêm bớt liên tục lúc chơi game, anh em chuyển sang dùng [List](/docs/csharp/list) nhé.
 
-Người mới hay tạo từng biến riêng cho mỗi con quái. Được vài con thì ổn, lên 50 con thì code không đọc nổi. Mảng giải quyết chuyện đó: một tên, nhiều ô.
+## Khai báo và khởi tạo
 
-Kiểu của mảng viết bằng kiểu phần tử kèm cặp ngoặc vuông: `int[]` là mảng số nguyên, `string[]` là mảng chuỗi.
+C# hỗ trợ cả kiểu khởi tạo truyền thống lẫn collection expression (`[...]`, từ C# 12) nhìn khá gọn:
 
 ```csharp
 int[] enemyHp = { 30, 50, 80 };
-string[] heroNames = { "Aki", "Ren", "Mio" };
-```
+string[] heroNames = ["Aki", "Ren", "Mio"]; // C# 12
 
-Nếu chưa biết giá trị, tạo mảng rỗng với số ô cho trước bằng `new`. Mỗi ô nhận giá trị mặc định: `0` với số, `false` với `bool`, `null` với `string`.
-
-```csharp
+// Tạo mảng rỗng với kích thước cố định; các ô nhận giá trị mặc định (0, false, null)
 int[] scores = new int[5];
 Console.WriteLine(scores[0]); // 0
+Console.WriteLine(heroNames[1]); // Ren
 ```
 
-Số ô của mảng cố định từ lúc tạo. Muốn thêm bớt phần tử thoải mái thì dùng [List](/docs/csharp/list).
+Một khi đã tạo bằng `new int[5]`, mảng luôn có đúng 5 ô. Muốn đổi kích thước thì bắt buộc phải cấp phát mảng mới rồi chép dữ liệu sang, không tự phình ra được đâu nha.
 
-## Index bắt đầu từ 0
+## Truy cập bằng index (bắt đầu từ 0)
 
-Chỗ sai kinh điển: nghĩ phần tử đầu tiên là số 1. Trong C#, phần tử đầu tiên có index (chỉ số) là `0`, phần tử thứ hai là `1`, và cứ thế.
+Phần tử đầu tiên nằm ở index `0`, phần tử cuối nằm ở `Length - 1`. Từ C# 8 trở đi, có thêm toán tử `^` để đếm ngược từ cuối mảng (`^1` là phần tử cuối cùng), đọc tiện hơn hẳn:
 
 ```csharp
 int[] enemyHp = { 30, 50, 80 };
 
-Console.WriteLine(enemyHp[0]); // 30
-Console.WriteLine(enemyHp[2]); // 80
+Console.WriteLine(enemyHp[0]);                  // 30
+Console.WriteLine(enemyHp[enemyHp.Length - 1]); // 80
+Console.WriteLine(enemyHp[^1]);                 // 80
 
-enemyHp[1] = 20;               // con quái thứ hai trúng đòn
-Console.WriteLine(enemyHp[1]); // 20
+enemyHp[1] = 20;
+Console.WriteLine(enemyHp[1]);                  // 20
 ```
 
-Đọc `enemyHp[1]` là "ô số 1 của mảng `enemyHp`", tức con quái thứ hai.
+## Duyệt mảng với `Length`
 
-## Độ dài mảng với `Length`
-
-`Length` cho biết mảng có bao nhiêu phần tử. Nó hay đi cùng [vòng lặp for](/docs/csharp/vong-lap-for) để duyệt hết mảng.
+`Length` trả về tổng số phần tử trong mảng. Khi đi chung với [vòng lặp for](/docs/csharp/vong-lap-for), anh em nhớ luôn dùng `<` chứ đừng dùng `<=`:
 
 ```csharp
 int[] enemyHp = { 30, 50, 80 };
-Console.WriteLine(enemyHp.Length); // 3
 
 for (int i = 0; i < enemyHp.Length; i++)
 {
@@ -64,53 +57,29 @@ for (int i = 0; i < enemyHp.Length; i++)
 // Quái 2: 80 máu
 ```
 
-Để ý điều kiện là `i < enemyHp.Length`, không phải `<=`. Mảng 3 phần tử có index cuối là `2`, tức `Length - 1`.
+Lưu ý chỗ này: đọc hay ghi vào index âm (`enemyHp[-1]`) hoặc index `>= Length` (`enemyHp[3]` trên mảng chỉ có 3 phần tử) thì code vẫn biên dịch qua bình thường, nhưng chạy lên là văng ngay `IndexOutOfRangeException`.
 
-## Lỗi IndexOutOfRangeException
+## Khi nào mình ưu tiên mảng trong Unity
 
-Khi đọc hoặc ghi vào một ô không tồn tại, chương trình vẫn biên dịch được nhưng dừng lại lúc chạy.
+Dù `List<T>` linh hoạt hơn nhiều, trong code Unity thực tế mảng vẫn xuất hiện dày đặc, nhất là những chỗ cần giữ hiệu năng sạch sẽ:
 
-```csharp
-int[] enemyHp = { 30, 50, 80 };
-Console.WriteLine(enemyHp[3]);
-// Unhandled exception. System.IndexOutOfRangeException:
-// Index was outside the bounds of the array.
-```
-
-> **Lỗi hay gặp:** viết vòng lặp `for (int i = 0; i <= enemyHp.Length; i++)`. Lượt cuối `i` bằng `3`, vượt quá index cuối là `2`, và chương trình báo `IndexOutOfRangeException`. Dùng `<` thay vì `<=`.
-
-Index âm như `enemyHp[-1]` cũng gây đúng lỗi này. Muốn lấy phần tử cuối, viết `enemyHp[enemyHp.Length - 1]`, hoặc gọn hơn là `enemyHp[^1]`.
+- **Dữ liệu cố định:** danh sách điểm tuần tra (waypoints), bảng XP từng cấp, hay 4 ô kỹ năng trên thanh hotbar. Mảng hiện thẳng trên Unity Inspector và không tốn thêm lớp bọc quản lý capacity như `List`.
+- **Buffer tái sử dụng để tránh GC mỗi frame:** các API như `Physics.OverlapSphereNonAlloc` hay `Physics.RaycastNonAlloc` nhận vào một mảng cấp sẵn một lần (ví dụ `new Collider[16]`) rồi ghi đè kết quả lên đó từng frame, trả về thêm biến `hitCount` để biết trúng bao nhiêu mục tiêu:
 
 ```csharp
-int[] enemyHp = { 30, 50, 80 };
-Console.WriteLine(enemyHp[enemyHp.Length - 1]); // 80
-Console.WriteLine(enemyHp[^1]);                 // 80
-```
+// Minh hoạ mẫu tái sử dụng buffer cố định thay vì cấp phát mới mỗi lượt
+int[] hitIds = new int[4];
+int hitCount = 2;
+hitIds[0] = 101;
+hitIds[1] = 204;
 
-## Bài tập
-
-Một người chơi có điểm của 5 màn: 120, 340, 90, 500, 210. Lưu vào mảng, rồi in ra tổng điểm và điểm cao nhất.
-
-<details>
-<summary>Xem đáp án</summary>
-
-```csharp
-int[] levelScores = { 120, 340, 90, 500, 210 };
-
-int total = 0;
-int best = levelScores[0];
-
-for (int i = 0; i < levelScores.Length; i++)
+// Chỉ duyệt tới hitCount, không duyệt tới hitIds.Length
+for (int i = 0; i < hitCount; i++)
 {
-    total += levelScores[i];
-    if (levelScores[i] > best)
-    {
-        best = levelScores[i];
-    }
+    Console.WriteLine($"Trúng mục tiêu ID: {hitIds[i]}");
 }
-
-Console.WriteLine($"Tổng điểm: {total}");   // Tổng điểm: 1260
-Console.WriteLine($"Cao nhất: {best}");     // Cao nhất: 500
+// Trúng mục tiêu ID: 101
+// Trúng mục tiêu ID: 204
 ```
 
-</details>
+Nếu chỉ cần đọc lần lượt từng phần tử mà không quan tâm tới index `i`, anh em qua bài [foreach](/docs/csharp/foreach) để viết cho gọn hơn nhé.

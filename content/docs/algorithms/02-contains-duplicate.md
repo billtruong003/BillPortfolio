@@ -1,30 +1,35 @@
 ---
-title: "Contains Duplicate: kiểm tra mảng có phần tử trùng"
-description: "Kiểm tra một mảng có giá trị nào xuất hiện từ hai lần trở lên: từ hai vòng lặp O(n²) tới HashSet O(n), giải bằng C# và Python."
+title: "Contains Duplicate: kiểm tra phần tử trùng trong mảng với HashSet"
+description: "Cách phát hiện giá trị trùng lặp trong mảng: so sánh vét cạn O(n²), sắp xếp O(n log n) và HashSet O(n), kèm lưu ý tránh bẫy List.Contains bằng C# và Python."
 section: "Mảng và bảng băm"
 order: 2
 difficulty: "Dễ"
-tags: ["mảng", "hash set", "phỏng vấn"]
-image: /images/docs/algorithms/contains-duplicate.webp
-imageIdea: "Nhân vật anime làm thủ kho, cầm kính lúp soi hai thanh kiếm giống hệt nhau cùng mang số ID #042, mặt hốt hoảng vì phát hiện bug nhân bản đồ."
-imagePrompt: "Edit this image: the character is a warehouse keeper in a fantasy armory, holding a big magnifying glass over two identical swords on a table, both with small tags reading '#042'. The character looks shocked. Keep the original art style, 16:9."
+tags: ["contains duplicate", "mảng", "hash set", "phỏng vấn"]
 ---
 
-Cho một mảng số nguyên. Trả về `true` nếu có giá trị nào xuất hiện ít nhất hai lần, `false` nếu mọi phần tử đều khác nhau.
+Trong các game online có hệ thống giao dịch hoặc kho đồ, mỗi vật phẩm hiếm thường mang một mã định danh (UID) duy nhất. Nếu một ngày server phát hiện trong rương của người chơi có hai thanh kiếm trùng hệt UID, khả năng rất cao vừa xảy ra lỗi nhân bản đồ (item dupe).
+
+Bài toán **Contains Duplicate** chính là phiên bản rút gọn của bước kiểm tra đó: cho một mảng số nguyên `nums`, trả về `true` nếu có ít nhất một giá trị xuất hiện từ hai lần trở lên, và `false` nếu tất cả phần tử đều độc nhất.
 
 ```text
 Đầu vào: nums = [1, 2, 3, 1]
-Đầu ra:  true    vì số 1 xuất hiện hai lần
+Đầu ra:  true    (số 1 xuất hiện hai lần)
 
 Đầu vào: nums = [1, 2, 3, 4]
 Đầu ra:  false
 ```
 
-**Trong game:** mỗi món đồ hiếm có một ID riêng. Khi người chơi lợi dụng bug nhân bản đồ, trong kho sẽ có hai món cùng ID. Hàm này là bước kiểm tra đầu tiên của server.
+## So sánh nhanh ba hướng tiếp cận
 
-## Cách thử hết: so mọi cặp
+Trước khi cắm đầu viết code, Bill rất thích đặt các phương án lên bàn cân để thấy rõ sự đánh đổi giữa tốc độ và bộ nhớ:
 
-Lấy từng phần tử so với mọi phần tử đứng sau nó. Gặp cặp bằng nhau là trả về ngay.
+| Cách làm | Thời gian | Bộ nhớ phụ | Khi nào nên chọn |
+|---|---|---|---|
+| So sánh mọi cặp (2 vòng lặp) | O(n²) | O(1) | Chỉ dùng để mở đầu giải thích ý tưởng |
+| Sắp xếp rồi so cặp kề nhau | O(n log n) | O(1) hoặc O(n) | Khi đề siết chặt bộ nhớ, không cho tạo bảng băm |
+| Lưu phần tử đã gặp vào HashSet | O(n) | O(n) | Lựa chọn tiêu chuẩn nhanh nhất cho bài này |
+
+Nếu kho đồ có 100.000 món, cách so mọi cặp sẽ phải chạy khoảng 5 tỉ phép so sánh, đủ để làm server khựng lại ngay lập tức. Hãy xem qua bản vét cạn trước để lấy mốc so sánh:
 
 ```csharp tab
 bool ContainsDuplicate(int[] nums)
@@ -46,11 +51,11 @@ def contains_duplicate(nums):
     return False
 ```
 
-Độ phức tạp: thời gian **O(n²)**, bộ nhớ **O(1)**. Kho có 100.000 món thì phải so khoảng 5 tỉ cặp, server sẽ đứng hình.
+## Dùng HashSet để chốt câu trả lời trong O(n)
 
-## Cách nhanh: nhớ những số đã gặp
+Thay vì lấy từng số đem đi so với cả trăm nghìn số phía sau, ta chỉ cần giữ một tập hợp `seen` ghi lại những gì đã đi qua. Gặp số nào mà thấy nó nằm sẵn trong `seen` là báo `true` và thoát luôn, khỏi cần duyệt hết mảng.
 
-Thay vì so với mọi phần tử, chỉ cần hỏi: "Số này mình đã gặp chưa?" Câu hỏi đó trả lời được trong O(1) nếu lưu các số đã gặp vào một `HashSet` (C#) hay `set` (Python). Đây là tập hợp dùng bảng băm: không chứa phần tử trùng và tra rất nhanh.
+Cấu trúc sinh ra đúng cho việc này là `HashSet<T>` trong C# và `set` trong Python. Cả hai đều chạy trên bảng băm nên thao tác kiểm tra tồn tại và thêm mới đều đạt trung bình **O(1)**.
 
 ```csharp tab
 bool ContainsDuplicate(int[] nums)
@@ -75,20 +80,22 @@ def contains_duplicate(nums):
     return False
 ```
 
-Trong C#, `HashSet.Add` trả về `false` nếu phần tử đã có sẵn. Nhờ vậy một lệnh làm được hai việc: kiểm tra và thêm.
+Mọi người để ý một chi tiết khá gọn bên C# nhé: hàm `HashSet.Add(x)` trả về `bool`. Nếu `x` chưa tồn tại, nó thêm vào và trả `true`; còn nếu `x` đã có sẵn từ trước, nó trả `false`. Nhờ vậy một dòng `if (!seen.Add(x))` gộp luôn cả kiểm tra lẫn thêm mới, đỡ phải tra bảng băm hai lần.
 
-Chạy tay với `[1, 2, 3, 1]`:
+Chạy nhanh qua ví dụ `[1, 2, 3, 1]`:
 
-| Bước | Số hiện tại | `seen` trước khi kiểm | Kết quả |
+| Bước | Đang xét | Tập `seen` trước đó | Kết quả |
 |---|---|---|---|
-| 1 | 1 | {} | chưa có, thêm 1 |
-| 2 | 2 | {1} | chưa có, thêm 2 |
-| 3 | 3 | {1, 2} | chưa có, thêm 3 |
-| 4 | 1 | {1, 2, 3} | đã có, trả về `true` |
+| 1 | `1` | `{}` | Chưa có, thêm `1` |
+| 2 | `2` | `{1}` | Chưa có, thêm `2` |
+| 3 | `3` | `{1, 2}` | Chưa có, thêm `3` |
+| 4 | `1` | `{1, 2, 3}` | Đã tồn tại, trả về `true` ngay lập tức |
 
-Độ phức tạp: thời gian **O(n)**, bộ nhớ **O(n)** cho tập hợp. Lại là kiểu đổi bộ nhớ lấy tốc độ.
+Độ phức tạp dừng ở **O(n)** thời gian và **O(n)** bộ nhớ.
 
-Nếu chỉ cần đáp án đúng mà không cần dừng sớm, có cách viết một dòng: so số phần tử của tập hợp với độ dài mảng.
+## Phiên bản viết một dòng: tiện nhưng có đánh đổi
+
+Nhiều anh em quen Python hay C# hiện đại sẽ nghĩ ngay tới cách ném cả mảng vào tập hợp rồi so độ dài:
 
 ```csharp tab
 bool ContainsDuplicate(int[] nums) => new HashSet<int>(nums).Count != nums.Length;
@@ -99,22 +106,21 @@ def contains_duplicate(nums):
     return len(set(nums)) != len(nums)
 ```
 
-Cách này luôn duyệt hết mảng, kể cả khi hai phần tử đầu đã trùng.
+Code nhìn cực kỳ gọn mắt, nhưng có một điểm trừ nhỏ: nó **không dừng sớm (early exit)**. Giả sử mảng dài một triệu phần tử mà ngay vị trí 0 và vị trí 1 đã trùng nhau rồi, vòng lặp `foreach` ở trên thoát sau đúng 2 bước, còn cách một dòng này vẫn cặm cụi đổ hết một triệu phần tử vào `set` rồi mới so độ dài. Nói được chi tiết này trong buổi phỏng vấn là cộng điểm tinh tế ngay.
 
-> **Lỗi hay gặp:** dùng `List<int>` (C#) hay `list` (Python) làm `seen`. Code vẫn chạy đúng, nhưng `List.Contains` và `x in list` phải duyệt từ đầu danh sách, nên cả hàm quay lại O(n²). Chỉ đổi đúng một chữ là mất hết lợi thế.
+> **Lỗi hay gặp:** đổi `HashSet<int>` thành `List<int>` (C#) hoặc `set()` thành `[]` (Python) mà tưởng kết quả hiệu năng vẫn như nhau. Code vẫn chạy ra đúng đáp án, nhưng `List.Contains` và `x in list` là O(n), nên cả hàm âm thầm rơi ngược về **O(n²)**. Chỉ gõ nhầm đúng tên kiểu dữ liệu là mất sạch công sức tối ưu.
 
-## Khi đi phỏng vấn
+## Gợi ý mở rộng khi trao đổi với người phỏng vấn
 
-- Nhắc thêm cách thứ ba: sắp xếp mảng rồi so từng cặp đứng cạnh nhau. Thời gian O(n log n), bộ nhớ gần như O(1). Hợp khi đề cấm dùng thêm bộ nhớ.
-- Hỏi lại đề: được sửa mảng đầu vào không? Nếu không, cách sắp xếp phải chép mảng ra trước.
+Nếu người hỏi muốn ép bộ nhớ xuống mức tối thiểu, anh em hãy đề xuất hướng sắp xếp mảng rồi duyệt một lượt kiểm tra `nums[i] == nums[i - 1]`. Lúc đó nhớ hỏi ngược lại một câu rất quan trọng: *"Mình có được phép thay đổi trực tiếp mảng đầu vào không?"* Nếu không được sửa mảng gốc, anh em buộc phải copy ra mảng mới trước khi sort, và lúc đó bộ nhớ lại quay về O(n) chứ không còn là O(1) nữa.
 
-## Bài tập
+## Bài tập luyện tay
 
-Trả về `true` nếu có hai vị trí `i` khác `j` mà `nums[i] == nums[j]` và khoảng cách giữa hai vị trí không quá `k`. Trong game: người chơi dùng lại cùng một chiêu trong vòng `k` lượt thì bị phạt.
+Nâng cấp đề bài lên một chút nhé: trả về `true` nếu tồn tại hai vị trí khác nhau `i` và `j` sao cho `nums[i] == nums[j]` **và** khoảng cách giữa chúng không vượt quá `k` (`|i - j| <= k`). Trong game, tình huống này giống như kiểm tra xem người chơi có spam lại đúng một kỹ năng trong vòng `k` lượt gần nhất hay không.
 
 ```text
 Đầu vào: nums = [1, 2, 3, 1], k = 3
-Đầu ra:  true    vì hai số 1 ở vị trí 0 và 3, cách nhau 3
+Đầu ra:  true    (hai số 1 nằm ở vị trí 0 và 3, cách nhau 3)
 
 Đầu vào: nums = [1, 2, 3, 1, 2, 3], k = 2
 Đầu ra:  false
@@ -123,7 +129,7 @@ Trả về `true` nếu có hai vị trí `i` khác `j` mà `nums[i] == nums[j]`
 <details>
 <summary>Xem đáp án</summary>
 
-Dùng bảng băm lưu vị trí gần nhất của mỗi giá trị. Thời gian O(n), bộ nhớ O(n).
+Thay vì dùng `HashSet` chỉ nhớ "đã gặp hay chưa", ta nâng cấp sang `Dictionary` / `dict` để nhớ **vị trí xuất hiện gần nhất** của mỗi giá trị. Khi gặp lại giá trị đó ở vị trí `i`, chỉ cần lấy `i - lastIndex[x]` so với `k`. Thời gian O(n), bộ nhớ O(n).
 
 ```csharp tab
 bool ContainsNearbyDuplicate(int[] nums, int k)

@@ -1,84 +1,91 @@
 ---
 title: "Vòng lặp while trong Python"
-description: "Vòng lặp while trong Python: lặp khi điều kiện còn đúng, tránh vòng lặp vô tận, dùng break để thoát và continue để bỏ qua một lượt."
+description: "Vòng lặp while trong Python 3: lặp theo điều kiện mở, phòng tránh vòng lặp vô tận bằng giới hạn lượt thử, dùng break, continue và hiểu khối while else."
 section: "Điều khiển luồng"
 order: 15
-tags: ["while", "vòng lặp", "break", "continue"]
-image: /images/docs/python/vong-lap-while.webp
-imageIdea: "Nhân vật anime đánh một con slime khổng lồ bằng kiếm gỗ, trên đầu slime có thanh máu gần cạn, một tấm biển nhỏ cắm dưới đất ghi 'while slime_hp > 0:'."
-imagePrompt: "Edit this image: the character is repeatedly hitting a giant cute slime with a wooden sword. The slime has a nearly empty health bar above it. A small wooden sign stuck in the ground reads 'while slime_hp > 0:'. Keep the original art style, action pose, 16:9."
+tags: ["while", "vòng lặp", "break", "continue", "python"]
 ---
 
-Vòng lặp `while` chạy đi chạy lại một khối lệnh chừng nào điều kiện còn đúng. Dùng khi bạn không biết trước phải lặp bao nhiêu lần: đánh tới khi quái chết, hỏi tới khi người chơi nhập đúng, chạy game tới khi bấm thoát.
+Khi làm script hay game, có những việc bạn biết chắc cần lặp mấy lần (kiểu xử lý 50 tấm ảnh trong thư mục), nhưng cũng có những việc chịu chết không biết trước số lượt: hỏi người dùng tới khi họ gõ đúng mật khẩu, thử gọi lại API khi mạng chập chờn, hay đánh boss tới khi thanh máu về 0. Đó là đất diễn của vòng lặp `while`.
 
-## Cú pháp while
+## Cách `while` hoạt động
+
+`while` chạy đi chạy lại một khối lệnh chừng nào điều kiện ngay sau nó còn đánh giá là `True`:
 
 ```python
 slime_hp = 30
 hits = 0
 
 while slime_hp > 0:
-    slime_hp -= 12
+    slime_hp = max(0, slime_hp - 12)
     hits += 1
     print(f"Chém! Slime còn {slime_hp} máu")
 
 print(f"Hạ slime sau {hits} đòn")
 # Chém! Slime còn 18 máu
 # Chém! Slime còn 6 máu
-# Chém! Slime còn -6 máu
+# Chém! Slime còn 0 máu
 # Hạ slime sau 3 đòn
 ```
 
-Mỗi vòng, Python kiểm tra `slime_hp > 0`. Còn đúng thì chạy khối bên trong, xong quay lại kiểm tra tiếp. Sai thì thoát vòng lặp và chạy dòng sau nó.
+Mỗi lượt, Python kiểm tra `slime_hp > 0` **trước** rồi mới chạy thân vòng lặp. Nếu ngay từ đầu điều kiện đã là `False` (ví dụ `slime_hp = 0`), thân vòng lặp sẽ không chạy lấy một lần nào.
 
-Điều kiện được kiểm tra **trước** mỗi vòng. Nếu ngay từ đầu đã sai, khối bên trong không chạy lần nào.
+## Vòng lặp vô tận và cách tự bảo vệ
 
-## Vòng lặp vô tận
-
-Lỗi nặng nhất với `while` là quên làm điều kiện thay đổi:
+Chỉ cần quên cập nhật biến nằm trong điều kiện, vòng lặp sẽ quay mãi không bao giờ thoát:
 
 ```python
 slime_hp = 30
 while slime_hp > 0:
     print("Chém!")
-    # quên trừ máu, slime_hp mãi là 30
+    # Quên trừ slime_hp -> chạy mãi không dừng
 ```
 
-Chương trình in "Chém!" mãi không dừng. Bấm `Ctrl+C` trong terminal để ngắt, Python báo `KeyboardInterrupt`.
+> **Lưu ý:** Khi lỡ chạy trúng vòng lặp vô tận trên terminal, bạn bấm `Ctrl + C` để ngắt cưỡng bức (Python sẽ báo `KeyboardInterrupt` và dừng chương trình).
 
-> **Lỗi hay gặp:** vòng lặp không bao giờ dừng, terminal chạy chữ liên tục hoặc đứng im. Kiểm tra xem trong thân vòng lặp có dòng nào làm điều kiện tiến dần về `False` không. Bấm `Ctrl+C` để thoát.
+Trong các script thực tế (như chờ một tiến trình xuất file xong hoặc thử tìm vị trí spawn hợp lệ trên bản đồ), anh em nên tập thói quen gắn thêm một trần giới hạn `max_attempts` để vòng lặp không bao giờ bị kẹt vô hạn vì ngoại lệ bên ngoài:
 
-Đôi khi lặp vô tận là cố ý. Vòng lặp chính của game chạy mãi cho tới khi người chơi thoát, viết bằng `while True:` kết hợp với `break`.
+```python
+max_attempts = 5
+attempts = 0
+connected = False
 
-## break: thoát ngay
+while not connected and attempts < max_attempts:
+    attempts += 1
+    print(f"Thử kết nối lần {attempts}...")
+    if attempts == 3:  # giả lập lần thứ 3 thành công
+        connected = True
 
-`break` thoát khỏi vòng lặp lập tức, không cần đợi điều kiện sai:
+print("Thành công!" if connected else "Hết lượt thử")
+# Thử kết nối lần 1...
+# Thử kết nối lần 2...
+# Thử kết nối lần 3...
+# Thành công!
+```
+
+## Mẫu `while True` kết hợp `break`
+
+Đôi lúc điều kiện dừng nằm tự nhiên ở giữa vòng lặp (chẳng hạn phải đọc dữ liệu người dùng nhập xong mới biết họ có muốn thoát hay không). Thay vì tạo biến cờ lòng vòng, Python rất chuộng mẫu `while True:` đi cùng `break`.
+
+`break` thoát ngay lập tức khỏi vòng lặp hiện tại:
 
 ```python
 while True:
-    command = input("Lệnh (attack/quit): ")
-    if command == "quit":
-        print("Thoát game")
+    choice = input("Chọn chế độ build (debug/release/quit): ").strip().lower()
+    if choice == "quit":
+        print("Đã hủy")
         break
-    print("Bạn ra lệnh:", command)
+    if choice in ("debug", "release"):
+        print(f"Bắt đầu build bản {choice}...")
+        break
+    print("Chỉ nhập debug, release hoặc quit nhé")
 ```
 
-Mẫu `while True` + `break` hay dùng khi hỏi người chơi tới lúc nhập đúng:
+Mẫu này chạy mượt cho các menu CLI đơn giản và các bước xác thực input trước khi cho script chạy tiếp.
 
-```python
-while True:
-    text = input("Chọn độ khó (1-3): ")
-    if text in ("1", "2", "3"):
-        difficulty = int(text)
-        break
-    print("Chỉ nhập 1, 2 hoặc 3")
+## Bỏ qua lượt hiện tại với `continue`
 
-print("Độ khó:", difficulty)
-```
-
-## continue: bỏ qua lượt này
-
-`continue` bỏ qua phần còn lại của vòng hiện tại và nhảy lên kiểm tra điều kiện cho vòng sau.
+Nếu `break` dừng hẳn cả vòng lặp, thì `continue` chỉ bỏ qua phần còn lại của **lượt hiện tại** và nhảy thẳng lên đầu vòng để xét lượt tiếp theo.
 
 ```python
 turn = 0
@@ -96,46 +103,36 @@ while turn < 6:
 # Lượt 6: quái bị choáng, bỏ lượt
 ```
 
-Để ý dòng `turn += 1` đặt **trước** `continue`. Nếu đặt nó ở cuối thân vòng lặp, sau dòng `print`, thì khi `continue` chạy, `turn` không được tăng nữa và vòng lặp kẹt mãi ở một lượt. Ở ví dụ này nó kẹt ngay từ đầu, vì `turn = 0` cũng chia hết cho 3. Đây là cách phổ biến nhất để vô tình tạo ra vòng lặp vô tận.
+Anh em để ý kỹ dòng `turn += 1` nằm **trước** `continue`. Nếu đặt `turn += 1` xuống cuối thân vòng lặp, ngay khi `continue` chạy thì `turn` sẽ không bao giờ tăng nữa, biến thành một vòng lặp vô tận rất khó phát hiện. Ở ví dụ trên mà để `turn += 1` ở cuối, vòng lặp còn kẹt ngay từ lượt 0 vì `0 % 3 == 0`.
 
-## while với else
+## Khối `else` đi kèm `while`
 
-Python có một cú pháp ít gặp: `else` sau `while`. Khối `else` chạy khi vòng lặp kết thúc bình thường (điều kiện thành sai), và **không** chạy nếu thoát bằng `break`.
+Python có một cú pháp hơi lạ mắt so với C# hay JavaScript: `while ... else`. Khối `else` chỉ chạy khi vòng lặp kết thúc bình thường (điều kiện thành `False`), và **không** chạy nếu vòng lặp bị ngắt giữa chừng bằng `break`.
 
 ```python
 attempts = 0
-secret = 7
+target = 7
 
 while attempts < 3:
     attempts += 1
-    guess = attempts * 3   # thử 3, 6, 9
-    if guess == secret:
-        print("Mở được rương!")
+    guess = attempts * 3  # thử 3, 6, 9
+    if guess == target:
+        print("Mở khóa thành công!")
         break
 else:
-    print("Hết lượt, rương khóa vĩnh viễn")  # Hết lượt, rương khóa vĩnh viễn
+    print("Hết lượt thử, khóa đã bị niêm phong")
+# Hết lượt thử, khóa đã bị niêm phong
 ```
 
-Không dùng cũng được, nhưng gặp trong code người khác thì biết nó nghĩa là "không bị break".
+Bạn không bắt buộc phải dùng `while ... else` mỗi ngày, nhưng biết nó tồn tại sẽ giúp bạn đọc code của người khác không bị khựng lại tự hỏi "sao không có `if` mà lại có `else`".
 
-## while hay for
+## Khi nào chọn `while`, khi nào chọn `for`
 
-Biết trước số lần lặp, hoặc cần đi qua từng phần tử của list, thì dùng [vòng lặp for](/docs/python/vong-lap-for). Dùng `while` khi số lần lặp phụ thuộc vào một điều kiện chỉ biết lúc chạy.
-
-```python
-# Nên dùng for: biết trước 5 lượt
-for turn in range(5):
-    print(turn)
-
-# Nên dùng while: không biết mấy đòn thì quái chết
-boss_hp = 500
-while boss_hp > 0:
-    boss_hp -= 73
-```
+Nguyên tắc chọn rất đơn giản: đã có sẵn danh sách cần duyệt hoặc biết trước số lượt lặp thì ưu tiên [vòng lặp for](/docs/python/vong-lap-for) cho gọn và ít nguy cơ kẹt vô tận. Chỉ dùng `while` khi điểm dừng phụ thuộc vào trạng thái thay đổi lúc chạy.
 
 ## Bài tập
 
-Người chơi có 100 vàng, mỗi lần quay gacha tốn 30 vàng. Dùng `while` để quay tới khi hết tiền quay. Cứ lượt thứ 2 thì trúng "Kiếm hiếm" và dừng quay luôn. In số vàng còn lại.
+Nhân vật có `100` vàng, mỗi lượt quay gacha tốn `30` vàng. Dùng `while` để quay cho tới khi không đủ tiền quay tiếp. Giả sử đúng lượt thứ `2` thì quay trúng `"Kiếm hiếm"` và dừng quay ngay lập tức. In ra từng lượt quay và số vàng còn lại sau cùng.
 
 <details>
 <summary>Xem đáp án</summary>
@@ -152,11 +149,11 @@ while gold >= 30:
         print("Trúng Kiếm hiếm!")
         break
 
-print("Vàng còn:", gold)
+print(f"Vàng còn lại: {gold}")
 # Quay lần 1
 # Quay lần 2
 # Trúng Kiếm hiếm!
-# Vàng còn: 40
+# Vàng còn lại: 40
 ```
 
 </details>

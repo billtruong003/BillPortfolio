@@ -1,158 +1,123 @@
 ---
-title: "Object trong JavaScript"
-description: "Object trong JavaScript: gom thông tin nhân vật vào một chỗ, đọc và sửa thuộc tính bằng dấu chấm hoặc ngoặc vuông, thêm, xoá và kiểm tra thuộc tính."
+title: "Object trong JavaScript: thuộc tính, optional chaining và method"
+description: "Cách tạo và thao tác với object trong JavaScript hiện đại: dấu chấm vs ngoặc vuông, optional chaining ?., Object.hasOwn, Object.entries, method và destructuring."
 section: "Collection"
 order: 11
-tags: ["object", "thuộc tính", "nhân vật"]
-image: /images/docs/javascript/object.webp
-imageIdea: "Nhân vật anime cầm một tấm thẻ nhân vật kiểu game thẻ bài, trên thẻ có các dòng 'name: Aki', 'hp: 100', 'level: 3', và đang dùng bút sửa số hp."
-imagePrompt: "Edit this image: the character holds a large trading-card style character sheet with lines 'name: \"Aki\"', 'hp: 100', 'level: 3', and is using a pen to cross out 100 and write 80. Keep the original art style, 16:9."
+tags: ["object javascript", "thuộc tính", "optional chaining", "destructuring"]
 ---
 
-Object là một nhóm giá trị có tên, gói trong một biến. Nhân vật có tên, máu, level, vũ khí. Thay vì bốn biến rời, bạn gom vào một object `player` và gọi từng phần bằng tên.
+Mảng rất hợp để lưu một danh sách các mục cùng loại theo thứ tự. Nhưng khi muốn mô tả một thực thể có nhiều thông tin khác nhau như một tài khoản người dùng (tên, email, vai trò, trạng thái kích hoạt) hay một nhân vật game (tên, máu, cấp độ), gom tất cả thành từng cặp **tên - giá trị** bên trong một **object** sẽ mạch lạc hơn rất nhiều.
 
 ## Tạo object
 
-Viết trong ngoặc nhọn, mỗi dòng là một cặp `tên: giá trị`, ngăn bằng dấu phẩy.
+Object được bọc bởi cặp ngoặc nhọn `{ }`, bên trong liệt kê các cặp `key: value` ngăn cách bởi dấu phẩy:
 
 ```js
 const player = {
   name: "Aki",
   hp: 100,
   level: 3,
-  isAlive: true,
+  isOnline: true,
 };
 
-console.log(player); // { name: 'Aki', hp: 100, level: 3, isAlive: true }
+console.log(player);
 ```
 
-Mỗi cặp gọi là một thuộc tính (property). `name` là tên thuộc tính (key), `"Aki"` là giá trị.
+Mỗi cặp gọi là một **thuộc tính (property)**, trong đó `name` là khóa (key) và `"Aki"` là giá trị (value). Gom lại thế này giúp bạn tạo bao nhiêu người dùng hay bao nhiêu món hàng cũng không bị loạn biến `player1Hp`, `player2Hp`.
 
-Vì sao gom lại: khi có hai nhân vật, bạn không phải đặt `player1Hp`, `player2Hp`. Mỗi object tự giữ dữ liệu của nó.
+## Đọc và sửa: dấu chấm `.` hay ngoặc vuông `[]`?
 
-## Đọc thuộc tính bằng dấu chấm
-
-```js
-console.log(player.name); // Aki
-console.log(player.hp);   // 100
-```
-
-Sửa cũng bằng dấu chấm:
+Trong đa số trường hợp bạn đã biết chắc tên thuộc tính lúc gõ code, hãy dùng **dấu chấm** cho ngắn gọn:
 
 ```js
-player.hp = player.hp - 20;
+console.log(player.name); // "Aki"
+
+player.hp -= 20;
 player.level += 1;
 console.log(player.hp, player.level); // 80 4
 ```
 
-`player` khai báo bằng `const` vẫn sửa bên trong được. `const` chỉ chặn gán một object khác vào biến.
+Dù `player` khai báo bằng `const`, bạn vẫn thay đổi từng thuộc tính bên trong nó bình thường (chỉ không được gán `player = {}`).
 
-## Đọc bằng ngoặc vuông
-
-Dấu chấm cần bạn biết tên thuộc tính lúc viết code. Nhưng có lúc tên nằm trong một biến, ví dụ người chơi chọn chỉ số muốn nâng.
+Còn khi **tên thuộc tính nằm động bên trong một biến**, hoặc khóa có chứa dấu gạch ngang hay khoảng trắng (như `"dark-mode"`), bắt buộc phải dùng **ngoặc vuông**:
 
 ```js
 const stats = { str: 5, agi: 3, int: 7 };
-const chosen = "agi";
+const selectedStat = "agi";
 
-console.log(stats.chosen);   // undefined
-console.log(stats[chosen]);  // 3
+console.log(stats.selectedStat);  // undefined (tìm key tên thật là "selectedStat")
+console.log(stats[selectedStat]); // 3 (lấy giá trị "agi" rồi mới tra cứu)
+
+stats[selectedStat] += 1;
+console.log(stats.agi); // 4
 ```
 
-`stats.chosen` tìm một thuộc tính tên là `chosen`, không có nên ra `undefined`. `stats[chosen]` lấy giá trị của biến `chosen` (là `"agi"`) rồi mới tìm. Muốn dùng tên nằm trong biến thì phải dùng ngoặc vuông.
+## Đọc an toàn với Optional Chaining `?.`
+
+Dữ liệu lấy từ API hoặc hồ sơ chưa điền đầy đủ rất hay bị thiếu nhánh con. Nếu bạn viết `user.profile.avatar` trong khi `profile` chưa tồn tại (`undefined`), toàn bộ script sẽ dừng đột ngột với lỗi `TypeError: Cannot read properties of undefined`.
+
+Toán tử **`?.`** (optional chaining) giải quyết chuyện này gọn ơ: nếu vế trước là `null` hoặc `undefined`, biểu thức dừng lại và trả về `undefined` thay vì làm sập trang. Kết hợp thêm `??` để gắn giá trị mặc định là chuẩn bài JS hiện đại:
 
 ```js
-stats[chosen] += 1;
-console.log(stats); // { str: 5, agi: 4, int: 7 }
+const user = { name: "Aki" };
+
+const avatarUrl = user.profile?.avatar ?? "/images/default-avatar.png";
+console.log(avatarUrl); // "/images/default-avatar.png"
 ```
 
-Ngoặc vuông cũng dùng khi tên có dấu cách hoặc ký tự đặc biệt: `item["fire-resist"]`.
+## Thêm, xóa và kiểm tra thuộc tính tồn tại
 
-> **Lỗi hay gặp:** đọc thuộc tính của một thuộc tính chưa có. `player.weapon.damage` khi chưa có `weapon` báo `TypeError: Cannot read properties of undefined (reading 'damage')`. Dùng `player.weapon?.damage`: nếu `weapon` không có thì trả về `undefined` thay vì lỗi.
-
-## Thêm, xoá và kiểm tra thuộc tính
-
-Gán vào một tên chưa có là thêm thuộc tính mới:
+Gán vào một key chưa có sẽ tự động thêm thuộc tính mới; muốn xóa hẳn key khỏi object thì dùng `delete`:
 
 ```js
-const player = { name: "Aki", hp: 100 };
-player.weapon = "Kiếm gỗ";
-console.log(player); // { name: 'Aki', hp: 100, weapon: 'Kiếm gỗ' }
+const item = { name: "Tai nghe", price: 500 };
+item.inStock = true;
+delete item.price;
+
+console.log("inStock" in item);             // true
+console.log(Object.hasOwn(item, "price"));  // false
 ```
 
-Xoá bằng `delete`, kiểm tra bằng `in`:
+`Object.hasOwn(obj, key)` (chuẩn ES2022) là cách kiểm tra thuộc tính riêng của object an toàn và hiện đại nhất hiện nay.
+
+## Object lồng nhau và Method
+
+Giá trị của một thuộc tính có thể là bất cứ thứ gì: mảng, object khác, thậm chí là một [hàm](/docs/javascript/ham). Khi hàm nằm trong object, nó được gọi là **method** và dùng từ khóa `this` để trỏ tới chính object đang gọi nó:
 
 ```js
-delete player.weapon;
-console.log("weapon" in player); // false
-console.log("hp" in player);     // true
-```
-
-## Object lồng nhau
-
-Giá trị của thuộc tính có thể là mảng hoặc object khác. Đây là cách dữ liệu game thật thường trông.
-
-```js
-const hero = {
-  name: "Aki",
-  stats: { hp: 100, attack: 12 },
-  inventory: ["bình máu", "chìa khóa"],
-};
-
-console.log(hero.stats.attack);   // 12
-console.log(hero.inventory[0]);   // bình máu
-console.log(hero.inventory.length); // 2
-```
-
-## Hàm trong object
-
-Thuộc tính có thể là một [hàm](/docs/javascript/ham). Hàm đó gọi là method, dùng `this` để trỏ tới chính object.
-
-```js
-const enemy = {
+const character = {
   name: "Goblin",
-  hp: 30,
+  stats: { hp: 30, attack: 8 },
+  drops: ["vàng", "bình máu"],
   takeDamage(amount) {
-    this.hp = Math.max(0, this.hp - amount);
-    console.log(`${this.name} còn ${this.hp} máu`);
+    this.stats.hp = Math.max(0, this.stats.hp - amount);
+    console.log(`${this.name} còn ${this.stats.hp} máu`);
   },
 };
 
-enemy.takeDamage(12); // Goblin còn 18 máu
-enemy.takeDamage(50); // Goblin còn 0 máu
+character.takeDamage(12); // Goblin còn 18 máu
+character.takeDamage(50); // Goblin còn 0 máu (Math.max giữ máu không xuống số âm)
+console.log(character.drops[0]); // "vàng"
 ```
 
-`Math.max(0, ...)` giữ máu không xuống số âm.
+## Rút trích nhanh và duyệt qua object
 
-## Lấy danh sách key
+Trong dự án thực tế, bạn sẽ thấy hai kỹ thuật này xuất hiện liên tục:
 
-`Object.keys` trả về mảng tên thuộc tính, tiện để in bảng chỉ số:
+**Destructuring** giúp bóc nhiều thuộc tính ra thành biến độc lập trên cùng một dòng:
 
 ```js
-const stats = { str: 5, agi: 3, int: 7 };
-console.log(Object.keys(stats)); // [ 'str', 'agi', 'int' ]
+const { name, level } = player;
+console.log(`${name} đang ở cấp ${level}`); // Aki đang ở cấp 4
 ```
 
-Để lặp qua từng cặp, xem `for...of` ở trang [Vòng lặp](/docs/javascript/vong-lap). Muốn lưu object ra file hay localStorage, xem trang [JSON](/docs/javascript/json).
-
-## Bài tập
-
-Tạo object `monster` có `name` là "Slime", `hp` là 40, `drops` là mảng `["gel", "vàng"]`. Trừ 15 máu, thêm thuộc tính `isBoss` là `false`, rồi in `Slime còn 25 máu, rơi 2 món`.
-
-<details>
-<summary>Xem đáp án</summary>
+**`Object.keys`, `Object.values`, `Object.entries`** chuyển object thành mảng để bạn dễ đếm hoặc kết hợp với `map`, `filter` hay vòng lặp `for...of`:
 
 ```js
-const monster = {
-  name: "Slime",
-  hp: 40,
-  drops: ["gel", "vàng"],
-};
-
-monster.hp -= 15;
-monster.isBoss = false;
-console.log(`${monster.name} còn ${monster.hp} máu, rơi ${monster.drops.length} món`);
-// Slime còn 25 máu, rơi 2 món
+const config = { theme: "dark", fontSize: 16 };
+console.log(Object.keys(config));    // [ 'theme', 'fontSize' ]
+console.log(Object.values(config));  // [ 'dark', 16 ]
+console.log(Object.entries(config)); // [ ['theme', 'dark'], ['fontSize', 16] ]
 ```
 
-</details>
+Nếu muốn chuyển đổi object sang dạng văn bản để lưu vào `localStorage` hoặc gửi qua mạng, anh em có thể đánh dấu sẵn trang [JSON](/docs/javascript/json). Còn bây giờ, mình bước sang nhóm điều khiển luồng với bài [If else trong JavaScript](/docs/javascript/if-else) nha.

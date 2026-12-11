@@ -1,167 +1,128 @@
 ---
-title: "Sự kiện trong JavaScript"
-description: "Bắt sự kiện trong JavaScript bằng addEventListener: click chuột, phím keydown, object event, và làm một nút tấn công tăng điểm cho mini game."
+title: "Xử lý sự kiện trong JavaScript"
+description: "Cách bắt sự kiện trong JavaScript với addEventListener: click, form submit, bàn phím keydown, event delegation cho danh sách động và gỡ listener gọn bằng AbortController."
 section: "Trình duyệt"
 order: 18
-tags: ["sự kiện", "addEventListener", "click", "keydown"]
-image: /images/docs/javascript/su-kien.webp
-imageIdea: "Nhân vật anime đập mạnh vào một nút bấm arcade to màu đỏ ghi 'click', phía trên bảng điểm nhảy '+10' kèm tia sáng, bên cạnh là một chú mèo đang ngồi trên phím Space."
-imagePrompt: "Edit this image: the character slams a big red arcade button labeled 'click', a scoreboard above pops '+10' with sparkles, and a small cat sits on a keyboard Space key labeled 'keydown' nearby. Keep the original art style, 16:9."
+tags: ["javascript", "sự kiện", "addEventListener", "event delegation", "keydown", "AbortController"]
 ---
 
-Sự kiện (event) là thứ xảy ra trên trang: người chơi bấm chuột, nhấn phím, rê chuột qua một nút. JavaScript lắng nghe các sự kiện đó và chạy hàm bạn đưa cho. Đây là chỗ mini game bắt đầu có người chơi thật.
+DOM giúp trang web hiện ra nội dung, còn **sự kiện (event)** mới là thứ biến trang web từ một tấm áp phích tĩnh thành ứng dụng hoặc mini game có tương tác thật. Người dùng bấm nút, gửi form, gõ phím hay chọn dòng trong bảng, mọi thứ đều phát ra sự kiện để JavaScript lắng nghe và phản hồi.
 
-Ví dụ trong trang này chạy trên trình duyệt.
-
-## addEventListener
+## Lắng nghe bằng `addEventListener`
 
 ```html
 <p>Điểm: <span id="score">0</span></p>
 <button id="attack-btn">Tấn công</button>
-<script src="game.js"></script>
 ```
-
-```js
-const attackBtn = document.querySelector("#attack-btn");
-
-attackBtn.addEventListener("click", () => {
-  console.log("Tấn công!");
-});
-```
-
-`addEventListener` nhận hai thứ: tên sự kiện (`"click"`) và một hàm. Hàm đó chưa chạy lúc này. Trình duyệt giữ nó lại và gọi mỗi lần nút được bấm. Hàm kiểu này gọi là event handler.
-
-> **Lỗi hay gặp:** truyền kết quả của hàm thay vì truyền hàm: `attackBtn.addEventListener("click", attack());`. Có ngoặc tròn nghĩa là `attack` chạy ngay một lần lúc tải trang, rồi thứ được gắn vào nút là giá trị nó trả về (thường là `undefined`). Bấm nút không có gì xảy ra. Viết `attack` không có ngoặc, hoặc bọc trong arrow function.
-
-## Ví dụ: nút tấn công tăng điểm
 
 ```js
 const attackBtn = document.querySelector("#attack-btn");
 const scoreText = document.querySelector("#score");
 let score = 0;
 
-function attack() {
+function handleAttack() {
   score += 10;
-  scoreText.textContent = score;
+  scoreText.textContent = String(score);
 }
 
-attackBtn.addEventListener("click", attack);
-// bấm 3 lần: Điểm: 30
+attackBtn.addEventListener("click", handleAttack);
 ```
 
-Chú ý dòng cuối truyền `attack`, không có ngoặc. Trình duyệt tự gọi `attack()` khi có click.
+`addEventListener` nhận tên sự kiện (`"click"`) và **tham chiếu tới một hàm** (event handler). Trình duyệt giữ hàm đó lại và chỉ gọi mỗi khi nút được bấm.
 
-Biến `score` nằm ngoài hàm, nên giá trị được giữ lại giữa các lần bấm. Nếu khai báo `let score = 0` bên trong `attack`, mỗi lần bấm điểm lại về 0 rồi cộng 10, lúc nào cũng hiện 10.
+Nhớ kỹ một chi tiết rất dễ nhầm: truyền `handleAttack`, **không** viết `handleAttack()`. Nếu có thêm dấu ngoặc tròn, hàm sẽ chạy ngay lập tức lúc trang vừa tải rồi truyền giá trị trả về (`undefined`) vào `addEventListener`, kết quả là bấm nút không thấy phản ứng gì.
 
-## Object event
+## Object `event` và form `submit`
 
-Hàm xử lý nhận một tham số là object `event`, chứa thông tin về sự kiện vừa xảy ra.
+Khi sự kiện xảy ra, trình duyệt tự truyền một object `event` vào handler chứa toàn bộ ngữ cảnh (phần tử nào vừa bị bấm, phím nào vừa nhấn, tọa độ chuột ở đâu...).
+
+Với form trên web hay dashboard, luôn lắng nghe sự kiện `submit` trên thẻ `<form>` thay vì `click` trên nút gửi (để người dùng nhấn phím Enter trong ô nhập cũng chạy), và gọi `event.preventDefault()` để chặn trình duyệt reload cả trang:
 
 ```js
-attackBtn.addEventListener("click", (event) => {
-  console.log(event.type);   // click
-  console.log(event.target); // <button id="attack-btn">Tấn công</button>
+const searchForm = document.querySelector("#search-form");
+
+searchForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const keyword = new FormData(event.currentTarget).get("q");
+  console.log("Đang tìm:", keyword);
 });
 ```
 
-`event.target` là phần tử được bấm. Nó có ích khi nhiều nút dùng chung một hàm.
+Trong đó `event.currentTarget` luôn là phần tử mà bạn gắn listener (`searchForm`), còn `event.target` là phần tử sâu nhất bên trong nhận cú click thực tế.
 
-## Bàn phím với keydown
+## Sự kiện bàn phím với `keydown`
 
-Sự kiện bàn phím thường gắn vào `document`, vì người chơi nhấn phím ở đâu trên trang cũng được.
+Khi làm game web hoặc thêm phím tắt cho dashboard, anh em thường gắn `keydown` lên `document`:
 
 ```js
 document.addEventListener("keydown", (event) => {
-  console.log(event.key);
-});
-// nhấn a: a
-// nhấn Space: " " (một dấu cách)
-// nhấn mũi tên trái: ArrowLeft
-```
+  if (event.repeat) return; // bỏ qua khi người chơi giữ lì phím
 
-`event.key` là tên phím. Kết hợp với [switch](/docs/javascript/switch) để điều khiển nhân vật:
-
-```js
-let x = 0;
-
-document.addEventListener("keydown", (event) => {
-  switch (event.key) {
+  switch (event.code) {
+    case "KeyA":
     case "ArrowLeft":
-    case "a":
-      x -= 10;
+      console.log("Sang trái");
       break;
+    case "KeyD":
     case "ArrowRight":
-    case "d":
-      x += 10;
+      console.log("Sang phải");
       break;
-    case " ":
-      attack();
+    case "Space":
+      event.preventDefault(); // chặn trang tự cuộn xuống
+      handleAttack();
       break;
   }
-  console.log("Vị trí:", x);
 });
 ```
 
-Người mới hay so `event.key` với `"A"` hoa. Khi Caps Lock bật hoặc giữ Shift, `event.key` là `"A"`, còn bình thường là `"a"`. Nếu muốn bắt theo vị trí phím bất kể kiểu chữ, dùng `event.code`: phím A luôn là `"KeyA"`.
+Kinh nghiệm thực chiến khi xử lý bàn phím game hoặc phím tắt: dùng `event.code` thay vì `event.key` nếu anh em muốn bám theo **vị trí vật lý của phím**. Lý do là khi người dùng bật Caps Lock, giữ Shift hoặc bật bộ gõ tiếng Việt (Unikey), `event.key` có thể ra `"A"`, `"ă"` thay vì `"a"`, trong khi `event.code` vẫn luôn ổn định là `"KeyA"`. Ngược lại, nếu cần đúng ký tự người dùng đang gõ thì dùng `event.key`.
 
-Giữ phím thì `keydown` bắn liên tục. Muốn chỉ tính lần nhấn đầu, bỏ qua khi `event.repeat` là `true`:
+## Event delegation: một listener cho cả danh sách động
+
+Giả sử anh em có một bảng đơn hàng hoặc danh sách kho đồ có 50 nút "Xóa", lại còn thêm bớt dòng liên tục. Đừng chạy vòng lặp gắn 50 listener lên từng nút. Thay vào đó, gắn **một** listener duy nhất lên thẻ cha và dùng `.closest()` để kiểm tra nút vừa được bấm:
 
 ```js
-document.addEventListener("keydown", (event) => {
-  if (event.repeat) return;
-  if (event.code === "Space") attack();
+const taskList = document.querySelector("#task-list");
+
+taskList.addEventListener("click", (event) => {
+  const deleteBtn = event.target.closest("button[data-action='delete']");
+  if (!deleteBtn) return;
+
+  const row = deleteBtn.closest("li");
+  console.log("Xóa mục:", row.dataset.id);
+  row.remove();
 });
 ```
 
-Phím Space trên trang có thanh cuộn sẽ cuộn trang xuống. Gọi `event.preventDefault()` trong handler để chặn hành vi mặc định đó.
+Kỹ thuật này gọi là **event delegation** (nhờ cơ chế event bubbling, sự kiện nổi từ phần tử con lên phần tử cha). Nó tốn cực ít bộ nhớ và tự động chạy luôn với các dòng mới được tạo thêm sau này bằng `createElement`.
 
-## Gỡ listener
+## Gỡ listener gọn gàng: `{ once: true }` và `AbortController`
 
-Game over thì nút tấn công không nên cộng điểm nữa. `removeEventListener` gỡ handler ra, nhưng phải truyền đúng hàm đã gắn:
-
-```js
-attackBtn.removeEventListener("click", attack);
-```
-
-Đây là lý do nên đặt tên hàm như `attack` thay vì viết arrow function tại chỗ: arrow function viết tại chỗ không có tên để gỡ. Cách khác là tắt nút bằng `attackBtn.disabled = true`.
-
-## Bài tập
-
-Làm mini game: nút "Tấn công" trừ 15 máu của quái 100 máu, cập nhật `#enemy-hp`. Phím Space cũng tấn công. Máu về 0 thì hiện "Thắng!" trong `#message` và tắt nút.
-
-<details>
-<summary>Xem đáp án</summary>
-
-```html
-<p>Máu quái: <span id="enemy-hp">100</span></p>
-<p id="message"></p>
-<button id="attack-btn">Tấn công</button>
-<script src="game.js"></script>
-```
+Khi nút chỉ nên chạy đúng một lần (như nút "Nhận thưởng"), anh em khỏi cần gỡ thủ công, chỉ cần thêm option `{ once: true }`:
 
 ```js
-const attackBtn = document.querySelector("#attack-btn");
-const hpText = document.querySelector("#enemy-hp");
-const message = document.querySelector("#message");
-let enemyHp = 100;
+claimBtn.addEventListener("click", claimReward, { once: true });
+```
 
-function attack() {
-  if (enemyHp <= 0) return;
-  enemyHp = Math.max(0, enemyHp - 15);
-  hpText.textContent = enemyHp;
-  if (enemyHp === 0) {
-    message.textContent = "Thắng!";
-    attackBtn.disabled = true;
-  }
+Nếu một màn chơi hoặc một hộp thoại (modal) gắn 4, 5 listener khác nhau và cần dọn sạch tất cả cùng lúc khi đóng (tránh rò rỉ bộ nhớ), cách truyền thống phải gọi `removeEventListener` cho từng hàm có tên riêng. Trong JS hiện đại, `AbortController` giải quyết gọn trong một nốt nhạc:
+
+```js
+const controller = new AbortController();
+const { signal } = controller;
+
+attackBtn.addEventListener("click", handleAttack, { signal });
+document.addEventListener("keydown", handleShortcut, { signal });
+
+// Khi game over hoặc đóng modal: gỡ toàn bộ listener dùng chung signal này
+function cleanup() {
+  controller.abort();
 }
-
-attackBtn.addEventListener("click", attack);
-document.addEventListener("keydown", (event) => {
-  if (event.code === "Space" && !event.repeat) {
-    event.preventDefault();
-    attack();
-  }
-});
 ```
 
-</details>
+## Vài bẫy sự kiện nên rà nhanh khi debug
+
+- **Nút bấm im re:** kiểm tra xem có lỡ gọi `fn()` thay vì truyền `fn` lúc đăng ký hay không.
+- **Form bấm gửi là trắng trang / reload:** quên gọi `event.preventDefault()`.
+- **Gỡ bằng `removeEventListener` không ăn:** do lúc gắn dùng arrow function ẩn danh `() => {}`; hai arrow function viết giống nhau vẫn là hai tham chiếu khác nhau. Hãy tách thành hàm có tên hoặc dùng `AbortController`.
+
+Khi ứng dụng đã nhận tương tác mượt rồi, bước tiếp theo là lưu trạng thái lại để reload trang không bị mất sạch dữ liệu. Anh em xem tiếp ở trang [JSON và localStorage](/docs/javascript/json) nha.

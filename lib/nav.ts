@@ -1,10 +1,7 @@
 export const NAV_LINKS = [
-    { label: 'About', href: '/about' },
-    { label: 'Services', href: '/#services' },
-    { label: 'Work', href: '/#work' },
-    { label: 'Game Lab', href: '/arcade' },
-    { label: 'Dev Lab', href: '/lab' },
-    { label: 'Docs', href: '/docs' },
-    { label: 'Algorithms', href: '/docs/algorithms' },
-    { label: 'Studio ↗', href: 'https://billthedevstudio.com/' },
+    { label: 'Work', href: '/#work', external: false },
+    { label: 'Arcade', href: '/arcade', external: false },
+    { label: 'Dev Lab', href: '/lab', external: false },
+    { label: 'Docs', href: '/docs', external: false },
+    { label: 'Studio ↗', href: 'https://billthedevstudio.com/', external: true },
 ];

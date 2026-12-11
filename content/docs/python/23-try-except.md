@@ -1,172 +1,184 @@
 ---
 title: "Try except trong Python"
-description: "Bắt lỗi trong Python với try, except, else, finally: bắt đúng loại lỗi cụ thể như ValueError, FileNotFoundError, KeyError và vì sao không nên bắt mọi lỗi."
+description: "Xử lý ngoại lệ trong Python 3 với try, except, else, finally và raise: cách đọc traceback, bắt đúng loại lỗi cụ thể và giữ khối try gọn gàng."
 section: "Công cụ"
 order: 23
-tags: ["try", "except", "lỗi", "exception", "finally"]
-image: /images/docs/python/try-except.webp
-imageIdea: "Nhân vật anime cầm vợt bắt bướm, đang tóm gọn một con bọ đỏ có chữ 'ValueError' trên lưng, sau lưng là tấm lưới an toàn ghi 'try / except' căng dưới cây cầu gỗ."
-imagePrompt: "Edit this image: the character is holding a butterfly net and catching a small red bug with 'ValueError' written on its back. Behind them, a safety net labeled 'try / except' is stretched under a wooden rope bridge. Keep the original art style, playful mood, 16:9."
+tags: ["try", "except", "finally", "raise", "exception", "python"]
 ---
 
-Khi gặp lỗi lúc chạy, Python dừng chương trình và in ra một đống chữ đỏ. Trong game, người chơi gõ sai một ký tự hay thiếu một file lưu không nên làm sập cả game. `try` và `except` cho bạn bắt lỗi lại và xử lý, để chương trình chạy tiếp.
+Khi chạy thực tế, chương trình của bạn sẽ không bao giờ chỉ gặp dữ liệu đẹp đẽ như lúc tự test. Người dùng có thể gõ chữ vào ô nhập số, file `save.json` bị ai đó sửa tay hỏng cú pháp, hoặc đường dẫn thư mục không tồn tại. Nếu không xử lý, Python sẽ văng ngoại lệ (exception) và cho sập cả chương trình ngay lập tức. `try / except` sinh ra để đón những tình huống dự đoán trước được và xử lý êm đẹp.
 
-## Lỗi làm dừng chương trình
+## Đọc thông báo lỗi (traceback) từ dưới lên
+
+Ví dụ đoạn code cố ép một chuỗi chữ sang số nguyên:
 
 ```python
 bet = int("năm mươi")
-print("Dòng này không bao giờ chạy")
+print("Dòng này sẽ không bao giờ chạy")
+# Traceback (most recent call last):
+#   File "main.py", line 1, in <module>
+#     bet = int("năm mươi")
 # ValueError: invalid literal for int() with base 10: 'năm mươi'
 ```
 
-Lỗi xảy ra lúc chạy gọi là exception. Mỗi loại lỗi có một tên: `ValueError`, `TypeError`, `KeyError`, `FileNotFoundError`, `ZeroDivisionError`... Tên lỗi là dòng cuối cùng trong thông báo, đọc dòng đó trước.
+Mẹo nhỏ khi thấy một màn hình traceback dài: **đọc dòng cuối cùng trước tiên**. Nó cho bạn biết chính xác tên loại lỗi (`ValueError`, `KeyError`, `FileNotFoundError`, `ZeroDivisionError`...) và lý do ngắn gọn, rồi mới nhìn ngược lên các dòng trên để xem lỗi phát sinh ở dòng code nào.
 
-## try và except
+## Bắt lỗi với `try` và `except`
 
-Đặt đoạn code có thể lỗi vào `try`. Nếu lỗi xảy ra, Python nhảy xuống `except` thay vì dừng:
+Đặt dòng code có nguy cơ lỗi vào khối `try`, và đặt phương án dự phòng trong `except`:
 
 ```python
-text = "năm mươi"
+raw_input = "năm mươi"
 try:
-    bet = int(text)
-    print("Cược", bet)
+    bet = int(raw_input)
+    print(f"Đặt cược {bet} vàng")
 except ValueError:
-    print("Phải nhập số")  # Phải nhập số
+    print("Vui lòng nhập một số nguyên hợp lệ")
 
-print("Game vẫn chạy tiếp")  # Game vẫn chạy tiếp
+print("Chương trình vẫn chạy tiếp bình thường")
+# Vui lòng nhập một số nguyên hợp lệ
+# Chương trình vẫn chạy tiếp bình thường
 ```
 
-Khi `int(text)` lỗi, dòng `print("Cược", bet)` bị bỏ qua, Python chạy khối `except`, rồi tiếp tục bình thường sau đó.
+Khi `int(raw_input)` văng `ValueError`, phần còn lại bên trong `try` bị bỏ qua, Python nhảy sang `except ValueError:`, chạy xong rồi tiếp tục các lệnh bên dưới.
 
-Kết hợp với vòng lặp để hỏi lại tới khi nhập đúng:
+Kết hợp với `while True:` tạo thành vòng hỏi nhập liệu rất chắc tay:
 
 ```python
 while True:
     try:
-        amount = int(input("Mua mấy bình máu? "))
+        amount = int(input("Cần mua mấy bình máu? "))
         break
     except ValueError:
-        print("Nhập một số nguyên")
+        print("Chỉ nhập số nguyên thôi nhé")
 ```
 
-## Bắt lỗi cụ thể
+## Luôn bắt đúng loại lỗi cụ thể
 
-Chỗ người mới hay làm sai là bắt tất cả mọi lỗi:
+Một thói quen cực kỳ nguy hiểm mà người mới hay mắc là viết `except:` trống (hoặc `except Exception:`) để "chặn hết cho đỡ sập":
 
 ```python
 try:
-    damage = calc_damge(50, 20)   # gõ sai tên hàm
+    damage = calc_damge(50, 20)  # gõ sai tên hàm
 except:
-    print("Nhập sai")
+    print("Dữ liệu nhập không hợp lệ")
 ```
 
-Lỗi thật ở đây là `NameError` vì gõ sai tên hàm. Nhưng `except:` trống nuốt luôn nó và in "Nhập sai", bạn sẽ đi tìm lỗi ở chỗ nhập liệu mà không bao giờ thấy. `except Exception:` cũng có vấn đề y hệt.
+Ở đây lỗi thật là `NameError` do chính bạn gõ sai chính tả tên hàm. Nhưng `except:` trống đã nuốt chửng nó rồi in ra thông báo đánh lạc hướng, khiến bạn ngồi mò lỗi nhập liệu cả tiếng đồng hồ không ra.
 
-> **Lỗi hay gặp:** dùng `except:` trống hoặc `except Exception:` để "cho chắc". Nó giấu cả những lỗi do chính bạn viết sai code. Luôn ghi rõ loại lỗi bạn **dự đoán trước** được, ví dụ `except ValueError:`. Lỗi nào không lường trước thì cứ để nó hiện ra.
+Nguyên tắc thực chiến: **chỉ bắt đúng những loại lỗi bạn đã lường trước và biết cách xử lý**. Những lỗi do bug trong code cứ để nó nổ ra để phát hiện và sửa sớm.
 
-Một khối `try` có thể có nhiều `except`, mỗi cái xử lý một loại:
+Một khối `try` có thể đi kèm nhiều nhánh `except`, hoặc gộp nhiều loại lỗi chung cách xử lý vào một tuple:
 
 ```python
 prices = {"Kiếm": 250, "Khiên": 180}
 
-def price_per_slot(item, slots):
+def price_per_slot(item: str, slots: int) -> int | None:
     try:
         return prices[item] // slots
     except KeyError:
         print(f"Tiệm không bán {item}")
     except ZeroDivisionError:
         print("Số ô phải lớn hơn 0")
+    return None
 
 print(price_per_slot("Kiếm", 2))   # 125
 price_per_slot("Cung", 2)          # Tiệm không bán Cung
 price_per_slot("Khiên", 0)         # Số ô phải lớn hơn 0
 ```
 
-Gộp nhiều loại lỗi xử lý giống nhau bằng tuple: `except (ValueError, TypeError):`.
+Nếu hai lỗi có chung cách xử lý, bạn gộp gọn thành `except (ValueError, TypeError):`.
 
-## Lấy thông tin lỗi với as
+## Giữ lại chi tiết lỗi với `as`
+
+Muốn lấy thông điệp gốc của lỗi để in hoặc ghi vào file log, gắn biến bằng `as`:
 
 ```python
+from pathlib import Path
+
 try:
-    with open("save.json", encoding="utf-8") as file:
-        data = file.read()
-except FileNotFoundError as error:
-    print("Không tìm thấy file lưu:", error.filename)  # Không tìm thấy file lưu: save.json
+    content = Path("save.json").read_text(encoding="utf-8")
+except FileNotFoundError as err:
+    print(f"Không tìm thấy file: {err.filename}")
+# Không tìm thấy file: save.json
 ```
 
-`as error` gán object lỗi vào biến `error`. In `error` ra sẽ thấy thông báo lỗi đầy đủ, hữu ích để ghi vào file log.
+## Khối `else`: thu hẹp phạm vi của `try`
 
-## else: chạy khi không có lỗi
-
-Khối `else` sau `except` chỉ chạy khi `try` **không** có lỗi:
+Khối `else` chỉ chạy khi khối `try` thực thi **trọn vẹn không có lỗi nào**:
 
 ```python
-text = "3"
+raw = "3"
 try:
-    potions = int(text)
+    potions = int(raw)
 except ValueError:
-    print("Nhập sai")
+    print("Số lượng không hợp lệ")
 else:
-    print(f"Mua {potions} bình máu")  # Mua 3 bình máu
+    print(f"Đã thêm {potions} bình máu vào túi")
+# Đã thêm 3 bình máu vào túi
 ```
 
-Sao không đặt dòng `print` vào trong `try` luôn? Vì như thế nếu chính dòng đó lỗi, `except ValueError` cũng bắt nhầm luôn. Giữ `try` càng ngắn càng tốt, chỉ bọc đúng dòng có thể lỗi, phần còn lại đưa xuống `else`.
+Tách phần xử lý sau khi thành công xuống `else` giúp khối `try` ngắn hết mức có thể, chỉ bọc đúng dòng có khả năng sinh lỗi, tránh trường hợp một `ValueError` vô tình xảy ra ở đoạn xử lý phía sau lại bị nhánh `except` bắt nhầm.
 
-## finally: luôn chạy
+## `finally` và chủ động ném lỗi với `raise`
 
-`finally` chạy dù có lỗi hay không, dù lỗi đã được bắt hay chưa. Dùng cho việc dọn dẹp bắt buộc phải làm:
+Khối `finally` **luôn luôn chạy** bất kể `try` thành công, có lỗi được bắt hay thậm chí có lỗi không bắt được. Nó dùng cho thao tác dọn dẹp bắt buộc (như đóng kết nối mạng, ẩn màn hình chờ, xóa file tạm). Còn với việc mở file thì khối `with` ở bài [Đọc ghi file](/docs/python/doc-ghi-file) đã tự lo đóng giúp bạn rồi.
+
+Khi viết hàm thư viện hoặc bước kiểm tra dữ liệu, nếu phát hiện đầu vào vô lý mà bản thân hàm không thể tự giải quyết, bạn chủ động ném lỗi ra bằng `raise`:
 
 ```python
-def load_level(level_id):
-    print(f"Hiện màn hình tải level {level_id}")
+def load_level(level_id: int) -> None:
+    print(f"Mở màn hình tải level {level_id}...")
     try:
-        if level_id > 3:
-            raise ValueError("Level chưa mở khóa")
-        print("Tải xong")
-    except ValueError as error:
-        print("Lỗi:", error)
+        if level_id < 1 or level_id > 3:
+            raise ValueError(f"Level {level_id} chưa tồn tại")
+        print("Tải dữ liệu thành công")
+    except ValueError as err:
+        print("Không tải được:", err)
     finally:
-        print("Ẩn màn hình tải")
+        print("Đóng màn hình tải")
 
 load_level(2)
-# Hiện màn hình tải level 2
-# Tải xong
-# Ẩn màn hình tải
+# Mở màn hình tải level 2...
+# Tải dữ liệu thành công
+# Đóng màn hình tải
 
 load_level(5)
-# Hiện màn hình tải level 5
-# Lỗi: Level chưa mở khóa
-# Ẩn màn hình tải
+# Mở màn hình tải level 5...
+# Không tải được: Level 5 chưa tồn tại
+# Đóng màn hình tải
 ```
 
-Dù tải được hay không, màn hình tải cũng phải ẩn đi. Với file thì `with` đã tự đóng giúp bạn (xem [Đọc ghi file](/docs/python/doc-ghi-file)), nên `finally` hay dùng cho các việc khác như trên.
+## Bài tập tổng kết
 
-`raise` trong ví dụ là cách tự tạo ra lỗi khi phát hiện dữ liệu sai. Hàm của bạn gặp tình huống không xử lý được thì `raise`, để code gọi hàm quyết định làm gì.
+Viết hàm `load_gold(path)` đọc số vàng từ một file text (mặc định `"gold.txt"`). Dùng `pathlib.Path` kết hợp `try / except / else`:
 
-## Bài tập
-
-Viết hàm `load_gold()` đọc số vàng từ file `gold.txt`. Nếu file không tồn tại, trả về 0. Nếu file có nội dung không phải số, in "File lưu bị hỏng" và trả về 0. Đọc được thì in "Đã tải" (dùng `else`) và trả về số vàng.
+- Nếu file chưa tồn tại (`FileNotFoundError`), trả về `0`.
+- Nếu nội dung file bị hỏng không ép sang `int` được (`ValueError`), in `"File lưu bị hỏng"` và trả về `0`.
+- Nếu đọc thành công, dùng nhánh `else` để in `"Tải dữ liệu thành công"` rồi trả về số vàng.
 
 <details>
 <summary>Xem đáp án</summary>
 
 ```python
-def load_gold():
+from pathlib import Path
+
+def load_gold(file_path: str = "gold.txt") -> int:
+    path = Path(file_path)
     try:
-        with open("gold.txt", encoding="utf-8") as file:
-            gold = int(file.read().strip())
+        gold = int(path.read_text(encoding="utf-8").strip())
     except FileNotFoundError:
         return 0
     except ValueError:
         print("File lưu bị hỏng")
         return 0
     else:
-        print("Đã tải")
+        print("Tải dữ liệu thành công")
         return gold
 
-print(load_gold())  # 0 nếu chưa có file gold.txt
+print(load_gold())  # 0 nếu chưa có gold.txt
 ```
 
-Thử tạo `gold.txt` chứa `250` rồi chạy lại: in "Đã tải" và `250`. Sửa nội dung thành `abc`: in "File lưu bị hỏng" và `0`.
+Thử tạo `gold.txt` chứa `250` rồi chạy lại sẽ thấy in `"Tải dữ liệu thành công"` và `250`; đổi nội dung thành `abc` sẽ in `"File lưu bị hỏng"` và `0`.
 
 </details>

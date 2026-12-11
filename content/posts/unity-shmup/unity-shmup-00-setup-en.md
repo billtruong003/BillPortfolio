@@ -1,12 +1,12 @@
 ---
-title: "Shmup #0: The starting map — prepare a project you can finish"
+title: "Shmup #0: Project Setup in Unity 6"
 date: "2026-09-13"
 updated: "2026-09-19"
 lang: en
 translationKey: unity-shmup-00-setup
 series: "shmup"
 order: 0
-excerpt: "Understand the destination, prepare the tools and artwork, and establish reliable lesson checkpoints before writing code."
+excerpt: "Set up Unity 6, sprite import rules, folder structure, and Git checkpoints before writing any code."
 coverImage: "/images/posts/unity-shmup/00/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,37 +14,33 @@ published: true
 featured: false
 ---
 
-<div class="lesson-map"><strong>DESTINATION</strong><p>A vertical shooter: fly a ship, shoot enemies, survive waves, collect drops, and play again after losing all health.</p><ol><li>#0–#3 · Screen and controls</li><li>#4–#7 · Object lifetime, collision, data, and waves</li><li>#8–#11 · Runs, pickups, feedback, and the Web build</li></ol></div>
-
 ## Build the shelves before building the game
 
-Every Unity project starts tidy and turns into a mess around lesson four. This lesson writes no code at all. It just sets up a place for each kind of asset to live, including the `_Common` folder that will look pointless until lesson 4 explains why it exists.
+Hey everyone, Bill here. Welcome to the Unity 6 shoot 'em up series!
 
-A shoot 'em up looks like many systems running at once. The way I break it apart is by asking one question at a time: what does the camera see, how does a key press become movement, how long does a bullet live, who owns the score. Each lesson answers one of those and leaves behind one behavior you can observe.
+If you've built a Unity project before, you know how this usually goes: everything looks spotless on day one, and by lesson four your `Assets` folder has quietly turned into a junk drawer. We're not writing a single line of gameplay code today. Instead, we'll set up the toolchain, folder structure, sprite import defaults, and Git checkpoints up front, including an empty `_Common` folder that will hold our reusable object pool in lesson 4.
 
-The approach across the whole series fits in a line I keep coming back to: **make it exist first, you can make it good later.** Lesson 3 deliberately fires bullets with `Instantiate` and `Destroy` even though that is wasteful, so lesson 4 has something concrete to fix. Seeing the problem in your own Hierarchy sticks better than reading advice about avoiding it.
+Each lesson focuses on one system at a time (camera framing, movement, projectile lifetime, collisions, waves, scoring) and ends with something you can actually test in Play Mode. The whole series follows one simple rule: **make it work first, optimize second.** In lesson 3, we'll even fire bullets with `Instantiate` and `Destroy` on purpose so lesson 4 gives you a real allocation problem to fix.
 
-> **About this series**
+> **Before you start**
 >
-> You need C# basics first: variables, conditionals, loops, methods, and classes. If that is new, read the [C# series](/lab/series/csharp) first. Events and coroutines get explained where they are used.
+> You'll want C# basics under your belt: variables, conditionals, loops, methods, and classes. If any of those feel rusty, check out the [C# series](/docs/csharp) first. We'll introduce events and coroutines right when we need them.
 >
-> Screenshots come from my reference project, so a few Inspectors may show an earlier build. Where a screenshot disagrees with a configuration table in the text, the table wins.
+> Screenshots come from the reference project, so a few Inspectors reflect earlier builds. Whenever a screenshot and a config table disagree, trust the table.
 >
-> Each lesson ships a script package, not a prebuilt scene or prefab. The game takes keyboard and gamepad input; a 9:16 frame does not imply touch controls.
+> Every lesson from #1 onward includes a script-only `.zip` download (no prebuilt scenes or prefabs). Controls target keyboard and gamepad; the 9:16 frame is for that classic vertical arcade feel, not touch controls.
 
-## One consistent toolchain
+## Toolchain
 
-The reference project runs **Unity 6000.3.10f1**, **URP 17.3.0**, and **Input System 1.18.0**. Other Unity 6 builds may arrange the interface slightly differently, but every step here is findable.
+The reference project uses **Unity 6000.3.10f1**, **URP 17.3.0**, and **Input System 1.18.0**. Other Unity 6 builds work fine even if a few menu positions shift.
 
-In Unity Hub, add the **Web Build Support** module if you plan to publish to the Web in lesson 11. Then create a **Universal 3D** project named `ShmupLab`.
+In Unity Hub, add **Web Build Support** if you plan to export to WebGL in lesson 11, then create a **Universal 3D** project named `ShmupLab`. Unlit sprites and an orthographic camera work identically in a 3D URP template, and the default renderer matches the custom shader in lesson 10.
 
-A 3D template makes 2D games perfectly well, because we use unlit sprites and an orthographic camera. I chose it so later 3D and shader series can share one project, and so the default renderer matches the shader in lesson 10.
-
-Open **Window → Package Manager** and install the **2D** feature set plus **Input System** if they are missing. Unity will ask to restart in order to switch the input backend — say yes. Afterwards check that **Project Settings → Player → Active Input Handling** reads Input System. No third-party packages are needed anywhere in the series.
+Open **Window → Package Manager** and install the **2D** feature set and **Input System** if they aren't there yet. Accept the Editor restart when Unity asks to switch the input backend, then double-check that **Project Settings → Player → Active Input Handling** is set to **Input System**. Don't skip that check: forgetting `Active Input Handling` is easily the top cause of mystery input errors once we hit lesson 2. No third-party packages are required.
 
 ## Prepare artwork by role
 
-Use sprites you already have, or grab the [Kenney Space Shooter Extension](https://kenney.nl/assets/space-shooter-extension). Filenames in that pack differ from my screenshots, so pick by role instead of hunting for a matching filename.
+Use your own sprites or grab the [Kenney Space Shooter Extension](https://kenney.nl/assets/space-shooter-extension). Filenames in that pack differ from the screenshots, so pick sprites by role:
 
 | Role | What you need | Name to remember |
 |---|---|---|
@@ -55,11 +51,11 @@ Use sprites you already have, or grab the [Kenney Space Shooter Extension](https
 | Pickups | Three icons | Life, Shield, Rapid |
 | Background | Base colour and a tiling star pattern | Background, Stars |
 
-Different sprite sizes are fine, because every measurement in the series is derived from pixels, PPU, and world units. If you have no tiling star texture, lesson 1 includes a way to build star layers from sprites inside the Editor.
+Exact pixel dimensions do not matter because layout scales from pixels, PPU, and world units. If you lack a tiling star texture, lesson 1 includes a sprite-based fallback.
 
-## A place for each kind of asset
+## Folder layout
 
-Create these folders through the **Project window**:
+Create these folders in the **Project window**:
 
 ```text
 Assets/
@@ -76,31 +72,31 @@ Assets/
   ThirdParty/
 ```
 
-`_ShootEmUp` holds this game. `ThirdParty` holds anything downloaded. `_Common` is empty right now and stays empty until lesson 4, where we write an object pool that is not specific to a space shooter and therefore needs somewhere to live outside `_ShootEmUp`. This is how I organise this project, not a Unity rule; a project with exactly one game can keep everything together and still work.
+`_ShootEmUp` holds game-specific assets, `ThirdParty` holds external packs, and `_Common` holds reusable utilities starting with lesson 4's object pool.
 
-Always move assets using the Project window rather than File Explorer, because Unity needs to move the accompanying `.meta` file too. A meta file holds the GUID, the identifier that scenes and prefabs use to find a sprite, material, or script again. Lose the meta and a working reference turns into Missing.
+Always move assets inside the Project window rather than File Explorer so Unity moves each `.meta` file with its asset. Scenes and prefabs resolve references through the GUID stored inside `.meta`. Dragging files around in File Explorer is a classic way to break half your references into `Missing` in one click.
 
 ![The _ShootEmUp and _Common folders in the Project window](/images/posts/unity-shmup/00/setup_02_project-tree.webp)
 
-## Import one sprite before touching the rest
+## Import and verify one sprite
 
-Select the ship sprite in the Project window and look at the Inspector. Set **Texture Type = Sprite (2D and UI)**, **Sprite Mode = Single**, **Pixels Per Unit = 100**, then press Apply.
+Select the ship sprite in the Project window, set **Texture Type = Sprite (2D and UI)**, **Sprite Mode = Single**, **Pixels Per Unit = 100**, and click **Apply**.
 
 ![Texture Importer: three rows to change before Apply](/images/posts/unity-shmup/00/setup_01_texture-importer.webp)
 
-Single is for files holding one image; a spritesheet needs Multiple and regions cut in the Sprite Editor.
+Use `Single` for standalone images and `Multiple` (with Sprite Editor slicing) for spritesheets.
 
-PPU is what connects pixels to in-game size, and it is worth understanding now because the whole series measures in it. An image 200 px wide at PPU 100 with scale 1 becomes exactly 2 world units wide. The camera in the next lesson shows 9 units across, so your freshly imported ship covers roughly two ninths of the screen width. You can estimate that ratio before dragging anything into a scene.
+PPU maps pixels to world units: a 200 px wide sprite at PPU 100 with scale 1 measures exactly 2 world units. Because lesson 1's camera spans 9 units horizontally, that ship occupies roughly two-ninths of the screen width.
 
-For the background image that will use Tiled draw mode, also set **Mesh Type = Full Rect**. The camera in this series never moves, so mipmaps can be turned off.
+For background textures using Tiled draw mode, also set **Mesh Type = Full Rect**. You can disable mipmaps since the camera stays at a fixed distance.
 
-Drag the ship into a scene to check it. If nothing appears, look at Sprite Mode, the slice regions, and the camera position. Once it works, delete the test object and keep the sprite asset.
+Drag the ship into a scene to verify it renders. If it is invisible, check Sprite Mode, slice regions, and camera position. Delete the test object once confirmed.
 
-## Checkpoints that actually hold
+## Git checkpoints
 
-Copying a scene to a new name does not freeze an earlier lesson, because the old scene still points at the same scripts and prefabs you are about to edit. Returning to the exact state of a lesson requires a snapshot of the whole project.
+Duplicating a scene does not freeze a lesson because old scenes still reference scripts and prefabs you modify later. Use Git snapshots instead.
 
-If you use Git, put the repository next to Assets, Packages, and ProjectSettings, then ignore everything Unity regenerates:
+Initialize the repository at the project root (next to `Assets`, `Packages`, and `ProjectSettings`) and ignore generated directories:
 
 ```gitignore
 /Library/
@@ -114,18 +110,16 @@ If you use Git, put the repository next to Assets, Packages, and ProjectSettings
 *.slnx
 ```
 
-Keep every `.meta` file plus the Packages and ProjectSettings folders. In **Project Settings → Editor**, set **Asset Serialization = Force Text** so scene and prefab files produce readable diffs.
+Commit every `.meta` file plus `Packages` and `ProjectSettings`. In **Project Settings → Editor**, set **Asset Serialization = Force Text** for readable scene and prefab diffs.
 
-After each lesson: stop Play Mode, save, commit, and tag `lesson-XX`. The ZIP files on this site carry the tutorial's source; the tags in your own repository are your checkpoints.
+After each lesson, exit Play Mode, save, commit, and tag `lesson-XX`.
 
-## Ready for lesson 1?
+## Ready for lesson 1
 
-Four signs: the project opens with no red errors in the Console, the ship sprite renders when dropped into a scene, Input System is installed and active, and you know where scenes get saved. Scripts will live in `_ShootEmUp/Scripts`; the assembly definition comes in lesson 1.
-
-Next up we build the screen: what the camera sees, which layer draws over which, and how to scroll a star field with no visible seam.
+Do a quick four-point check before moving on: zero Console errors, your ship sprite renders in a scene, Input System is active, and `_ShootEmUp/Scripts` is ready to go. Once those check out, you're all set. Take a quick breather if you want, and I'll see you in lesson 1 where we frame the camera, sort our layers, and get a starfield scrolling behind the ship.
 
 ## Source for this stage
 
-Lesson 0 has no scripts. From lesson 1 onward, each lesson ships a ZIP with code and assembly definitions, but no scenes or prefabs.
+Lesson 0 has no scripts. Starting in lesson 1, each post includes a `.zip` containing scripts and assembly definitions (no scenes or prefabs).
 
 Next: [Shmup #1](/lab/unity-shmup-01-scene-2d-en).

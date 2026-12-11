@@ -1,171 +1,144 @@
 ---
-title: "DOM trong JavaScript"
-description: "DOM là gì và cách JavaScript sửa trang web: querySelector để tìm thẻ, textContent để đổi chữ, classList để đổi giao diện, createElement để thêm phần tử mới."
+title: "Thao tác DOM trong JavaScript"
+description: "Cách JavaScript đọc và cập nhật giao diện trang web qua DOM: querySelector, textContent, classList, thuộc tính dataset, createElement và vẽ lại danh sách với replaceChildren."
 section: "Trình duyệt"
 order: 17
-tags: ["DOM", "querySelector", "classList", "createElement"]
-image: /images/docs/javascript/dom.webp
-imageIdea: "Nhân vật anime cầm kính lúp soi một cái cây mà mỗi cành là một thẻ HTML ('body', 'div', 'span#hp'), tay kia đang gắn thêm một chiếc lá mới ghi 'li'."
-imagePrompt: "Edit this image: the character holds a magnifying glass up to a whimsical tree whose branches are labeled with HTML tags 'body', 'div' and 'span#hp', while the other hand attaches a new glowing leaf labeled '<li>'. Keep the original art style, 16:9."
+tags: ["javascript", "DOM", "querySelector", "classList", "createElement", "dataset"]
 ---
 
-DOM (Document Object Model) là cách trình duyệt biểu diễn trang HTML thành các object mà JavaScript đọc và sửa được. Mỗi thẻ trong HTML là một object. Đổi object đó, trang đổi theo ngay. Đây là cách mini game của bạn cập nhật thanh máu, điểm số, danh sách kho đồ.
+Tới đây anh em đã quen xử lý dữ liệu trong console rồi, giờ là lúc chạm tay vào giao diện người dùng thật trên trình duyệt. Khi tải một file HTML, trình duyệt dựng lên một cây object gọi là **DOM (Document Object Model)**. Mỗi thẻ HTML (`<p>`, `<button>`, `<ul>`...) tương ứng với một object trong cây đó; JavaScript chỉ cần sửa object là màn hình tự cập nhật ngay lập tức.
 
-Các ví dụ trong trang này chạy trên trình duyệt, không chạy bằng Node (Node không có `document`).
+Lưu ý nhỏ là mọi ví dụ bên dưới chạy trên trình duyệt nhé, vì môi trường Node.js không có sẵn `document`.
 
-## HTML dùng cho các ví dụ
+## Mẫu HTML cho các ví dụ
 
 ```html
-<div id="hud">
+<section id="hud" data-role="player-panel">
   <p>Máu: <span id="hp">100</span></p>
   <p>Điểm: <span class="score">0</span></p>
   <div id="hp-bar" class="bar"></div>
   <ul id="inventory"></ul>
-</div>
-<script src="game.js"></script>
+</section>
+<script src="app.js" defer></script>
 ```
 
-Thẻ `<script>` đặt cuối, sau các thẻ cần tìm. Lý do có ở trang [Chạy JavaScript](/docs/javascript/chay-javascript).
+Thuộc tính `defer` trên thẻ `<script>` giúp trình duyệt tải script song song và chỉ chạy sau khi dựng xong DOM (chi tiết xem lại ở trang [Chạy JavaScript](/docs/javascript/chay-javascript)). Nhờ vậy anh em không còn lo lỗi tìm thẻ lúc HTML chưa kịp tải xong nữa.
 
-## Tìm phần tử với querySelector
+## Chọn phần tử bằng `querySelector` và `querySelectorAll`
 
-`document.querySelector` nhận một CSS selector và trả về phần tử **đầu tiên** khớp.
+`document.querySelector` nhận đúng cú pháp CSS selector và trả về phần tử **đầu tiên** khớp:
 
 ```js
-const hpText = document.querySelector("#hp");       // theo id
-const scoreText = document.querySelector(".score");  // theo class
-const firstP = document.querySelector("p");          // theo tên thẻ
+const hpText = document.querySelector("#hp");       // tìm theo id
+const scoreText = document.querySelector(".score"); // tìm theo class
+const firstP = document.querySelector("p");         // tìm theo tên thẻ
 ```
 
-Dấu `#` là id, dấu `.` là class, giống hệt trong CSS. Muốn lấy **tất cả** phần tử khớp thì dùng `querySelectorAll`, kết quả lặp được bằng `for...of`:
+Muốn lấy toàn bộ các thẻ khớp thì dùng `querySelectorAll`. Kết quả là một `NodeList` duyệt được thẳng bằng `for...of`:
 
 ```js
-const allP = document.querySelectorAll("p");
-console.log(allP.length); // 2
+const labels = document.querySelectorAll("#hud p");
+for (const p of labels) {
+  console.log(p.textContent);
+}
 ```
 
-> **Lỗi hay gặp:** quên dấu `#`, viết `document.querySelector("hp")`. Lệnh này tìm thẻ tên `<hp>`, không có nên trả về `null`. Dòng tiếp theo `hpText.textContent = 80` báo `TypeError: Cannot set properties of null (setting 'textContent')`. Gặp lỗi này, kiểm tra selector trước.
+Khi `querySelector` không tìm thấy thẻ nào (hay gặp nhất là gõ thiếu dấu `#` hoặc `.`, kiểu `querySelector("hp")`), nó trả về `null`. Dòng sau mà gán `hpText.textContent = 80` sẽ văng ngay `TypeError: Cannot set properties of null`. Gặp lỗi này cứ kiểm tra lại selector và thuộc tính `defer` trước tiên nhé.
 
-## Đổi chữ với textContent
+## Đổi nội dung chữ bằng `textContent`
 
 ```js
 let hp = 100;
 const hpText = document.querySelector("#hp");
 
 hp -= 25;
-hpText.textContent = hp;
-// trang hiện: Máu: 75
+hpText.textContent = String(hp);
+// Giao diện hiển thị: Máu: 75
 ```
 
-Tìm phần tử một lần, lưu vào biến, rồi dùng lại. Gọi `querySelector` mỗi lần cập nhật cũng chạy, nhưng dài và chậm hơn không cần thiết.
+Anh em nên tìm các phần tử hay cập nhật một lần lúc khởi tạo rồi lưu vào biến `const`, thay vì mỗi frame hoặc mỗi lần bấm nút lại gọi `document.querySelector` lại từ đầu.
 
-`textContent` luôn coi giá trị là chữ thuần. Dùng nó cho mọi thứ hiện lên từ dữ liệu game, đặc biệt là tên người chơi nhập vào. Lý do tránh `innerHTML` có ở trang [Output](/docs/javascript/output).
+Về mặt bảo mật, luôn ưu tiên `textContent` thay cho `innerHTML` khi hiển thị dữ liệu từ người dùng hoặc API. `textContent` chỉ chèn chữ thuần, nên lỡ có ai đặt tên chứa thẻ `<script>` thì trình duyệt cũng chỉ in ra như văn bản bình thường (xem thêm ở trang [Output](/docs/javascript/output)).
 
-## Đổi giao diện với classList
+## Bật tắt giao diện qua `classList` và `dataset`
 
-Muốn thanh máu chuyển đỏ khi máu thấp, đừng sửa từng dòng CSS bằng JS. Viết sẵn class trong CSS, rồi dùng JS bật tắt class.
+Thay vì viết hàng loạt dòng `element.style.color = ...`, `element.style.border = ...` rải rác trong JS, cách làm sạch hơn nhiều là định nghĩa sẵn trạng thái bên CSS rồi dùng `classList` để bật tắt:
 
-```html
-<style>
-  .bar { height: 12px; background: green; }
-  .bar.low { background: red; }
-</style>
+```css
+.bar { height: 12px; background: #22c55e; transition: width 0.2s; }
+.bar.low { background: #ef4444; }
 ```
 
 ```js
 const hpBar = document.querySelector("#hp-bar");
 
-hpBar.classList.add("low");       // thêm class
-hpBar.classList.remove("low");    // bỏ class
-hpBar.classList.toggle("low");    // có thì bỏ, không có thì thêm
-console.log(hpBar.classList.contains("low")); // true
+hpBar.classList.add("low");
+hpBar.classList.remove("low");
+hpBar.classList.toggle("low", hp < 30); // true thì thêm, false thì gỡ
 ```
 
-Cách này giữ phần giao diện ở CSS, phần logic ở JS. Muốn đổi màu đỏ thành cam chỉ cần sửa CSS.
+Tham số thứ hai của `classList.toggle(className, condition)` cực kỳ tiện cho mấy thanh trạng thái hoặc badge cảnh báo trên dashboard: không cần viết `if / else` để `add` và `remove` riêng nữa. Chỉ những giá trị biến thiên liên tục như độ rộng thanh máu (chẳng hạn gán `hpBar.style.width` theo phần trăm máu) mới nên chỉnh qua `style`.
 
-`toggle` nhận thêm tham số thứ hai là điều kiện, gọn cho trường hợp bật tắt theo máu:
+Ngoài ra, khi cần gắn thêm metadata (như ID bản ghi, mã vật phẩm, trạng thái) lên thẻ HTML, dùng thuộc tính `data-*` và đọc qua `dataset`:
 
 ```js
-const hp = 20;
-hpBar.classList.toggle("low", hp < 30); // hp dưới 30 thì có class low
+const hud = document.querySelector("#hud");
+console.log(hud.dataset.role); // "player-panel"
+hud.dataset.status = "active"; // tự thêm data-status="active" lên thẻ
 ```
 
-Độ dài thanh máu thì đổi qua `style`, vì nó là một con số thay đổi liên tục:
+## Tạo mới, xóa và vẽ lại danh sách
 
-```js
-hpBar.style.width = `${hp}%`;
-```
-
-## Tạo phần tử mới
-
-Nhặt đồ thì kho đồ phải thêm một dòng. Tạo thẻ bằng `createElement`, điền chữ, rồi gắn vào trang bằng `append`.
+Để thêm một phần tử mới vào trang, anh em tạo thẻ bằng `document.createElement`, gắn chữ hoặc class, rồi chèn vào thẻ cha bằng `append`:
 
 ```js
 const inventoryList = document.querySelector("#inventory");
 
-function addItem(itemName) {
-  const li = document.createElement("li");
-  li.textContent = itemName;
-  li.classList.add("item");
-  inventoryList.append(li);
-}
+function renderInventory(items) {
+  const fragment = document.createDocumentFragment();
 
-addItem("Kiếm gỗ");
-addItem("Bình máu");
-// <ul id="inventory"><li class="item">Kiếm gỗ</li><li class="item">Bình máu</li></ul>
-```
-
-Thẻ tạo bằng `createElement` chưa hiện lên trang cho tới khi bạn `append` nó vào một phần tử đang có trên trang.
-
-Xoá một phần tử thì gọi `remove()`:
-
-```js
-const firstItem = inventoryList.querySelector("li");
-firstItem.remove();
-```
-
-Để ý dòng trên gọi `querySelector` trên `inventoryList` chứ không phải `document`. Cách này chỉ tìm bên trong danh sách kho đồ.
-
-## Vẽ lại từ mảng
-
-Khi dữ liệu nằm trong [mảng](/docs/javascript/mang), cách dễ quản lý là xoá hết rồi vẽ lại từ mảng mỗi khi dữ liệu đổi:
-
-```js
-const items = ["Kiếm gỗ", "Bình máu", "Chìa khóa"];
-
-function renderInventory() {
-  inventoryList.replaceChildren();
-  for (const name of items) {
+  for (const item of items) {
     const li = document.createElement("li");
-    li.textContent = name;
-    inventoryList.append(li);
+    li.textContent = item.name;
+    li.dataset.itemId = item.id;
+    fragment.append(li);
   }
+
+  inventoryList.replaceChildren(fragment);
 }
 
-renderInventory();
+renderInventory([
+  { id: "sw-01", name: "Kiếm gỗ" },
+  { id: "pt-02", name: "Bình máu nhỏ" },
+]);
 ```
 
-`replaceChildren()` không truyền gì thì xoá sạch con của phần tử. Dữ liệu ở mảng, trang chỉ là hình ảnh của mảng đó. Muốn cập nhật khi người chơi bấm nút, xem trang [Sự kiện](/docs/javascript/su-kien).
+Ở đoạn trên có hai kỹ thuật rất đáng dùng cho web app thực tế:
 
-## Bài tập
+- Gom các thẻ con mới vào `DocumentFragment` rồi gắn một lần, tránh làm trình duyệt tính toán lại layout nhiều lượt.
+- Gọi `inventoryList.replaceChildren(fragment)` vừa dọn sạch con cũ vừa thay toàn bộ con mới chỉ trong một dòng. (Muốn xóa sạch một phần tử đơn lẻ thì gọi `element.remove()`.)
 
-Với HTML ở đầu trang, viết hàm `setHp(value)`: ghi `value` vào `#hp`, đổi độ rộng `#hp-bar` thành `value%`, và bật class `low` khi `value` dưới 30. Gọi `setHp(20)`.
+Giữ dữ liệu nguồn trong [mảng](/docs/javascript/mang) và coi DOM chỉ là bản hiển thị của mảng đó sẽ giúp code ít bug hơn hẳn.
+
+## Thực hành ngắn
+
+Dựa vào đoạn HTML ở đầu trang, viết hàm `updateHp(value)` kẹp `value` trong khoảng `0..100`, cập nhật chữ trong `#hp`, đổi chiều rộng `#hp-bar` theo phần trăm, và tự bật class `low` khi máu dưới `30`.
 
 <details>
-<summary>Xem đáp án</summary>
+<summary>Xem lời giải tham khảo</summary>
 
 ```js
 const hpText = document.querySelector("#hp");
 const hpBar = document.querySelector("#hp-bar");
 
-function setHp(value) {
-  hpText.textContent = value;
-  hpBar.style.width = `${value}%`;
-  hpBar.classList.toggle("low", value < 30);
+function updateHp(value) {
+  const clamped = Math.max(0, Math.min(100, value));
+  hpText.textContent = String(clamped);
+  hpBar.style.width = `${clamped}%`;
+  hpBar.classList.toggle("low", clamped < 30);
 }
 
-setHp(20);
-// trang hiện: Máu: 20, thanh máu ngắn và màu đỏ
+updateHp(20);
 ```
 
 </details>

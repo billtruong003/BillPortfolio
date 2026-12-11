@@ -1,35 +1,28 @@
 ---
-title: "Set trong Python"
-description: "Set trong Python là gì, dùng set để loại phần tử trùng, kiểm tra nhanh một giá trị có tồn tại không, và các phép hợp, giao, hiệu."
+title: "Set (Tập hợp) trong Python"
+description: "Cách dùng set trong Python 3: loại bỏ phần tử trùng lặp trong list, kiểm tra tồn tại cực nhanh O(1) và các phép hợp, giao, hiệu để đối chiếu dữ liệu."
 section: "Collection"
 order: 12
-tags: ["set", "loại trùng", "hợp", "giao"]
-image: /images/docs/python/set.webp
-imageIdea: "Nhân vật anime đang phân loại thẻ bài vào album sưu tập, mỗi ô chỉ có một lá, tay cầm một lá trùng đang lắc đầu vứt vào thùng ghi 'duplicate'."
-imagePrompt: "Edit this image: the character is sorting collectible monster cards into an album where each slot holds only one card. They are shaking their head and tossing a duplicate card into a small bin labeled 'duplicate'. The album cover reads 'set()'. Keep the original art style, 16:9."
+tags: ["set trong python", "loại trùng", "tập hợp", "hợp giao hiệu", "collection"]
 ---
 
-Set là một nhóm giá trị không trùng nhau và không có thứ tự. Bỏ vào set cùng một giá trị hai lần thì nó chỉ giữ một. Set hợp với câu hỏi kiểu "người chơi đã mở khóa những thành tựu nào" hay "đã gặp những loại quái nào", nơi mỗi thứ chỉ tính một lần.
+Có một bài toán mình gặp liên tục khi làm tool kiểm tra asset game: bạn có danh sách tên texture khai báo trong file JSON và danh sách file ảnh thực tế nằm trong thư mục `Textures/`. Làm sao biết nhanh file nào bị thiếu, file nào đang bị thừa mà không phải viết hai vòng lặp lồng nhau chạy rùa bò? Câu trả lời chuẩn nhất trong Python là `set`.
 
-## Tạo set
+`set` là một tập hợp các phần tử **duy nhất** (không bao giờ chứa giá trị trùng lặp) và **không có thứ tự**. Bỏ cùng một giá trị vào 10 lần thì `set` cũng chỉ giữ lại đúng 1 bản.
 
-Set dùng ngoặc nhọn:
+## Khởi tạo `set` (và đừng nhầm với `{}`)
 
-```python
-achievements = {"Hạ boss đầu", "Nhặt 100 vàng", "Chết lần đầu"}
-print(len(achievements))  # 3
-```
-
-Bỏ trùng vào thì set tự loại:
+`set` dùng cặp ngoặc nhọn `{}`, tự động loại bỏ mọi phần tử bị lặp lại ngay lúc khởi tạo:
 
 ```python
 seen_monsters = {"Slime", "Goblin", "Slime", "Slime"}
-print(seen_monsters)  # {'Slime', 'Goblin'}
+print(seen_monsters)       # {'Slime', 'Goblin'} (thứ tự có thể thay đổi)
+print(len(seen_monsters))  # 2
 ```
 
-Thứ tự in ra có thể khác thứ tự bạn viết, và có thể khác nhau giữa các lần chạy. Set không giữ thứ tự, nên không có `seen_monsters[0]`.
+Vì `set` không duy trì thứ tự, bạn không thể truy cập kiểu `seen_monsters[0]` như list hay tuple.
 
-> **Lỗi hay gặp:** tạo set rỗng bằng `{}`. Cặp ngoặc nhọn rỗng tạo ra **dictionary** rỗng, không phải set. Set rỗng phải viết `set()`.
+Một chi tiết cực kỳ quan trọng: **cặp ngoặc nhọn rỗng `{}` tạo ra một `dict` rỗng**, không phải `set`. Muốn tạo một tập hợp rỗng, bạn bắt buộc phải gọi `set()`:
 
 ```python
 a = {}
@@ -38,125 +31,115 @@ print(type(a))  # <class 'dict'>
 print(type(b))  # <class 'set'>
 ```
 
-## Loại phần tử trùng trong list
+## Lọc trùng nhanh từ `list`
 
-Đây là cách dùng set phổ biến nhất. Đổi list sang set là mất hết phần trùng:
+Ứng dụng phổ biến nhất của `set` trong công việc hằng ngày là khử trùng một danh sách trong đúng một dòng:
 
 ```python
 kill_log = ["Slime", "Goblin", "Slime", "Orc", "Goblin", "Slime"]
 unique_kills = set(kill_log)
+
 print(len(kill_log))      # 6
 print(len(unique_kills))  # 3
 ```
 
-Cần lại list thì bọc thêm `list()`, thêm `sorted()` nếu muốn có thứ tự:
+Nếu sau khi lọc trùng bạn cần trả lại dạng `list` có sắp xếp gọn gàng theo bảng chữ cái, chỉ cần bọc thêm `sorted()`:
 
 ```python
 print(sorted(set(kill_log)))  # ['Goblin', 'Orc', 'Slime']
 ```
 
-## Thêm, xóa, kiểm tra
+## Thêm, xóa và tốc độ tìm kiếm với `in`
 
 ```python
 unlocked = {"Kiếm"}
 unlocked.add("Cung")
-unlocked.add("Kiếm")    # đã có, không thêm lần nữa
-print(len(unlocked))    # 2
+unlocked.add("Kiếm")     # đã tồn tại nên set giữ nguyên, không báo lỗi
+print(len(unlocked))     # 2
 
 print("Cung" in unlocked)  # True
 print("Rìu" in unlocked)   # False
 ```
 
-Xóa có hai cách, khác nhau ở chỗ phần tử không tồn tại:
+Khi cần xóa một phần tử khỏi `set`, bạn có hai lựa chọn:
+
+- `discard(x)`: nếu `x` có thì xóa, không có thì lặng lẽ bỏ qua. Rất sạch và ít sinh lỗi.
+- `remove(x)`: nếu `x` không tồn tại sẽ lập tức văng `KeyError`.
 
 ```python
-unlocked.discard("Rìu")  # không có thì bỏ qua, không lỗi
-unlocked.remove("Rìu")
-# KeyError: 'Rìu'
+unlocked.discard("Rìu")  # An toàn, không báo lỗi
+# unlocked.remove("Rìu") # KeyError: 'Rìu'
 ```
 
-Muốn xóa mà không cần kiểm tra trước thì dùng `discard`.
+Điểm ăn tiền của `set` là tốc độ kiểm tra thành viên bằng `in`. Với `list`, Python phải duyệt lần lượt từ đầu tới cuối; dữ liệu càng lớn thì tìm càng chậm. Với `set`, Python dùng bảng băm (hash table) để nhảy thẳng tới vị trí cần tìm gần như tức thời. Khi bạn phải đối chiếu vài chục nghìn ID vật phẩm hoặc danh sách từ khóa cấm, đổi từ `list` sang `set` có thể giúp script chạy nhanh hơn cả trăm lần.
 
-Kiểm tra `in` trên set nhanh hơn nhiều so với trên list khi dữ liệu lớn. Với list, Python phải dò từng phần tử. Với set, Python nhảy thẳng tới chỗ cần tìm. Vài chục phần tử thì không khác gì, nhưng danh sách tên bị cấm có một trăm nghìn dòng thì set nhanh hơn thấy rõ.
+## Các phép toán tập hợp: hợp, giao, hiệu
 
-## Phép hợp, giao, hiệu
-
-Set làm được phép toán tập hợp như ở trường. Lấy ví dụ đồ của hai người chơi:
+`set` hỗ trợ trực tiếp bộ toán tử tập hợp cực kỳ trực quan. Giả sử ta cần so sánh danh sách nguyên liệu hoặc danh sách vật phẩm của hai người chơi:
 
 ```python
 aki_items = {"Kiếm", "Khiên", "Bình máu"}
 rin_items = {"Cung", "Bình máu", "Khiên"}
 ```
 
-**Hợp** `|`: có ở ít nhất một người.
+- **Hợp (`|`):** gom tất cả phần tử xuất hiện ở ít nhất một tập hợp.
+- **Giao (`&`):** chỉ giữ phần tử có mặt ở cả hai tập hợp.
+- **Hiệu (`-`):** có ở tập bên trái nhưng không có ở tập bên phải.
+- **Hiệu đối xứng (`^`):** chỉ nằm ở một trong hai tập (loại bỏ phần chung).
 
 ```python
-print(aki_items | rin_items)
-# {'Kiếm', 'Khiên', 'Bình máu', 'Cung'}
+print(aki_items | rin_items)  # {'Kiếm', 'Khiên', 'Bình máu', 'Cung'}
+print(aki_items & rin_items)  # {'Khiên', 'Bình máu'}
+print(aki_items - rin_items)  # {'Kiếm'}
+print(aki_items ^ rin_items)  # {'Kiếm', 'Cung'}
 ```
 
-**Giao** `&`: cả hai cùng có.
+Mỗi toán tử cũng có method tương ứng nếu bạn thích đọc rõ chữ hơn: `.union()`, `.intersection()`, `.difference()`, `.symmetric_difference()`.
+
+Quay lại bài toán đối chiếu asset thực tế ở đầu bài, hoặc kiểm tra nguyên liệu chế đồ trong game:
 
 ```python
-print(aki_items & rin_items)
-# {'Khiên', 'Bình máu'}
-```
+required_textures = {"hero_albedo.png", "hero_normal.png", "hero_roughness.png"}
+folder_textures = {"hero_albedo.png", "hero_normal.png", "old_backup.png"}
 
-**Hiệu** `-`: Aki có mà Rin không có.
+missing = required_textures - folder_textures
+unused = folder_textures - required_textures
 
-```python
-print(aki_items - rin_items)
-# {'Kiếm'}
-```
-
-**Hiệu đối xứng** `^`: chỉ một trong hai người có.
-
-```python
-print(aki_items ^ rin_items)
-# {'Kiếm', 'Cung'}
-```
-
-Thứ tự phần tử trong kết quả có thể khác trên máy bạn, nội dung thì giống.
-
-Mỗi phép có một method tương ứng đọc rõ nghĩa hơn: `union`, `intersection`, `difference`, `symmetric_difference`.
-
-Một ví dụ thực tế: kiểm tra người chơi đã đủ nguyên liệu chế đồ chưa.
-
-```python
-recipe = {"Gỗ", "Sắt", "Dây"}
-bag = {"Gỗ", "Sắt", "Đá", "Vải"}
-
-missing = recipe - bag
 if missing:
-    print("Còn thiếu:", missing)  # Còn thiếu: {'Dây'}
-else:
-    print("Chế được!")
+    print("Thiếu texture:", missing)   # {'hero_roughness.png'}
+if unused:
+    print("Texture thừa:", unused)     # {'old_backup.png'}
 ```
 
-Set rỗng là falsy (xem [Bool và toán tử](/docs/python/bool-va-toan-tu)), nên `if missing:` nghĩa là "còn thiếu ít nhất một món".
+Nhờ quy tắc falsy ở bài [Bool và toán tử](/docs/python/bool-va-toan-tu), chỉ cần viết `if missing:` là kiểm tra được ngay tập hợp có phần tử nào hay không.
 
-## Giới hạn của set
+## Khi nào không nên dùng `set`
 
-- Không có thứ tự, không lấy theo chỉ số được.
-- Chỉ chứa giá trị không sửa được: số, chuỗi, [tuple](/docs/python/tuple). Bỏ list vào set báo `TypeError: unhashable type: 'list'`.
-- Không đếm số lần xuất hiện. Muốn biết Slime bị hạ mấy lần thì dùng [dictionary](/docs/python/dictionary).
+Dù rất mạnh nhưng `set` có ba giới hạn rõ ràng:
 
-## Bài tập
+- **Không giữ thứ tự và không lấy theo chỉ số:** nếu thứ tự hiển thị quan trọng, dùng `list`.
+- **Chỉ chứa được phần tử bất biến (hashable):** số, chuỗi, [tuple](/docs/python/tuple) đều bỏ vào `set` được, nhưng bỏ `list` vào sẽ báo `TypeError: unhashable type: 'list'`.
+- **Không lưu được số lần xuất hiện:** `set` chỉ trả lời "có hay không". Muốn đếm xem từng loại quái bị hạ bao nhiêu lần, bạn sẽ cần đến [Dictionary](/docs/python/dictionary).
 
-Hôm qua người chơi gặp `["Slime", "Bat", "Slime", "Goblin"]`, hôm nay gặp `["Goblin", "Orc", "Bat", "Orc"]`. In ra: các loại quái gặp cả hai ngày, các loại chỉ gặp hôm nay, và tổng số loại quái đã gặp.
+## Bài tập nhỏ: đối chiếu danh sách quái
+
+Hôm qua người chơi chạm trán `["Slime", "Bat", "Slime", "Goblin"]`, hôm nay chạm trán `["Goblin", "Orc", "Bat", "Orc"]`. Hãy dùng `set` để in ra (đã sắp xếp tăng dần):
+1. Các loại quái xuất hiện ở cả hai ngày.
+2. Các loại quái mới lần đầu gặp hôm nay.
+3. Tổng số loại quái khác nhau đã gặp qua hai ngày.
 
 <details>
 <summary>Xem đáp án</summary>
 
 ```python
-yesterday = set(["Slime", "Bat", "Slime", "Goblin"])
-today = set(["Goblin", "Orc", "Bat", "Orc"])
+yesterday = {"Slime", "Bat", "Slime", "Goblin"}
+today = {"Goblin", "Orc", "Bat", "Orc"}
 
-print(sorted(yesterday & today))  # ['Bat', 'Goblin']
-print(sorted(today - yesterday))  # ['Orc']
-print(len(yesterday | today))     # 4
+print("Gặp cả hai ngày:", sorted(yesterday & today))  # ['Bat', 'Goblin']
+print("Mới gặp hôm nay:", sorted(today - yesterday))  # ['Orc']
+print("Tổng số loại:", len(yesterday | today))        # 4
 ```
 
-Dùng `sorted()` để kết quả in ra luôn cùng thứ tự.
-
 </details>
+
+Bài tiếp theo, mình sẽ hoàn thiện bộ tứ Collection với cấu trúc dữ liệu linh hoạt nhất trong Python: [Dictionary (Từ điển)](/docs/python/dictionary).

@@ -1,175 +1,150 @@
 ---
-title: "Kiểu dữ liệu trong TypeScript"
-description: "Khai báo kiểu trong TypeScript: kiểu cho biến và hàm, khi nào để TypeScript tự suy luận kiểu, kiểu mảng, và union type cơ bản như number | null."
+title: "Kiểu dữ liệu và suy luận kiểu trong TypeScript"
+description: "Cách dùng kiểu dữ liệu trong TypeScript 5: kiểu cơ bản, suy luận kiểu (type inference), kiểu hàm và mảng, union type, thu hẹp kiểu, literal union và lý do tránh any."
 section: "TypeScript"
 order: 23
-tags: ["typescript", "kiểu", "suy luận kiểu", "union type"]
-image: /images/docs/javascript/typescript-kieu.webp
-imageIdea: "Nhân vật anime phân loại đồ vào các ngăn tủ có nhãn 'number', 'string', 'string[]', và một ngăn đặc biệt hai màu ghi 'number | null' đang chứa một nửa chiếc khiên."
-imagePrompt: "Edit this image: the character sorts items into cabinet drawers labeled 'number', 'string' and 'string[]', plus one special two-colored drawer labeled 'number | null' that holds a half-transparent shield. Keep the original art style, 16:9."
+tags: ["typescript", "type inference", "union type", "unknown", "kiểu dữ liệu"]
 ---
 
-Trang này nói cách viết kiểu trong TypeScript. Tin vui là bạn không phải ghi kiểu ở mọi nơi. TypeScript tự đoán được phần lớn, bạn chỉ cần ghi ở những chỗ nó không tự biết.
+Nhiều bạn mới sang TypeScript thường bị ngợp vì nghĩ dòng nào cũng phải gắn `: number`, `: string` chi chít. Tin vui là TypeScript thông minh hơn thế nhiều: nó tự suy luận được phần lớn kiểu dữ liệu từ giá trị bạn gán, anh em chỉ cần ghi rõ ở những chỗ nó không thể tự đoán mà thôi.
 
-## Khai báo kiểu cho biến
+## Kiểu cơ bản và suy luận kiểu (Type Inference)
 
-Ghi kiểu sau tên biến, ngăn bằng dấu hai chấm.
+Cú pháp ghi kiểu tường minh là dấu hai chấm ngay sau tên biến:
 
 ```ts
 let hp: number = 100;
 let playerName: string = "Aki";
-let isAlive: boolean = true;
+let isOnline: boolean = true;
 ```
 
-Sau khi khai báo, biến chỉ nhận đúng kiểu đó:
+Tuy nhiên khi bạn đã gán giá trị khởi tạo rõ ràng ngay trên cùng một dòng, bỏ phần `: number`, `: string` đi kết quả vẫn an toàn y hệt:
 
 ```ts
-hp = 80;       // được
-hp = "nhiều";  // error TS2322: Type 'string' is not assignable to type 'number'.
+let hp = 100;           // TypeScript tự hiểu là number
+let playerName = "Aki"; // TypeScript tự hiểu là string
+
+hp = "nhiều";
+// Error TS2322: Type 'string' is not assignable to type 'number'.
 ```
 
-Trong JavaScript thuần, dòng thứ hai chạy êm và làm hỏng máu của nhân vật. TypeScript chặn từ lúc viết code.
-
-## Suy luận kiểu
-
-Người mới học TypeScript hay ghi kiểu khắp nơi, code dài gấp đôi. Thật ra khi gán giá trị ngay lúc khai báo, TypeScript tự suy ra kiểu:
+Riêng với `const`, TypeScript còn suy luận hẹp tới tận **giá trị cụ thể** (literal type):
 
 ```ts
-let hp = 100;          // TypeScript hiểu: number
-let playerName = "Aki"; // string
-
-hp = "nhiều"; // error TS2322: Type 'string' is not assignable to type 'number'.
+const role = "admin"; // kiểu là "admin", không phải string chung chung
 ```
 
-Kết quả y như ghi `: number`. Di chuột lên tên biến trong VS Code sẽ thấy kiểu đã được suy ra.
+Quy tắc thực tế để code TypeScript vừa sạch vừa chặt:
 
-Với `const`, kiểu còn hẹp hơn:
+- **Biến có sẵn giá trị ban đầu:** để TypeScript tự suy luận.
+- **Tham số hàm:** luôn khai báo kiểu (vì hàm có thể bị gọi từ nhiều nơi).
+- **Kiểu trả về của hàm:** nên ghi với các hàm logic quan trọng hoặc hàm export ra ngoài, giúp bắt ngay lỗi quên `return` hoặc trả nhầm nhánh.
 
-```ts
-const difficulty = "hard"; // kiểu là "hard", hẹp hơn string
-```
-
-Vì `const` không gán lại được, TypeScript biết giá trị mãi là `"hard"`.
-
-Quy tắc dùng hằng ngày:
-
-- Biến có giá trị ngay khi khai báo: để TypeScript tự suy ra.
-- Tham số hàm: luôn ghi kiểu, vì TypeScript không biết người gọi sẽ truyền gì.
-- Kiểu trả về của hàm: không bắt buộc, nhưng ghi vào giúp bắt lỗi quên `return`.
-
-## Kiểu cho hàm
+## Kiểu cho hàm và mảng
 
 ```ts
-function calcDamage(attack: number, defense: number = 0): number {
-  return Math.max(0, attack - defense);
+function calcDiscount(price: number, percent = 10): number {
+  return Math.round(price * (1 - percent / 100));
 }
 
-calcDamage(20);       // được, defense dùng mặc định
-calcDamage(20, 5, 1); // error TS2554: Expected 1-2 arguments, but got 3.
+calcDiscount(200000);      // hợp lệ, percent tự suy luận là number
+calcDiscount(200000, 15);  // hợp lệ
+// calcDiscount(200000, 15, 1); // Error TS2554: Expected 1-2 arguments, but got 3.
+
+const formatTag = (label: string): string => `#${label.toLowerCase()}`;
 ```
 
-TypeScript còn kiểm tra số lượng tham số. JavaScript thuần thì lặng lẽ bỏ qua tham số thừa.
-
-Arrow function viết kiểu cùng chỗ:
+Với mảng, thêm `[]` sau kiểu phần tử. Mảng đã có dữ liệu sẵn sẽ tự suy luận, còn **mảng rỗng** thì anh em nhớ ghi kiểu tường minh ngay lúc khai báo:
 
 ```ts
-const heal = (hp: number, amount: number): number => hp + amount;
+const scores = [120, 45, 300]; // tự suy luận: number[]
+const selectedIds: string[] = [];
+
+selectedIds.push("ord-01"); // hợp lệ
+// selectedIds.push(101);   // Error TS2345: number không gán được cho string
 ```
 
-## Kiểu mảng
-
-Thêm `[]` sau kiểu của phần tử.
+Khi dùng `map`, `filter`, `find` trên mảng có kiểu, TypeScript tự biết luôn kiểu của phần tử bên trong callback nên anh em không cần ghi lại kiểu cho tham số `(s)`:
 
 ```ts
-const scores: number[] = [120, 45, 300];
-const inventory: string[] = ["kiếm", "khiên"];
-
-inventory.push("bình máu"); // được
-inventory.push(50);         // error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+const doubled = scores.map((s) => s * 2); // tự suy luận là number[]
 ```
 
-Mảng có giá trị ban đầu thì kiểu cũng tự suy ra. Chỉ cần ghi khi tạo mảng rỗng:
+## Union type và thu hẹp kiểu (Type Narrowing)
+
+Trong ứng dụng thực tế, rất nhiều biến có thể mang một trong vài kiểu, phổ biến nhất là "có giá trị hoặc `null`" (ví dụ mục tiêu đang chọn trên bản đồ, hoặc người dùng đang đăng nhập). Ta nối các kiểu bằng dấu `|`:
 
 ```ts
-const drops = [];            // không rõ chứa gì
-const loot: string[] = [];   // rõ: mảng chuỗi
+let selectedTarget: string | null = null;
+selectedTarget = "Goblin";
 ```
 
-TypeScript cũng biết kiểu phần tử trong `map`, `filter`:
+Sức mạnh thật sự của union type nằm ở chỗ TypeScript **ép bạn phải kiểm tra** trường hợp `null` trước khi gọi method của `string`:
 
 ```ts
-const doubled = scores.map((s) => s * 2); // number[]
-```
+function formatTarget(target: string | null): string {
+  // return target.toUpperCase(); // Error TS18047: 'target' is possibly 'null'.
 
-## Union type: một trong vài kiểu
-
-Có giá trị lúc thì có, lúc thì không. Mục tiêu đang nhắm có thể là tên quái hoặc chưa chọn ai. Dấu `|` nghĩa là "hoặc".
-
-```ts
-let target: string | null = null;
-target = "Goblin"; // được
-target = 42;       // error TS2322: Type 'number' is not assignable to type 'string'.
-```
-
-Chỗ union type hữu ích nhất: nó bắt bạn kiểm tra trước khi dùng.
-
-```ts
-function showTarget(target: string | null): string {
-  return target.toUpperCase();
-  // error TS18047: 'target' is possibly 'null'.
-}
-```
-
-Trong JavaScript thuần, lỗi này chỉ lộ ra khi chạy: `TypeError: Cannot read properties of null`. TypeScript bắt từ lúc viết. Sửa bằng cách kiểm tra:
-
-```ts
-function showTarget(target: string | null): string {
   if (target === null) {
     return "Chưa chọn mục tiêu";
   }
-  return target.toUpperCase(); // ở đây TypeScript biết target là string
+  return target.toUpperCase(); // Từ đây trở xuống TS chắc chắn target là string
 }
-
-console.log(showTarget(null));     // Chưa chọn mục tiêu
-console.log(showTarget("Goblin")); // GOBLIN
 ```
 
-Sau câu `if`, TypeScript tự thu hẹp kiểu: đã loại `null` thì phần còn lại chắc chắn là `string`.
+Cơ chế tự nhận biết kiểu còn lại sau câu lệnh `if` gọi là **type narrowing**. Hàng loạt lỗi `TypeError: Cannot read properties of null` kinh điển của JS biến mất ngay từ bước viết code.
 
-Union type cũng dùng để giới hạn giá trị được phép:
+### Literal union thay thế cho chuỗi tự do
+
+Một kỹ thuật anh em sẽ dùng mỗi ngày trong cả dashboard lẫn game tool là khóa chặt tập giá trị hợp lệ của một chuỗi bằng `type`:
 
 ```ts
-type Difficulty = "easy" | "normal" | "hard";
+type OrderFilter = "all" | "pending" | "paid" | "cancelled";
 
-let mode: Difficulty = "normal";
-mode = "hardcore"; // error TS2322: Type '"hardcore"' is not assignable to type 'Difficulty'.
+let currentFilter: OrderFilter = "pending";
+// currentFilter = "panding"; // Gõ sai chính tả là báo lỗi ngay lập tức!
 ```
 
-Gõ sai chính tả tên chế độ là bị bắt ngay. Từ khóa `type` đặt tên cho một kiểu, nói kỹ hơn ở trang [Interface](/docs/javascript/typescript-interface).
+Vừa có gợi ý tự động (autocomplete) trong VS Code, vừa triệt tiêu hoàn toàn bug sai chính tả.
 
-> **Lỗi hay gặp:** gặp lỗi kiểu thì ghi `: any` cho xong. `any` tắt kiểm tra kiểu cho biến đó, lỗi không mất mà chỉ bị giấu, và sẽ quay lại lúc chạy. Đọc kỹ thông báo lỗi và sửa đúng kiểu. Nếu thật sự chưa biết kiểu, dùng `unknown` rồi kiểm tra bằng `typeof` trước khi dùng.
+## Tại sao nên né `any` và dùng `unknown` khi chưa rõ kiểu
 
-## Bài tập
+Mới học TypeScript, gặp lỗi đỏ rất dễ nảy sinh cám dỗ gắn `: any` cho hết báo lỗi. Nhưng `any` tương đương với việc tắt hẳn trình kiểm tra kiểu cho biến đó: lỗi không hề biến mất mà chỉ chui xuống nằm chờ tới lúc chạy thật mới nổ.
 
-Viết hàm `findEnemy(names: string[], wanted: string)` trả về tên nếu có trong mảng, không có thì trả về `null`. Ghi đủ kiểu trả về. Sau đó gọi hàm và in độ dài tên tìm được, xử lý trường hợp `null`.
+Khi nhận dữ liệu chưa chắc chắn cấu trúc (chẳng hạn kết quả trả về từ `JSON.parse` hoặc một API lạ), hãy dùng **`unknown`**. Khác với `any`, `unknown` buộc bạn phải kiểm tra bằng `typeof` hoặc hàm xác thực trước khi sử dụng:
+
+```ts
+function parseLabel(input: unknown): string {
+  if (typeof input === "string") {
+    return input.trim();
+  }
+  return "Không hợp lệ";
+}
+```
+
+## Thử sửa lỗi kiểu
+
+Viết hàm `findEnemy(names: string[], wanted: string)` trả về đúng tên quái nếu tìm thấy trong mảng, ngược lại trả về `null`. Ghi rõ kiểu trả về cho hàm, rồi gọi thử và in ra độ dài chuỗi tìm được (nhớ xử lý nhánh `null` để TypeScript không báo lỗi).
 
 <details>
-<summary>Xem đáp án</summary>
+<summary>Xem đáp án gợi ý</summary>
 
 ```ts
 function findEnemy(names: string[], wanted: string): string | null {
-  const found = names.find((n) => n === wanted);
+  const found = names.find((name) => name === wanted);
   return found ?? null;
 }
 
-const result = findEnemy(["Slime", "Goblin"], "Goblin");
+const result = findEnemy(["Slime", "Goblin", "Bat"], "Goblin");
 if (result !== null) {
-  console.log(result.length); // 6
+  console.log(`Tìm thấy ${result} (${result.length} ký tự)`);
 } else {
-  console.log("Không thấy");
+  console.log("Không thấy mục tiêu");
 }
 ```
 
-`find` trả về `string | undefined`, nên dùng `?? null` để đổi `undefined` thành `null` cho khớp kiểu trả về.
+Vì `Array.prototype.find` trả về `string | undefined`, toán tử `?? null` chuyển `undefined` thành `null` để khớp chính xác kiểu trả về `string | null`.
 
 </details>
+
+Ở trang cuối cùng, anh em sẽ dùng [Interface và Type cho object](/docs/javascript/typescript-interface) để mô tả các cấu trúc dữ liệu phức tạp hơn như người dùng, đơn hàng hay nhân vật game.

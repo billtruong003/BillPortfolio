@@ -48,13 +48,19 @@ export function generateMetadata({ params }: Params): Metadata {
 const Pager = ({ track, prev, next }: { track: string; prev?: { slug: string; title: string }; next?: { slug: string; title: string } }) => (
     <div className="flex justify-between gap-4">
         {prev ? (
-            <Link href={`/docs/${track}/${prev.slug}`} className="inline-flex items-center gap-1 rounded-md bg-primary px-4 py-2 text-sm font-bold text-black hover:bg-white">
-                <ChevronLeft size={16} aria-hidden /> Bài trước
+            <Link
+                href={`/docs/${track}/${prev.slug}`}
+                className="inline-flex items-center gap-1.5 border border-white/15 bg-[#0c0c0e] px-4 py-2 text-xs font-mono uppercase tracking-wider text-zinc-200 hover:border-primary/50 hover:text-primary transition-colors"
+            >
+                <ChevronLeft size={15} aria-hidden /> Bài trước
             </Link>
         ) : <span />}
         {next ? (
-            <Link href={`/docs/${track}/${next.slug}`} className="inline-flex items-center gap-1 rounded-md bg-primary px-4 py-2 text-sm font-bold text-black hover:bg-white">
-                Bài tiếp <ChevronRight size={16} aria-hidden />
+            <Link
+                href={`/docs/${track}/${next.slug}`}
+                className="inline-flex items-center gap-1.5 bg-primary px-4 py-2 text-xs font-mono font-bold uppercase tracking-wider text-black hover:bg-white transition-colors"
+            >
+                Bài tiếp <ChevronRight size={15} aria-hidden />
             </Link>
         ) : <span />}
     </div>
@@ -79,7 +85,7 @@ export default function DocPageRoute({ params }: Params) {
             />
             <SiteNav />
             <DocsTabs active={track.id} />
-            <main className="min-h-screen bg-[#050505] pt-32 pb-24">
+            <main lang="vi" className="min-h-screen bg-[#050505] pt-32 pb-24">
                 <div className="container mx-auto px-6 flex flex-col lg:flex-row lg:gap-10">
                     <DocsSidebar track={track.id} trackName={track.name} pages={pages} current={page.slug} />
 
@@ -91,7 +97,7 @@ export default function DocPageRoute({ params }: Params) {
                         </p>
                         <h1 className="text-3xl md:text-4xl font-black tracking-tight text-zinc-100">{page.title}</h1>
                         {page.difficulty && (
-                            <p className="mt-3 inline-block rounded-full border border-white/10 px-3 py-1 text-xs text-zinc-300">
+                            <p className="mt-3 inline-block border border-white/10 bg-[#0c0c0e] px-3 py-1 text-xs font-mono text-zinc-300">
                                 Độ khó: {page.difficulty}
                             </p>
                         )}
@@ -105,7 +111,7 @@ export default function DocPageRoute({ params }: Params) {
                                 alt=""
                                 width={1200}
                                 height={675}
-                                className="mb-8 w-full rounded-xl border border-white/10"
+                                className="mb-8 w-full border border-white/10"
                             />
                         )}
 

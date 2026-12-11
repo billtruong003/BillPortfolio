@@ -1,39 +1,35 @@
 ---
-title: "Coin Change: đổi tiền bằng ít đồng xu nhất"
-description: "Tìm số đồng xu ít nhất để ghép đúng một số tiền: vì sao cách tham lam sai, cách dựng bảng dp và xử lý trường hợp không đổi được, giải bằng C# và Python."
+title: "Coin Change: đổi tiền bằng ít đồng xu nhất với Quy hoạch động"
+description: "Bài toán Coin Change trong phỏng vấn: tại sao thuật toán tham lam (Greedy) bị sai, cách dựng bảng quy hoạch động O(amount x k) và tránh bẫy tràn số trong C# và Python."
 section: "Quy hoạch động"
 order: 14
 difficulty: "Trung bình"
-tags: ["quy hoạch động", "bảng dp", "phỏng vấn"]
-image: /images/docs/algorithms/coin-change.webp
-imageIdea: "Nhân vật anime đứng trước máy đổi tiền trong một khu trò chơi fantasy, màn hình máy ghi 11 vàng, nhân vật đang xếp các đồng xu 5, 5, 1 thành ba chồng gọn gàng."
-imagePrompt: "Edit this image: the character stands in front of a fantasy arcade coin exchange machine whose screen reads '11 GOLD', carefully arranging three coins labeled '5', '5' and '1' on the counter with a satisfied smile. Keep the original art style, 16:9."
+tags: ["quy hoạch động", "coin change", "bảng dp", "tham lam", "phỏng vấn"]
 ---
 
-Cho danh sách mệnh giá đồng xu và một số tiền. Mỗi mệnh giá dùng bao nhiêu lần cũng được. Tìm số đồng xu **ít nhất** để ghép đúng số tiền đó. Nếu không ghép được thì trả về `-1`.
+Giả sử bạn đang làm một hệ thống cửa hàng trong game RPG. Khi người chơi bán đồ, máy đổi tiền cần trả đúng `amount` vàng từ một danh sách mệnh giá xu có sẵn (mỗi mệnh giá có số lượng không giới hạn). Để túi đồ người chơi đỡ bị đầy, bạn muốn trả bằng **ít đồng xu nhất có thể**. Nếu không thể ghép ra đúng số tiền, hàm trả về `-1`.
 
 ```text
 Đầu vào: coins = [1, 2, 5], amount = 11
-Đầu ra:  3    vì 11 = 5 + 5 + 1
+Đầu ra:  3    (vì 11 = 5 + 5 + 1)
 
 Đầu vào: coins = [2], amount = 3
-Đầu ra:  -1   vì chỉ có đồng 2 thì không ghép được số lẻ
+Đầu ra:  -1   (chỉ có đồng 2 thì không ghép ra số lẻ được)
 ```
 
-**Trong game:** máy đổi tiền trong game phải trả người chơi 11 vàng với các đồng 1, 2, 5, và nhà thiết kế muốn trả bằng ít đồng nhất để túi đồ không bị đầy.
+## Cái bẫy đầu tiên: Tham lam (Greedy) không phải lúc nào cũng đúng
 
-## Cách sai hay gặp: lấy đồng lớn nhất trước
+Đời thường khi thối tiền, chúng ta hay chọn tờ tiền mệnh giá lớn nhất có thể rồi trừ dần. Với bộ xu `[1, 2, 5]` và `amount = 11`, cách tham lam lấy `5 + 5 + 1` vô tình khớp đáp án tối ưu.
 
-Ý nghĩ đầu tiên là tham lam: cứ lấy đồng lớn nhất còn vừa. Với `[1, 2, 5]` cách này tình cờ đúng. Nhưng thử `coins = [1, 3, 4]`, `amount = 6`:
+Nhưng đừng để ví dụ đẹp đánh lừa! Thử đổi mệnh giá sang `coins = [1, 3, 4]` và `amount = 6`:
+- **Cách tham lam:** vơ ngay đồng `4` trước, còn dư `2`, phải bù hai đồng `1`. Tổng cộng **3** đồng (`4 + 1 + 1`).
+- **Đáp án tối ưu thật sự:** dùng hai đồng `3` (`3 + 3`), chỉ tốn đúng **2** đồng.
 
-- Tham lam: lấy 4, còn 2, lấy 1, lấy 1. Tổng cộng **3** đồng.
-- Đáp án thật: 3 + 3, chỉ **2** đồng.
+Chọn phương án nhìn có vẻ ngon nhất ở bước hiện tại có thể khóa chết một tổ hợp đẹp hơn ở phía sau. Đây là lý do bài Coin Change luôn xuất hiện trong các buổi phỏng vấn: người hỏi muốn xem bạn có chủ động đưa ra được phản ví dụ như `[1, 3, 4]` để bác bỏ cách tham lam hay không.
 
-Chọn đồng lớn trước có thể chặn mất cách tốt hơn ở phía sau. Muốn chắc đúng thì phải xét mọi lựa chọn, và cách xét mọi lựa chọn mà không tính lặp là bảng dp.
+## Khi thử mọi lựa chọn bằng đệ quy thuần
 
-## Cách thử hết: đệ quy
-
-Để ghép số tiền `a`, thử lấy từng đồng `c`, phần còn lại `a - c` lại là một bài y hệt nhưng nhỏ hơn.
+Đã không tham lam được thì ta buộc phải thử từng đồng xu `c`: nếu dùng đồng `c` cho số tiền `a`, phần còn lại là `a - c` lại quay về đúng bài toán ban đầu nhưng quy mô nhỏ hơn.
 
 ```csharp tab
 int MinCoins(int[] coins, int amount)
@@ -69,11 +65,18 @@ def min_coins(coins, amount):
 print(min_coins([1, 3, 4], 6))  # 2
 ```
 
-Cùng một số tiền nhỏ bị tính lại vô số lần. Với `amount = 50` và đồng 1 trong danh sách, chương trình chạy mãi không xong. Thời gian cỡ **O(k^amount)** với `k` là số mệnh giá.
+Thuật toán này đúng nhưng cực kỳ chậm. Với `k` mệnh giá, cây đệ quy phình to cỡ **O(k^amount)** vì cùng một số tiền nhỏ bị tính đi tính lại hàng nghìn lần. Chỉ cần `amount = 50` kèm đồng xu mệnh giá `1`, bạn có thể đi pha cốc cà phê quay lại mà chương trình vẫn chưa chạy xong.
 
-## Cách tối ưu: bảng dp
+## Lời giải chuẩn: Dựng bảng DP từ 0 lên `amount`
 
-`dp[a]` là số đồng ít nhất để ghép số tiền `a`. Bắt đầu với `dp[0] = 0`, các ô khác đặt một giá trị "vô cực". Với mỗi `a` từ 1 lên, thử từng đồng `c`: nếu dùng `c` là đồng cuối, cần `dp[a - c] + 1` đồng.
+Thay vì đệ quy lộn ngược xuống dưới, ta dựng bảng một chiều `dp` kích thước `amount + 1`. Trước khi gõ code, hãy chốt thật chắc ý nghĩa từng ô:
+
+> **`dp[a]` là số đồng xu ít nhất cần dùng để ghép thành đúng số tiền `a`.**
+
+Cách khởi tạo và chuyển trạng thái sẽ tự lộ ra ngay:
+- `dp[0] = 0` (cần 0 đồng xu để có số tiền 0).
+- Mọi ô còn lại gán sẵn một mốc "vô cực" (chưa ghép được). Ta chỉ cần chọn `inf = amount + 1`, vì ngay cả khi toàn dùng đồng xu `1`, số xu nhiều nhất cũng chỉ tới `amount`.
+- Với mỗi số tiền `a` chạy từ `1` tới `amount`, duyệt qua từng mệnh giá `c`. Nếu `c <= a`, thử lấy `c` làm đồng xu cuối cùng: tổng số xu sẽ là `dp[a - c] + 1`. Lấy giá trị nhỏ nhất.
 
 ```csharp tab
 int CoinChange(int[] coins, int amount)
@@ -82,10 +85,12 @@ int CoinChange(int[] coins, int amount)
     var dp = new int[amount + 1];
     Array.Fill(dp, inf);
     dp[0] = 0;
+
     for (int a = 1; a <= amount; a++)
         foreach (int c in coins)
             if (c <= a && dp[a - c] + 1 < dp[a])
                 dp[a] = dp[a - c] + 1;
+
     return dp[amount] == inf ? -1 : dp[amount];
 }
 
@@ -98,43 +103,48 @@ def coin_change(coins, amount):
     inf = amount + 1
     dp = [inf] * (amount + 1)
     dp[0] = 0
+
     for a in range(1, amount + 1):
         for c in coins:
             if c <= a and dp[a - c] + 1 < dp[a]:
                 dp[a] = dp[a - c] + 1
+
     return -1 if dp[amount] == inf else dp[amount]
 
 print(coin_change([1, 2, 5], 11))  # 3
 print(coin_change([2], 3))         # -1
 ```
 
-Bảng `dp` sau khi chạy với `[1, 2, 5]`, `amount = 11`:
+Mình trải bảng `dp` sau khi chạy xong với `coins = [1, 2, 5]` và `amount = 11`:
 
 | a | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | dp[a] | 0 | 1 | 1 | 2 | 2 | 1 | 2 | 2 | 3 | 3 | 2 | 3 |
 
-Ví dụ ô 11: dùng đồng 1 thì cần `dp[10] + 1 = 3`, đồng 2 thì `dp[9] + 1 = 4`, đồng 5 thì `dp[6] + 1 = 3`. Nhỏ nhất là 3.
+Nhìn vào ô cuối `a = 11`:
+- Nếu đồng cuối là `1`: cần `dp[10] + 1 = 3`.
+- Nếu đồng cuối là `2`: cần `dp[9] + 1 = 4`.
+- Nếu đồng cuối là `5`: cần `dp[6] + 1 = 3`.
 
-Trường hợp không đổi được: ô nào không có đồng nào dẫn tới thì giữ nguyên "vô cực". Cuối cùng nếu `dp[amount]` vẫn là vô cực thì trả `-1`.
+Nhỏ nhất là `3`. Còn nếu một số tiền nào đó không thể ghép từ bất kỳ mệnh giá nào (như `coins = [2]`, `amount = 3`), ô `dp[amount]` vẫn giữ nguyên giá trị `inf` ban đầu, cuối hàm kiểm tra thấy bằng `inf` thì trả `-1`.
 
-Độ phức tạp: thời gian **O(amount × k)**, bộ nhớ **O(amount)**.
+Độ phức tạp: thời gian **O(amount x k)** với `k` là số loại đồng xu, bộ nhớ **O(amount)** cho mảng `dp`.
 
-> **Lỗi hay gặp:** dùng `int.MaxValue` làm vô cực trong C#. Khi đó `dp[a - c] + 1` bị tràn thành số âm rất nhỏ, phép so sánh `<` cho là "tốt hơn" và bảng sai hết. Dùng `amount + 1` là đủ, vì không cách nào cần nhiều hơn `amount` đồng.
+> **Bẫy tràn số kinh điển ở C#:** Đừng đặt `inf = int.MaxValue`. Khi ô `dp[a - c]` đang mang giá trị `int.MaxValue`, phép tính `dp[a - c] + 1` sẽ tràn vòng về số âm cực nhỏ (`-2147483648`). Phép so sánh `<` lập tức tưởng đó là phương án tối ưu hơn và phá hỏng cả bảng `dp`. Dùng `amount + 1` vừa an toàn tuyệt đối vừa gọn gàng.
 
-## Khi đi phỏng vấn
+## Nhớ nhanh trước khi vào phòng phỏng vấn
 
-- Đưa ra phản ví dụ `[1, 3, 4]`, `6` để giải thích vì sao tham lam sai. Người phỏng vấn thường chờ đúng câu này.
-- Nói rõ ý nghĩa của một ô trong bảng trước khi viết code: "`dp[a]` là số đồng ít nhất để ghép `a`". Định nghĩa ô rõ thì công thức tự ra.
+1. Luôn nêu phản ví dụ `[1, 3, 4]` với `amount = 6` để chứng minh vì sao tham lam không dùng được.
+2. Nói rõ định nghĩa trạng thái "`dp[a]` là số xu ít nhất để tạo ra số tiền `a`" trước khi đặt tay gõ code. Trạng thái rõ ràng thì công thức chuyển sẽ tự khớp.
 
-## Bài tập
+## Bài tập mở rộng: Đếm số cách ghép tiền
 
-Đếm **số cách** ghép đúng số tiền (không tính thứ tự, 2 + 1 và 1 + 2 là một cách). Ví dụ `coins = [1, 2, 5]`, `amount = 5` trả về 4: 5, 2+2+1, 2+1+1+1, 1+1+1+1+1.
+Lần này không tìm số xu ít nhất nữa, mà đếm **tổng số cách** ghép ra đúng số tiền `amount`. Lưu ý không tính thứ tự, tức là `2 + 1` và `1 + 2` chỉ tính là một cách. Ví dụ `coins = [1, 2, 5]`, `amount = 5` phải trả về `4` (`5`, `2+2+1`, `2+1+1+1`, `1+1+1+1+1`).
 
 <details>
-<summary>Xem đáp án</summary>
+<summary>Xem đáp án gợi ý</summary>
 
-Vòng ngoài phải là đồng xu, vòng trong là số tiền. Đảo hai vòng sẽ đếm cả thứ tự, ra 9 thay vì 4.
+Điểm cốt lõi của bài này nằm ở **thứ tự hai vòng lặp**: vòng ngoài duyệt từng đồng xu `c`, vòng trong mới duyệt số tiền `a`. Làm như vậy đảm bảo ta xét hết mọi tổ hợp dùng đồng `1` trước, rồi mới thêm đồng `2`, rồi mới tới đồng `5`, nhờ đó không bao giờ đếm trùng hoán vị `1+2` và `2+1`. Nếu đảo ngược hai vòng lặp, kết quả với ví dụ trên sẽ vọt lên `9` thay vì `4`.
 
 ```csharp tab
 long CountWays(int[] coins, int amount)

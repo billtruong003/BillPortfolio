@@ -1,141 +1,134 @@
 ---
-title: "Mảng trong JavaScript"
-description: "Mảng (array) trong JavaScript: tạo mảng, đọc theo chỉ số, length, push, pop, và ba hàm map, filter, find để xử lý kho đồ trong game."
+title: "Mảng (Array) trong JavaScript: map, filter, find và các thao tác cơ bản"
+description: "Làm chủ mảng (array) trong JavaScript hiện đại: truy cập phần tử với at(), push/pop, biến đổi dữ liệu bằng map, filter, find và sắp xếp an toàn với toSorted()."
 section: "Collection"
 order: 10
-tags: ["mảng", "array", "map", "filter", "find"]
-image: /images/docs/javascript/mang.webp
-imageIdea: "Nhân vật anime xếp đồ vào một dãy ô kho đồ kiểu game RPG, mỗi ô có số thứ tự 0, 1, 2, 3 ở góc, tay đang đẩy thêm một bình máu vào ô cuối."
-imagePrompt: "Edit this image: the character places items into a horizontal row of RPG inventory slots, each slot has a small index number 0, 1, 2, 3 in the corner, and the character pushes a red potion into the last empty slot labeled 'push()'. Keep the original art style, 16:9."
+tags: ["mảng javascript", "array", "map", "filter", "find"]
 ---
 
-Mảng (array) là một danh sách giá trị có thứ tự, gói trong một biến. Kho đồ, danh sách quái trong wave, bảng điểm cao: đều là mảng. Thay vì tạo `item1`, `item2`, `item3`, bạn có một biến `inventory` giữ tất cả.
+Khi làm web hay game, hiếm khi nào bạn chỉ làm việc với một món đồ hay một người dùng đơn lẻ. Danh sách công việc (todo), giỏ hàng, lịch sử giao dịch, hay kho trang bị của nhân vật đều là những tập hợp có thứ tự. Trong JavaScript, cấu trúc sinh ra cho việc đó là **mảng (array)**.
 
-## Tạo mảng và đọc phần tử
+## Khởi tạo và truy cập phần tử
 
-Viết các giá trị trong ngoặc vuông, ngăn bằng dấu phẩy.
+Mảng được viết trong cặp ngoặc vuông `[...]`, các phần tử ngăn cách bằng dấu phẩy:
 
 ```js
-const inventory = ["kiếm", "khiên", "bình máu"];
-console.log(inventory[0]); // kiếm
-console.log(inventory[2]); // bình máu
+const tasks = ["Viết tài liệu", "Review PR", "Deploy bản mới"];
+console.log(tasks[0]); // "Viết tài liệu"
+console.log(tasks[2]); // "Deploy bản mới"
 ```
 
-Chỗ người mới hay vấp: chỉ số bắt đầu từ 0, không phải 1. Phần tử đầu là `[0]`, phần tử thứ ba là `[2]`.
-
-Đọc một chỉ số không tồn tại thì không báo lỗi, chỉ trả về `undefined`:
+Chỉ số mảng luôn bắt đầu từ **`0`**. Phần tử đầu tiên nằm ở `[0]`, còn phần tử cuối nằm ở `length - 1`. Từ ES2022 trở đi, bạn có thể dùng `.at(-1)` để lấy phần tử cuối nhìn gọn hơn hẳn:
 
 ```js
-console.log(inventory[5]); // undefined
+console.log(tasks.length);   // 3
+console.log(tasks.at(-1));   // "Deploy bản mới"
+console.log(tasks[10]);      // undefined (không báo lỗi, chỉ trả về undefined)
 ```
 
-Đổi một phần tử bằng cách gán vào chỉ số đó:
+Muốn cập nhật một vị trí cụ thể, cứ gán trực tiếp qua chỉ số:
 
 ```js
-inventory[1] = "khiên sắt";
-console.log(inventory); // [ 'kiếm', 'khiên sắt', 'bình máu' ]
+tasks[1] = "Fix bug UI";
+console.log(tasks); // [ 'Viết tài liệu', 'Fix bug UI', 'Deploy bản mới' ]
 ```
 
-## length
+## Thêm, bớt và kiểm tra nhanh
 
-`length` là số phần tử trong mảng. Phần tử cuối luôn nằm ở `length - 1`.
+`push` thêm phần tử vào cuối mảng, còn `pop` rút phần tử cuối ra và trả về chính nó:
 
 ```js
-const enemies = ["Slime", "Goblin", "Bat"];
-console.log(enemies.length);                 // 3
-console.log(enemies[enemies.length - 1]);    // Bat
+const inventory = ["Kiếm gỗ"];
+inventory.push("Bình máu", "Chìa khóa");
+console.log(inventory); // [ 'Kiếm gỗ', 'Bình máu', 'Chìa khóa' ]
+
+const removed = inventory.pop();
+console.log(removed);   // "Chìa khóa"
+console.log(inventory); // [ 'Kiếm gỗ', 'Bình máu' ]
+console.log(inventory.includes("Bình máu")); // true
 ```
 
-## Thêm và bớt với push, pop
+Như mình có nhắc ở trang [Biến](/docs/javascript/bien), mảng khai báo bằng `const` vẫn `push` hay `pop` thoải mái. `const` chỉ ngăn bạn gán nguyên một mảng khác vào tên biến `inventory`.
 
-`push` thêm vào cuối mảng, `pop` lấy ra phần tử cuối.
+## Bộ ba cực mạnh: `map`, `filter`, `find`
+
+Trong JavaScript hiện đại (và đặc biệt khi sau này anh em đụng React, Vue hay Node.js), bạn sẽ dùng ba hàm này nhiều hơn hẳn vòng `for` truyền thống. Điểm chung đáng quý của chúng là **không làm biến đổi mảng gốc**.
+
+### `map`: biến đổi từng phần tử sang dạng mới
+
+`map` đi qua từng phần tử, chạy một hàm chuyển đổi và trả về một mảng mới có cùng độ dài:
 
 ```js
-const inventory = ["kiếm"];
-inventory.push("bình máu");
-inventory.push("chìa khóa");
-console.log(inventory); // [ 'kiếm', 'bình máu', 'chìa khóa' ]
+const prices = [100, 250, 80];
+const discounted = prices.map((price) => price * 0.9);
 
-const lastItem = inventory.pop();
-console.log(lastItem);  // chìa khóa
-console.log(inventory); // [ 'kiếm', 'bình máu' ]
+console.log(discounted); // [ 90, 225, 72 ]
+console.log(prices);     // [ 100, 250, 80 ] (mảng gốc giữ nguyên)
 ```
 
-Mảng khai báo bằng `const` vẫn `push` được. `const` chỉ chặn gán cả mảng mới vào biến (xem trang [Biến](/docs/javascript/bien)).
+Cú pháp `(price) => price * 0.9` là [arrow function](/docs/javascript/arrow-function), cứ đọc nôm na là "nhận vào `price`, trả về `price * 0.9`".
 
-## map: biến đổi từng phần tử
+### `filter`: lọc giữ lại những phần tử đạt điều kiện
 
-`map` chạy một hàm trên từng phần tử và trả về mảng mới cùng độ dài. Mảng gốc không đổi.
+`filter` chỉ giữ lại các phần tử làm cho hàm điều kiện trả về `true`:
 
 ```js
-const damages = [10, 25, 8];
-const critDamages = damages.map((d) => d * 2);
-console.log(critDamages); // [ 20, 50, 16 ]
-console.log(damages);     // [ 10, 25, 8 ]
+const scores = [45, 120, 80, 300, 210];
+const passed = scores.filter((score) => score >= 100);
+
+console.log(passed);        // [ 120, 300, 210 ]
+console.log(passed.length); // 3
 ```
 
-Phần `(d) => d * 2` là một [arrow function](/docs/javascript/arrow-function): nhận `d`, trả về `d * 2`. Nếu chưa quen thì đọc nó là "với mỗi d, lấy d nhân 2".
+### `find`: lấy phần tử đầu tiên khớp điều kiện
 
-## filter: lọc phần tử
-
-`filter` giữ lại những phần tử làm hàm trả về `true`.
+Khác với `filter` luôn trả về một mảng, `find` dừng lại ngay khi thấy phần tử đầu tiên thỏa điều kiện và trả về chính phần tử đó. Nếu không tìm thấy ai, nó trả về `undefined`:
 
 ```js
-const enemyHps = [0, 30, 0, 12, 50];
-const alive = enemyHps.filter((hp) => hp > 0);
-console.log(alive);        // [ 30, 12, 50 ]
-console.log(alive.length); // 3
-```
-
-Hay dùng để dọn quái đã chết khỏi danh sách, hoặc lọc đồ theo loại.
-
-## find: tìm phần tử đầu tiên
-
-`find` trả về phần tử đầu tiên thoả điều kiện. Không có thì trả về `undefined`.
-
-```js
-const enemies = [
-  { name: "Slime", hp: 0 },
-  { name: "Goblin", hp: 20 },
-  { name: "Bat", hp: 15 },
+const products = [
+  { id: 1, name: "Bàn phím cơ", stock: 0 },
+  { id: 2, name: "Chuột không dây", stock: 12 },
+  { id: 3, name: "Lót chuột", stock: 5 },
 ];
 
-const target = enemies.find((e) => e.hp > 0);
-console.log(target.name); // Goblin
+const available = products.find((p) => p.stock > 0);
+console.log(available?.name); // "Chuột không dây"
 
-const boss = enemies.find((e) => e.name === "Dragon");
-console.log(boss); // undefined
+const missing = products.find((p) => p.id === 99);
+console.log(missing); // undefined
 ```
 
-Mỗi phần tử ở đây là một [object](/docs/javascript/object). Mảng chứa object là kiểu dữ liệu rất hay gặp trong game.
+Để ý cách mình viết `available?.name` ở trên nhé. Vì `find` có thể trả về `undefined`, nếu đọc thẳng `missing.name` chương trình sẽ văng ngay `TypeError: Cannot read properties of undefined`. Luôn kiểm tra `if (missing)` hoặc dùng optional chaining `?.` trước khi đọc thuộc tính bên trong.
 
-> **Lỗi hay gặp:** dùng kết quả `find` mà không kiểm tra. `boss.name` khi `boss` là `undefined` sẽ báo `TypeError: Cannot read properties of undefined (reading 'name')`. Kiểm tra `if (boss)` trước.
+## Mẹo ES2023: sắp xếp không làm hỏng mảng gốc
 
-## Chọn map, filter hay find
-
-| Hàm | Trả về | Dùng khi |
-|---|---|---|
-| `map` | Mảng mới, cùng độ dài | Đổi mỗi phần tử thành thứ khác |
-| `filter` | Mảng mới, có thể ngắn hơn | Giữ lại những phần tử đạt điều kiện |
-| `find` | Một phần tử hoặc `undefined` | Cần đúng một kết quả |
-
-Muốn lặp qua mảng để làm việc gì đó (in ra, cộng dồn), xem trang [Vòng lặp](/docs/javascript/vong-lap).
-
-## Bài tập
-
-Có mảng điểm của các lượt chơi `[120, 45, 300, 80, 210]`. Lọc ra các lượt trên 100 điểm, sau đó dùng `map` để cộng thêm 10 điểm thưởng cho mỗi lượt đó. In kết quả và số lượt.
-
-<details>
-<summary>Xem đáp án</summary>
+Tiện nói về việc giữ nguyên mảng gốc, hàm `sort()` truyền thống sẽ sửa thẳng lên mảng ban đầu. Từ ES2023, JS có thêm **`toSorted()`** trả về bản sao đã sắp xếp, rất an toàn cho UI:
 
 ```js
-const scores = [120, 45, 300, 80, 210];
-const bonusScores = scores
-  .filter((s) => s > 100)
-  .map((s) => s + 10);
+const nums = [30, 5, 100, 20];
+const asc = nums.toSorted((a, b) => a - b);
 
-console.log(bonusScores);        // [ 130, 310, 220 ]
-console.log(bonusScores.length); // 3
+console.log(asc);  // [ 5, 20, 30, 100 ]
+console.log(nums); // [ 30, 5, 100, 20 ]
 ```
 
-</details>
+## Phân biệt nhanh `map`, `filter` và `find`
+
+| Phương thức | Kết quả trả về | Dùng khi nào |
+| --- | --- | --- |
+| `map` | Mảng mới cùng độ dài | Muốn đổi định dạng hoặc tính lại giá trị cho từng phần tử |
+| `filter` | Mảng mới (có thể rỗng hoặc ngắn hơn) | Muốn lọc ra danh sách các mục thỏa điều kiện |
+| `find` | Đúng một phần tử hoặc `undefined` | Muốn tìm duy nhất mục đầu tiên khớp tiêu chí |
+
+Bạn còn có thể nối chuỗi (chaining) chúng cực kỳ gọn mắt. Ví dụ lọc các lượt chơi trên 100 điểm rồi thưởng thêm 10 điểm cho mỗi lượt:
+
+```js
+const rawScores = [120, 45, 300, 80, 210];
+const bonusScores = rawScores
+  .filter((score) => score > 100)
+  .map((score) => score + 10);
+
+console.log(bonusScores); // [ 130, 310, 220 ]
+```
+
+Ở ví dụ `products` bên trên, mỗi phần tử nằm trong `{ ... }` chính là một object. Anh em đi tiếp sang bài [Object trong JavaScript](/docs/javascript/object) để tìm hiểu sâu về cấu trúc dữ liệu quan trọng bậc nhất này, hoặc xem thêm cách duyệt mảng ở bài [Vòng lặp](/docs/javascript/vong-lap).

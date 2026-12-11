@@ -1,19 +1,18 @@
 ---
 title: "Biến trong Python"
-description: "Biến trong Python là gì, cách gán và đổi giá trị, gán nhiều biến trên một dòng và quy tắc đặt tên biến theo kiểu snake_case."
+description: "Cách tạo biến, gán giá trị, gán nhiều biến trên một dòng, hiểu về kiểu động và quy ước đặt tên biến snake_case theo PEP 8 trong Python 3."
 section: "Cơ bản"
 order: 4
-tags: ["biến", "gán", "snake_case"]
-image: /images/docs/python/bien.webp
-imageIdea: "Nhân vật anime cầm máy dán nhãn, dán tấm nhãn 'gold = 250' lên một túi tiền và 'hp = 100' lên một bình thuốc đỏ trên kệ."
-imagePrompt: "Edit this image: the character is using a label maker, sticking a tag reading 'gold = 250' onto a coin pouch and another tag reading 'hp = 100' onto a red potion bottle on a shelf. Keep the original art style, 16:9."
+tags: ["biến trong python", "snake_case", "pep 8", "gán biến", "type hints"]
 ---
 
-Biến là cái tên gắn vào một giá trị để dùng lại về sau. Máu nhân vật, số vàng, tên người chơi: mỗi thứ nằm trong một biến. Python tạo biến ngay lúc bạn gán giá trị lần đầu, không cần khai báo trước.
+Dù bạn đang viết một mini-game chữ đơn giản hay một script xuất file tự động trong Blender, thứ đầu tiên xuất hiện luôn là các biến: đường dẫn thư mục, số lượng mesh, tên nhân vật, lượng vàng. Biến đơn giản là cái nhãn gắn vào một giá trị trong bộ nhớ để bạn gọi lại và cập nhật khi cần.
+
+Khác với C# hay Java, Python không có bước khai báo kiểu dữ liệu trước. Bạn chỉ cần đặt tên, viết dấu `=` rồi đưa giá trị vào là biến tự sinh ra.
 
 ## Tạo biến bằng phép gán
 
-Người đã học C# hay viết thêm kiểu dữ liệu trước tên biến, kiểu `int hp = 100`. Python không có cú pháp đó và sẽ báo `SyntaxError`. Chỉ cần tên, dấu `=`, rồi giá trị:
+Nếu anh em mới từ C# qua và quen tay gõ `int hp = 100`, Python sẽ báo lỗi `SyntaxError` ngay. Cú pháp đúng cực kỳ gọn:
 
 ```python
 hp = 100
@@ -22,37 +21,38 @@ move_speed = 5.5
 is_alive = True
 ```
 
-Dấu `=` ở đây là **gán**, không phải "bằng" như trong toán. Đọc `hp = 100` là "cho `hp` giữ giá trị 100".
+Dấu `=` trong lập trình là **phép gán**, không phải dấu bằng so sánh trong toán học. Khi đọc dòng `hp = 100`, hãy hiểu là "gắn cái tên `hp` vào giá trị `100`".
 
-## Đổi giá trị
+Nếu bạn gọi một biến chưa từng được gán trước đó (hoặc vô tình gõ sai chính tả, ví dụ tạo `score` nhưng lúc in lại gõ `scroe`), Python sẽ dừng chương trình với lỗi `NameError: name '...' is not defined`.
 
-Gán lại thì giá trị cũ bị thay.
+## Cập nhật giá trị và toán tử gán kết hợp
+
+Khi gán một giá trị mới cho tên biến cũ, biến sẽ trỏ sang giá trị mới đó:
 
 ```python
 hp = 100
 hp = 80          # trúng đòn
-hp = hp + 15     # uống bình máu
+hp = hp + 15     # hồi máu
 print(hp)        # 95
 ```
 
-Dòng `hp = hp + 15` làm theo thứ tự: tính vế phải trước (`80 + 15`), rồi mới gán kết quả vào `hp`.
+Ở dòng `hp = hp + 15`, Python tính toàn bộ vế phải trước (`80 + 15` ra `95`), sau đó mới gán kết quả ngược lại vào `hp`.
 
-Viết ngắn hơn bằng toán tử gán kết hợp:
+Trong code thực tế, người ta ít viết lặp tên biến hai lần mà dùng toán tử gán kết hợp cho gọn mắt:
 
 ```python
 gold = 200
-gold += 50   # nhặt được túi vàng
-gold -= 120  # mua kiếm
-print(gold)  # 130
+gold += 50   # tương đương gold = gold + 50
+gold -= 120  # mua trang bị
+gold *= 2    # sự kiện nhân đôi vàng
+print(gold)  # 260
 ```
 
-`gold += 50` giống hệt `gold = gold + 50`. Có đủ `+=`, `-=`, `*=`, `/=`.
+Python hỗ trợ đầy đủ bộ `+=`, `-=`, `*=`, `/=`, `//=`, `%=`.
 
-> **Lỗi hay gặp:** dùng biến trước khi gán. `print(mana)` khi chưa có dòng `mana = ...` nào sẽ báo `NameError: name 'mana' is not defined`. Lỗi này cũng hiện ra khi bạn gõ sai chính tả, ví dụ gán `score` rồi in `scroe`.
+## Kiểu động: tiện nhưng đừng lạm dụng
 
-## Biến có thể đổi kiểu
-
-Trong C#, biến kiểu `int` thì mãi là `int`. Python cho phép gán một giá trị khác kiểu vào cùng biến:
+Vì biến trong Python chỉ là một cái nhãn gắn vào giá trị, bạn hoàn toàn có thể gán một kiểu dữ liệu khác hẳn vào cùng một biến:
 
 ```python
 reward = 100
@@ -60,76 +60,62 @@ reward = "Kiếm lửa"
 print(reward)  # Kiếm lửa
 ```
 
-Chạy được, nhưng đừng làm vậy trong code thật. Chỗ khác đang tưởng `reward` là số sẽ hỏng khi đem nó đi cộng. Một biến nên giữ một loại dữ liệu từ đầu tới cuối.
+Python cho phép làm vậy, nhưng theo kinh nghiệm làm tool lâu năm của mình, anh em **đừng nên đổi kiểu một biến giữa chừng**. Một biến lúc đầu là số, xuống vài chục dòng sau tự nhiên biến thành chuỗi sẽ khiến chính bạn của tuần sau đọc lại không hiểu nổi, rất dễ dính lỗi `TypeError` khi đem đi tính toán. Mỗi biến chỉ nên đại diện cho một loại dữ liệu xuyên suốt vòng đời của nó.
 
-## Gán nhiều biến trên một dòng
+Từ Python 3.6 trở đi (và rất phổ biến ở Python 3.12), anh em có thể viết thêm **type hint** để ghi chú kiểu mong muốn cho rõ ràng hơn, nhất là khi viết tool cho cả team dùng chung:
 
-Gán nhiều giá trị cho nhiều biến, theo đúng thứ tự:
+```python
+max_polycount: int = 15_000
+export_dir: str = "builds/fbx"
+```
+
+Python không ép buộc kiểm tra type hint lúc chạy, nhưng VS Code dựa vào đó để gợi ý code chuẩn hơn và báo sớm nếu bạn lỡ gán nhầm kiểu.
+
+## Gán nhiều biến và hoán đổi nhanh
+
+Python cho phép gán nhiều biến trên cùng một dòng theo đúng vị trí tương ứng:
 
 ```python
 hp, mana, stamina = 100, 50, 80
 print(hp, mana, stamina)  # 100 50 80
 ```
 
-Gán cùng một giá trị cho nhiều biến:
+Khi cần khởi tạo nhiều bộ đếm về cùng một giá trị ban đầu:
 
 ```python
-kills = deaths = assists = 0
-print(kills, deaths, assists)  # 0 0 0
+exported_files = skipped_files = error_count = 0
 ```
 
-Cách viết trên một dòng còn dùng để đổi chỗ hai biến mà không cần biến tạm:
+Một mẹo rất sướng của Python là hoán đổi giá trị hai biến trong đúng một dòng mà không cần tạo biến tạm `temp` như ở nhiều ngôn ngữ khác:
 
 ```python
 main_weapon = "Kiếm"
 sub_weapon = "Cung"
 main_weapon, sub_weapon = sub_weapon, main_weapon
+
 print(main_weapon, sub_weapon)  # Cung Kiếm
 ```
 
-Số biến bên trái phải bằng số giá trị bên phải. `hp, mana = 100, 50, 80` báo `ValueError: too many values to unpack (expected 2)`.
+Chỉ cần nhớ số biến vế trái phải khớp số giá trị vế phải. Viết `hp, mana = 100, 50, 80` sẽ ăn ngay `ValueError: too many values to unpack (expected 2)`.
 
-## Quy tắc đặt tên
+## Quy tắc đặt tên và chuẩn PEP 8
 
-Luật bắt buộc, sai là lỗi:
+Trước hết là các luật cứng của Python, vi phạm là báo lỗi ngay:
 
-- Chỉ gồm chữ, số và dấu `_`. Không có dấu cách, không có dấu gạch nối: `move-speed` bị Python hiểu là `move` trừ `speed`.
-- Không bắt đầu bằng số: `player1` được, `1player` thì báo `SyntaxError`.
-- Phân biệt hoa thường: `hp` và `HP` là hai biến khác nhau.
-- Không dùng từ khóa như `if`, `for`, `class`, `True`, `None`.
+- Chỉ được dùng chữ cái, chữ số và dấu gạch dưới `_`. Không dùng khoảng trắng và không dùng dấu gạch ngang (`move-speed` sẽ bị hiểu là lấy `move` trừ `speed`).
+- Không bắt đầu bằng chữ số (`level_1` hợp lệ, `1_level` báo `SyntaxError`).
+- Phân biệt chữ hoa và chữ thường (`hp` và `HP` là hai biến độc lập).
+- Không trùng từ khóa hệ thống (`if`, `for`, `def`, `class`, `True`, `None`...).
 
-Quy ước của cộng đồng Python (PEP 8, bộ quy tắc viết code chính thức) là **snake_case**: chữ thường, nối các từ bằng gạch dưới.
+Bên cạnh luật cứng, cộng đồng Python tuân theo bộ quy tắc **PEP 8**:
 
-```python
-enemy_count = 12      # đúng quy ước
-max_hp = 100          # đúng quy ước
-enemyCount = 12       # chạy được, nhưng đây là kiểu C#
-```
+| Đối tượng | Quy ước | Ví dụ |
+| --- | --- | --- |
+| Biến thường | `snake_case` (chữ thường, nối bằng `_`) | `enemy_count`, `texture_size` |
+| Hằng số (giá trị cố định) | `UPPER_SNAKE_CASE` | `MAX_LEVEL = 99`, `DEFAULT_FPS = 60` |
 
-Hằng số, tức giá trị bạn không định đổi, viết hoa toàn bộ:
+Python không có từ khóa `const` để khóa cứng hằng số như C#. Viết hoa toàn bộ như `MAX_LEVEL = 99` là thỏa thuận ngầm giữa các lập trình viên với nhau rằng: "giá trị này là cấu hình cố định, đừng tự ý sửa lại trong lúc chạy".
 
-```python
-MAX_LEVEL = 99
-START_GOLD = 500
-```
+Đặt tên biến càng sát nghĩa thực tế càng tốt. Khi quay lại bảo trì một script cũ sau nửa năm, đọc `missing_texture_count` lúc nào cũng dễ thở hơn nhiều so với `n` hay `x2`.
 
-Python không chặn bạn gán lại `MAX_LEVEL`. Chữ hoa chỉ là lời nhắc cho người đọc code rằng đừng đụng vào.
-
-Đặt tên nói lên ý nghĩa. `enemy_count` dễ hiểu hơn `n`, `boss_hp` dễ hiểu hơn `x2`. Bài tiếp theo xem biến có thể giữ [những kiểu dữ liệu nào](/docs/python/kieu-du-lieu).
-
-## Bài tập
-
-Tạo biến cho một con quái Slime: tên "Slime", máu 30, tốc độ 1.5, chưa bị hạ. Gán tên, máu, tốc độ trên cùng một dòng. Cho nó mất 12 máu bằng `-=` rồi in máu còn lại.
-
-<details>
-<summary>Xem đáp án</summary>
-
-```python
-enemy_name, enemy_hp, enemy_speed = "Slime", 30, 1.5
-is_defeated = False
-
-enemy_hp -= 12
-print(enemy_name, "còn", enemy_hp, "máu")  # Slime còn 18 máu
-```
-
-</details>
+Biến chỉ là cái tên, thứ quyết định phép toán nào chạy được lại là kiểu dữ liệu nằm bên trong nó. Mình cùng xem tiếp bài [Kiểu dữ liệu trong Python](/docs/python/kieu-du-lieu) nha.

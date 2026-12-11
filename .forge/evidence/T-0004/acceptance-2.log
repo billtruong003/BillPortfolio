@@ -1,0 +1,3 @@
+$ grep -q 'text-4xl sm:text-7xl md:text-8xl' out/404.html && grep -q 'overflow-wrap:anywhere' out/_next/static/css/*.css
+exit=0
+

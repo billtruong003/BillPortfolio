@@ -1,12 +1,12 @@
 ---
-title: "Shmup #1: Anatomy of a 2D screen — camera, layers, and stars"
+title: "Shmup #1: 2D Camera Framing, Sorting Layers, and Scrolling Stars"
 date: "2026-09-14"
 updated: "2026-09-19"
 lang: en
 translationKey: unity-shmup-01-scene-2d
 series: "shmup"
 order: 1
-excerpt: "Build the static screen first, then add motion through world units, camera framing, sorting, and repeating star layers."
+excerpt: "Configure an orthographic 9:16 camera, sprite sorting layers, and smooth parallax star scrolling in Unity 6."
 coverImage: "/images/posts/unity-shmup/01/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,25 +14,28 @@ published: true
 featured: true
 ---
 
-<div class="lesson-stack"><div>FX / UI · information and feedback</div><div>Player · ship and engine fire</div><div>Projectiles / Enemies · playable objects</div><div>Stars-Near → Stars-Far → BG · background</div></div>
+## Render stack from top to bottom
 
-## Four layers stacked on top of each other
+Alright, folders are set up and your ship sprite imports cleanly. Let's actually put something on screen!
 
-A shoot 'em up screen looks simple: a ship, some stars, a background. It is actually four sprite layers stacked on top of each other, and the thing deciding which layer draws over which is not the Z coordinate, which is what most beginners assume.
+A vertical shooter stacks four sprite tiers, ordered by Unity's Sorting Layers instead of juggling Z positions:
 
-Here is what you will have by the end:
+| Tier (top to bottom) | Contents |
+|---|---|
+| **FX / UI** | Visual feedback and HUD |
+| **Player** | Ship hull and engine flame |
+| **Projectiles / Enemies** | Gameplay entities |
+| **Background** | `Stars-Near` → `Stars-Far` → `BG` |
 
 ![The ship centred in a vertical frame with two star layers scrolling behind it](/images/posts/unity-shmup/01/scene_08_scrolling-stars.webp)
 
-We build from the bottom up: background first, then the ship, then scrolling. The static picture has to be correct before a single line of script runs, because a layout mistake mixed with a motion mistake is very hard to separate.
+Lock down the static layout first (background, then ship) before writing any scrolling code so layout bugs don't disguise themselves as motion bugs. Create a new **Basic (URP)** scene and save it as `_ShootEmUp/Scenes/SEU_01_Scene.unity`.
 
-Start from the lesson 0 project. Create a new scene using the **Basic (URP)** template and save it as `_ShootEmUp/Scenes/SEU_01_Scene.unity`.
+## Frame the camera to 9 × 16 world units
 
-## The camera sees exactly 9 × 16 units
+In Game view, add a Fixed Resolution of **1080 × 1920**. Delete the Directional Light since sprites use `Sprite-Unlit-Default`.
 
-In Game view, add a Fixed Resolution of **1080 × 1920** so the frame has the right vertical aspect from the start. Delete the Directional Light, because sprites use the **Sprite-Unlit-Default** material and need no lighting.
-
-Select Main Camera and set four things:
+Configure **Main Camera**:
 
 | Main Camera | Value |
 |---|---|
@@ -43,75 +46,69 @@ Select Main Camera and set four things:
 
 ![The four fields to change on an orthographic camera](/images/posts/unity-shmup/01/scene_02_camera-inspector.webp)
 
-Size is **half** the height, not the full height, so Size 8 means the camera sees 16 units vertically. A 9:16 aspect makes the width `16 × 9/16 = 9`. The camera sits at the origin, so the visible region runs from X −4.5 to 4.5 and Y −8 to 8. These four numbers come back in lesson 2 when we clamp the ship inside the screen, and in lesson 7 when we pick spawn positions.
+Orthographic **Size** is half-height, so Size 8 spans 16 vertical units. At 9:16 aspect, width is `16 × 9/16 = 9`. Centered at the origin, the visible bounds run from X `−4.5` to `4.5` and Y `−8` to `8`. Lesson 2 clamps ship movement against these bounds, and lesson 7 spawns enemies just outside them.
 
-These are world units, not pixels. An image 200 px wide at PPU 100 is exactly 2 units, a little over a fifth of the screen width.
+All coordinates are world units: a 200 px sprite at PPU 100 measures 2 units wide (just over one-fifth of the screen).
 
 ## Place the ship at Y = −5.5
 
-Drag the ship sprite into the scene at (0, 0, 0) and check that it sits in the middle of Game view. Then change Position to (0, −5.5, 0) and name the object `Player`.
+Drag the ship sprite into the scene at `(0, 0, 0)` to confirm framing, then move it to `(0, −5.5, 0)` and rename it `Player`.
 
-That −5.5 is not arbitrary. The camera sees down to Y = −8, the ship is roughly 2 units tall, so a centre at −5.5 puts its bottom edge at −6.5 and leaves about 1.5 units of clearance below. That clearance is where the engine fire goes, and where a player's thumb would sit on a mobile build. If your ship sprite has a different height, redo the arithmetic rather than copying −5.5.
+With the bottom edge at `Y = −8` and a ~2-unit-tall ship, placing the pivot at `−5.5` puts the tail at `−6.5`, leaving 1.5 units of clearance below for engine thrust. Adjust `−5.5` if your sprite height differs.
 
 ![Transform and Sprite Renderer on the Player object](/images/posts/unity-shmup/01/scene_07_player-inspector.webp)
 
-## Draw order lives in Sorting Layer
+## Configure Sorting Layers
 
-Go to **Project Settings → Tags and Layers → Sorting Layers** and add, in order: Background, Default, Enemies, Projectiles, Player, FX, UI.
+Open **Project Settings → Tags and Layers → Sorting Layers** and add, in order: `Background`, `Default`, `Enemies`, `Projectiles`, `Player`, `FX`, `UI`.
 
 ![The Sorting Layer list in draw order](/images/posts/unity-shmup/01/scene_03_sorting-layers.webp)
 
-The further down the list a layer sits, the later it draws, which means it covers the layers above it. Within a single layer, a higher Order in Layer draws later.
+Lower entries render later (on top). Within a layer, higher **Order in Layer** renders on top.
 
-This is where beginners routinely confuse **Sorting Layer** with **Layer**. Sorting Layer is the list you just edited in Tags and Layers, and it only affects draw order. Layer is the dropdown at the top right of a GameObject's Inspector, and it is used by physics and camera culling. A bullet drawing behind the ship hull is a rendering rule and belongs to Sorting Layer. Your own bullets not damaging your own ship is a collision rule, belongs to Layer, and does not come up until lesson 5.
+Watch out for a classic Unity mix-up here: do not confuse **Sorting Layer** with the GameObject **Layer** dropdown up at the top-right of the Inspector. Almost every 2D dev has burned ten minutes wondering why a sprite disappeared before realizing they edited the wrong dropdown. Sorting Layer controls 2D draw order only; Layer drives physics collision matrices and camera culling (we'll use that in lesson 5).
 
-Put Player on Sorting Layer **Player**, Order 0.
+Assign `Player` to Sorting Layer **Player**, Order `0`.
 
-## Engine fire is a child object
+## Attach engine fire as a child
 
-Create an Empty as a child of `Player`, name it `EngineFire`, and give it a Sprite Renderer with the flame sprite. Local position around (0, −1.02, 0), Order in Layer **−1**.
+Create an Empty child under `Player` named `EngineFire`, attach a Sprite Renderer with the flame sprite, place it near local `(0, −1.02, 0)`, and set **Order in Layer = −1**.
 
-Order −1 pushes the flame behind the hull within the same Player sorting layer, so it reads as thrust coming out from underneath rather than a decal pasted on top. The exact position depends on your sprite, so just drag it in Scene view until it lines up with the tail.
+Order `−1` renders the flame behind the hull inside the `Player` sorting layer, and nesting it under `Player` makes it inherit ship movement automatically in lesson 2.
 
 ![The Hierarchy with EngineFire nested under Player](/images/posts/unity-shmup/01/scene_01_hierarchy.webp)
 
-Making `EngineFire` a child has a consequence worth noticing: in lesson 2 when the ship starts moving, the flame follows it without a single line of code.
+## Stack three background layers
 
-## Three background layers covering the frame
+Create an Empty named `Background` at `(0, 0, 0)` with three children:
 
-Create an Empty named `Background` at the origin and build three children inside it, in this order.
-
-**BG** is the bottom layer: a Sprite Renderer with a background image covering at least 9 × 16 units, Sorting Layer Background, Order 0. For a 1000 × 1000 px image at PPU 100, scale (1, 1.7, 1) produces a 10 × 17 unit backdrop, a little overhang on each side which is what you want. For a differently sized image, compute `pixels ÷ PPU × scale`.
-
-**Stars-Far** sits above BG: Sprite Renderer with Draw Mode **Tiled**, Size (10, 40), alpha 0.45, Sorting Layer Background, Order 1. The star texture needs Full Rect enabled and matching top and bottom edges, otherwise a seam appears once it scrolls.
-
-**Stars-Near** goes on top of the background group: identical setup but alpha 0.8 and Order 2. Denser on purpose, so that when the two layers move at different speeds your eye reads the darker one as closer.
+- **BG**: Sprite Renderer covering at least 9 × 16 units, Sorting Layer `Background`, Order `0`. For a 1000 × 1000 px sprite at PPU 100, scale `(1, 1.7, 1)` gives a 10 × 17 unit backdrop with clean edge overhang. For other sizes, use `pixels ÷ PPU × scale`.
+- **Stars-Far**: Sprite Renderer with **Draw Mode = Tiled**, **Size = (10, 40)**, alpha `0.45`, Sorting Layer `Background`, Order `1`. Enable **Full Rect** on the texture importer and ensure top/bottom edges tile cleanly.
+- **Stars-Near**: Same setup with alpha `0.8` and Order `2`. Higher contrast helps the faster near layer read as closer.
 
 ![The Stars-Near Sprite Renderer in Tiled mode](/images/posts/unity-shmup/01/scene_06_stars-near-inspector.webp)
 
 <details><summary>No tiling star texture? Build one from sprites</summary>
 
-For each layer, create an Empty and scatter about 12 small Circle sprites within X −4.5 to 4.5 and Y −5 to 5, scaling each to 0.03–0.06. Then duplicate the whole child group up by Y +10 and down by Y −10. The pattern now repeats every 10 units, matching the Wrap Distance below. This approach uses grouped objects, so ignore the Tiled fields.
+For each layer, create an Empty and scatter ~12 small Circle sprites inside X `−4.5..4.5` and Y `−5..5` at scale `0.03–0.06`. Duplicate the child group at `Y +10` and `Y −10` so the pattern repeats every 10 units (matching `wrapDistance` below). Ignore Tiled settings when using grouped sprites.
 
 </details>
 
-## Scene view and Game view do not show the same thing
+## Verify Scene view vs Game view
 
-Once the background is in place, these two windows look very different, and that is correct.
+Scene view shows overhanging background outside the frustum; Game view crops to the 9 × 16 camera frame. That overhang is what scrolls into view next.
 
 ![Scene view showing the background extending past the frame](/images/posts/unity-shmup/01/scene_04_scene-view.webp)
 
 ![Game view showing only the region the camera crops](/images/posts/unity-shmup/01/scene_05_game-view.webp)
 
-Scene view lets you see everything, including background that spills outside the frame. Game view shows only the region the camera selects, which is what the player sees. That extra background in Scene view is exactly the material that scrolls into frame later, so seeing it overhang is a good sign.
+Confirm before scripting: no gaps around the backdrop, `EngineFire` renders behind the tail, and `Stars-Far` is dimmer than `Stars-Near`.
 
-Check the static picture before moving on: the background fills Game view with no gaps, the flame sits behind the tail, and the far stars are dimmer than the near ones. Fix anything wrong now rather than running a script over a broken layout.
+## Smooth looping with `Mathf.Repeat`
 
-## Scroll the background and wrap after exactly one cycle
+In `_ShootEmUp/Scripts`, create an Assembly Definition named **ShootEmUp** with Root Namespace `ShootEmUp` (skip this if you already imported the `.asmdef` from the lesson zip).
 
-In `_ShootEmUp/Scripts`, create an Assembly Definition named **ShootEmUp** with Root Namespace `ShootEmUp`. It groups the scripts in that folder into their own assembly, and lesson 2 adds the Input System reference to it. If you copy the asmdef from the source package, do not create a second one.
-
-Create `Scripts/Background/ScrollingLayer.cs`. The script does one thing: push an object downward at a given speed, and each time it has travelled one full cycle, snap it back to where it started.
+Create `Scripts/Background/ScrollingLayer.cs`:
 
 **Assets/_ShootEmUp/Scripts/Background/ScrollingLayer.cs**
 
@@ -135,30 +132,26 @@ namespace ShootEmUp.Background
 }
 ```
 
-The part worth noticing is `Mathf.Repeat`. It keeps the remainder instead of resetting `distance` to zero, so when the pattern jumps back to its starting point it jumps by exactly one cycle and your eye cannot catch it. Replace it with `if (distance > wrapDistance) distance = 0` and every cycle loses a small sliver, which you see as a stutter.
+`Mathf.Repeat` keeps the sub-frame overshoot instead of snapping `distance` back to zero. A naive `if (distance > wrapDistance) distance = 0` drops that tiny remainder on every loop, and once your eye catches that rhythmic twitch, you can't unsee it.
 
-Wait for the compile, then Add Component to both star layers. Far gets Speed 0.6, Near gets Speed 1.8, and both get Wrap Distance 10.
+Attach `ScrollingLayer` to both star layers: `Stars-Far` at **Speed = 0.6**, `Stars-Near` at **Speed = 1.8**, and both at **Wrap Distance = 10**.
 
-Wrap Distance must equal your pattern's actual cycle. A texture 1000 px tall at PPU 100 gives a 10 unit cycle. The scattered-Circle approach above also gives 10, because that is the spacing between duplicates. A pattern with a different cycle needs a different number here.
+`wrapDistance` must match one pattern cycle (1000 px at PPU 100 = 10 units, matching the sprite fallback spacing). The 3× speed ratio between near and far layers creates the parallax depth effect.
 
-Near running three times faster than Far is deliberate. Two layers at the same speed read as one flat image; the speed difference is what creates depth.
+## Test across a full wrap cycle
 
-## Run it long enough to catch the seam
+Let Play Mode run for at least 30 seconds. `Stars-Near` wraps every `10 ÷ 1.8 = 5.6s`, while `Stars-Far` takes `10 ÷ 0.6 = 16.67s`. It's tempting to hit Stop after five seconds and call it done, which is the exact way far-layer wrap bugs sneak past you.
 
-Press Play and let it run for 30 seconds rather than stopping after a few.
+Common issues:
 
-The far layer needs `10 ÷ 0.6 = 16.67` seconds to repeat once, so running for five seconds and declaring the scroll smooth tests nothing. The near layer is quicker at `10 ÷ 1.8 = 5.6` seconds per cycle.
+- **Stutter at each wrap**: `wrapDistance` does not match the tile height, or the texture edges do not tile cleanly.
+- **Blank band appearing**: The tiled region is too short. Increase Tiled Size or add another duplicate group.
+- **No motion**: Confirm the script is attached, enabled, and Play Mode is actually running.
 
-Three common symptoms and where to look:
-
-- A stutter exactly at each seam: the pattern cycle does not match Wrap Distance, or the texture edges do not tile.
-- A blank band appearing as it scrolls: the image group is not tall enough — increase the Tiled Size or add another copy.
-- Nothing moves at all: check the script is attached, the component is enabled, and Play Mode is actually running.
-
-You have now separated three distinct jobs: the camera picks the visible region, Sorting Layer picks the draw order, and a script changes position over time. The next lesson adds the player to that chain, so they are the one changing the ship's position.
+Once both star layers glide past without a single hiccup, save your scene. Next up, we hand over the controls and get this ship flying inside our 9 × 16 frame.
 
 ## Source for this stage
 
-[Download the lesson 1 scripts](/downloads/shmup/lesson-01.zip) — code and assembly definitions only, no scenes, prefabs, or the pictured artwork. When upgrading from an earlier lesson, overwrite files at the same paths.
+[Download the lesson 1 scripts](/downloads/shmup/lesson-01.zip) (code and assembly definitions only; no scenes, prefabs, or artwork). When upgrading from an earlier lesson, overwrite files at the same paths.
 
 Next: [Shmup #2](/lab/unity-shmup-02-player-movement-en).

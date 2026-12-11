@@ -1,37 +1,43 @@
 ---
 title: "Đọc ghi file trong Python"
-description: "Đọc và ghi file text trong Python bằng open và with, lưu điểm cao vào file, và dùng json.dump, json.load để lưu dữ liệu game có cấu trúc."
+description: "Đọc ghi file text và JSON trong Python 3.12+: dùng pathlib.Path xử lý đường dẫn hiện đại, with open(..., encoding='utf-8') an toàn và json.dump/load cho dữ liệu cấu trúc."
 section: "Công cụ"
 order: 22
-tags: ["file", "open", "with", "json", "lưu game"]
-image: /images/docs/python/doc-ghi-file.webp
-imageIdea: "Nhân vật anime ngồi trước điểm lưu game hình viên pha lê phát sáng, đang nhét một cuộn giấy ghi 'highscore.txt' vào trong, trên cuộn giấy khác đang bay ra ghi 'save.json'."
-imagePrompt: "Edit this image: the character is at a glowing crystal save point, inserting a scroll labeled 'highscore.txt' into it, while another scroll labeled 'save.json' floats out. Keep the original art style, magical atmosphere, 16:9."
+tags: ["file", "pathlib", "open", "with", "json", "python"]
 ---
 
-Tắt chương trình là mọi biến biến mất. Muốn giữ điểm cao, cài đặt hay file lưu game cho lần chơi sau, bạn phải ghi xuống file. Python đọc ghi file text bằng hàm `open`, và lưu dữ liệu có cấu trúc bằng module `json`.
+Mọi biến trong RAM đều bay sạch ngay khi chương trình kết thúc. Muốn giữ lại điểm cao, ghi log cho tool build, lưu cấu hình hay quét hàng trăm file asset trong dự án game, bạn phải làm việc với hệ thống file. Với Python 3 hiện đại, combo ngon nhất để xử lý file là `pathlib.Path`, khối `with open(...)` và module `json`.
 
-## Mở file với with
+## Thao tác đường dẫn hiện đại với `pathlib.Path`
 
-Người mới hay viết `open` rồi quên `close`. File mở mà không đóng có thể chưa ghi hết dữ liệu xuống đĩa, hoặc bị khóa không cho chương trình khác đọc.
-
-Cách đúng là dùng `with`. Hết khối `with`, Python tự đóng file, kể cả khi giữa chừng có lỗi:
+Ngày xưa code Python hay dùng `os.path.join` và `os.path.exists` khá rườm rà. Từ Python 3.4 trở đi (đặc biệt mượt ở Python 3.12+), thư viện chuẩn `pathlib` giúp thao tác đường dẫn rõ ràng và chạy đồng nhất trên cả Windows lẫn macOS/Linux:
 
 ```python
-with open("log.txt", "w", encoding="utf-8") as file:
-    file.write("Người chơi vào game\n")
-# ra khỏi khối with, file đã đóng
+from pathlib import Path
+
+save_dir = Path("saves")
+save_dir.mkdir(parents=True, exist_ok=True)  # tạo thư mục nếu chưa có
+
+log_file = save_dir / "battle_log.txt"       # nối đường dẫn bằng dấu /
+print(log_file)           # saves\battle_log.txt (trên Windows)
+print(log_file.exists())  # True hoặc False
 ```
 
-`open` nhận ba thứ quan trọng:
+Dấu `/` giữa `Path` và chuỗi không phải phép chia, mà là toán tử ghép đường dẫn tự động chọn đúng dấu `\` hay `/` theo hệ điều hành.
 
-- Đường dẫn file. Chỉ ghi tên thì file nằm ở thư mục mà terminal đang đứng.
-- Chế độ mở: `"r"` đọc (mặc định), `"w"` ghi đè, `"a"` ghi nối vào cuối.
-- `encoding="utf-8"` để đọc ghi tiếng Việt có dấu đúng. Trên Windows, bỏ tham số này thì chữ "Kiếm" có thể thành ký tự lạ hoặc báo `UnicodeDecodeError`.
+`Path` còn cực kỳ tiện khi bạn viết script quét thư mục asset:
 
-## Ghi file text
+```python
+from pathlib import Path
 
-`"w"` xóa sạch nội dung cũ rồi ghi mới. `"a"` giữ nội dung cũ, ghi thêm vào cuối.
+assets_dir = Path("assets")
+for png_file in assets_dir.glob("*.png"):
+    print(png_file.stem, "->", png_file.suffix)
+```
+
+## Mở file an toàn với `with open(...)`
+
+Luôn dùng khối `with` khi mở file. Ra khỏi khối `with`, Python tự động đóng file và đẩy dữ liệu xuống đĩa, kể cả khi bên trong có xảy ra lỗi.
 
 ```python
 with open("battle_log.txt", "w", encoding="utf-8") as file:
@@ -41,71 +47,74 @@ with open("battle_log.txt", "a", encoding="utf-8") as file:
     file.write("Trận 2: thua Orc\n")
 ```
 
-`write` không tự xuống dòng, phải thêm `\n` cuối mỗi dòng. Và `write` chỉ nhận chuỗi: `file.write(1500)` báo `TypeError: write() argument must be str, not int`. Dùng f-string hoặc `str()`.
+Ba tham số của `open()` bạn cần nắm chắc:
 
-## Đọc file text
+- **Đường dẫn file:** có thể truyền chuỗi hoặc thẳng một đối tượng `Path`.
+- **Chế độ mở:** `"r"` đọc (mặc định), `"w"` tạo mới hoặc xóa sạch nội dung cũ để ghi đè, `"a"` giữ nguyên nội dung cũ và ghi nối vào cuối.
+- **`encoding="utf-8"`:** đặc biệt quan trọng trên Windows. Nếu bỏ qua tham số này, tiếng Việt có dấu rất dễ bị biến thành ký tự lỗi hoặc văng `UnicodeDecodeError`.
+
+Chú ý nhỏ: `file.write()` không tự xuống dòng (phải tự thêm `\n`) và chỉ nhận chuỗi `str` (muốn ghi số thì bọc `str(score)` hoặc dùng f-string).
+
+## Đọc file text: toàn bộ hay từng dòng?
+
+Với file cấu hình nhỏ, bạn đọc gọn cả file trong một lần bằng `.read()` hoặc dùng luôn `Path.read_text()` / `Path.write_text()`:
 
 ```python
-with open("battle_log.txt", encoding="utf-8") as file:
-    content = file.read()
+from pathlib import Path
+
+log_path = Path("battle_log.txt")
+content = log_path.read_text(encoding="utf-8")
 print(content)
-# Trận 1: thắng Slime
-# Trận 2: thua Orc
 ```
 
-Đọc từng dòng bằng vòng lặp `for`, tiết kiệm bộ nhớ hơn với file lớn:
+Nhưng nếu file log nặng vài trăm MB, đọc tất cả vào RAM một lúc rất tốn bộ nhớ. Khi đó duyệt từng dòng trực tiếp trên đối tượng `file` sẽ nhẹ hơn nhiều:
 
 ```python
 with open("battle_log.txt", encoding="utf-8") as file:
     for line in file:
         print(line.strip())
+# Trận 1: thắng Slime
+# Trận 2: thua Orc
 ```
 
-Mỗi dòng đọc ra còn dính `\n` ở cuối. `strip()` bỏ nó đi, nếu không `print` sẽ in thêm một dòng trống.
+Mỗi dòng đọc từ file luôn kèm sẵn ký tự xuống dòng `\n` ở cuối, gọi `.strip()` giúp dọn sạch nó để `print()` không in thừa dòng trống.
 
-> **Lỗi hay gặp:** đọc file chưa tồn tại. Lần đầu chạy game chưa có file lưu, `open("save.txt")` báo `FileNotFoundError: [Errno 2] No such file or directory: 'save.txt'`. Kiểm tra trước bằng `os.path.exists` hoặc bắt lỗi bằng [try except](/docs/python/try-except).
-
-## Lưu điểm cao vào file
-
-Ghép lại thành một hệ thống điểm cao hoàn chỉnh:
+## Lưu điểm cao: ví dụ kết hợp `Path` và file text
 
 ```python
-import os
+from pathlib import Path
 
-HIGHSCORE_FILE = "highscore.txt"
+HIGHSCORE_PATH = Path("highscore.txt")
 
-def load_highscore():
-    if not os.path.exists(HIGHSCORE_FILE):
+def load_highscore() -> int:
+    if not HIGHSCORE_PATH.exists():
         return 0
-    with open(HIGHSCORE_FILE, encoding="utf-8") as file:
-        return int(file.read().strip())
+    return int(HIGHSCORE_PATH.read_text(encoding="utf-8").strip())
 
-def save_highscore(score):
-    with open(HIGHSCORE_FILE, "w", encoding="utf-8") as file:
-        file.write(str(score))
+def save_highscore(score: int) -> None:
+    HIGHSCORE_PATH.write_text(str(score), encoding="utf-8")
 
 best = load_highscore()
 score = 1350
 
 if score > best:
-    print(f"Kỷ lục mới! {best} lên {score}")
+    print(f"Kỷ lục mới! {best} -> {score}")
     save_highscore(score)
 else:
-    print(f"Kỷ lục vẫn là {best}")
+    print(f"Kỷ lục hiện tại vẫn là {best}")
 ```
 
-Lần đầu chạy in "Kỷ lục mới! 0 lên 1350". Chạy lần hai in "Kỷ lục vẫn là 1350", vì số đã nằm trong file.
+Nhớ bước [ép kiểu](/docs/python/ep-kieu) `int(...)` khi đọc từ file text: dữ liệu đọc lên từ file text lúc nào cũng là chuỗi `str`.
 
-Để ý `int(...)` khi đọc: file chỉ chứa chữ, đọc ra luôn là chuỗi `"1350"`, phải [ép kiểu](/docs/python/ep-kieu) mới so sánh với số được.
+## Lưu dữ liệu có cấu trúc bằng JSON
 
-## Lưu dữ liệu game bằng JSON
+File text chỉ hợp cho log hoặc một giá trị đơn lẻ. Khi cần lưu cả hồ sơ nhân vật, danh sách kho đồ hay manifest cấu hình có nhiều tầng, tự quy ước từng dòng rất dễ rối. JSON là định dạng chuẩn tương thích gần như hoàn hảo với [dictionary](/docs/python/dictionary) và [list](/docs/python/list) trong Python.
 
-Điểm cao chỉ là một con số. File lưu game thì có tên, level, vàng, kho đồ... Tự ghi từng dòng rồi tự tách ra thì rất dễ sai. JSON là định dạng text lưu được [dictionary](/docs/python/dictionary) và [list](/docs/python/list) lồng nhau, và module `json` có sẵn làm hết phần chuyển đổi.
-
-`json.dump` ghi dict xuống file:
+Ghi xuống file bằng `json.dump`:
 
 ```python
 import json
+from pathlib import Path
 
 save_data = {
     "name": "Aki",
@@ -114,76 +123,30 @@ save_data = {
     "inventory": ["Kiếm sắt", "Bình máu", "Bình máu"],
 }
 
-with open("save.json", "w", encoding="utf-8") as file:
+save_path = Path("save.json")
+with save_path.open("w", encoding="utf-8") as file:
     json.dump(save_data, file, ensure_ascii=False, indent=2)
 ```
 
-File `save.json` tạo ra trông như sau:
+Hai tùy chọn anh em gần như lúc nào cũng nên truyền kèm:
 
-```json
-{
-  "name": "Aki",
-  "level": 12,
-  "gold": 3400,
-  "inventory": [
-    "Kiếm sắt",
-    "Bình máu",
-    "Bình máu"
-  ]
-}
-```
+- `indent=2`: định dạng file JSON xuống dòng thụt lề cho dễ đọc bằng mắt thường.
+- `ensure_ascii=False`: giữ nguyên tiếng Việt có dấu thay vì mã hóa thành chuỗi `\u1ebfm`.
 
-`indent=2` để file xuống dòng dễ đọc. `ensure_ascii=False` để giữ nguyên tiếng Việt, không có nó thì "Kiếm" bị ghi thành `"Ki\u1ebfm"` (vẫn đọc lại đúng, chỉ khó nhìn).
-
-`json.load` đọc lại thành dict:
+Đọc ngược lại thành `dict` bằng `json.load`:
 
 ```python
 import json
+from pathlib import Path
 
-with open("save.json", encoding="utf-8") as file:
+with Path("save.json").open(encoding="utf-8") as file:
     loaded = json.load(file)
 
 print(loaded["name"])            # Aki
-print(loaded["level"] + 1)       # 13
+print(loaded["level"] + 1)       # 13 (JSON tự giữ đúng kiểu int)
 print(len(loaded["inventory"]))  # 3
 ```
 
-Khác với file text, số đọc từ JSON đã là `int` sẵn, không cần ép kiểu.
+Giới hạn của JSON là chỉ lưu được các kiểu cơ bản: `dict`, `list`, `str`, `int`, `float`, `bool`, `None` (`tuple` khi lưu sẽ biến thành `list`). Nếu bạn truyền thẳng object của một [class](/docs/python/class-va-object) tự viết vào `json.dump`, Python sẽ báo `TypeError: Object of type ... is not JSON serializable`; bạn cần chuyển nó về `dict` trước khi ghi.
 
-JSON chỉ lưu được các kiểu cơ bản: dict, list, chuỗi, số, `True`/`False`, `None`. Tuple được lưu thành list. Object của [class](/docs/python/class-va-object) tự viết thì không lưu thẳng được, báo `TypeError: Object of type Enemy is not JSON serializable`. Chuyển object thành dict trước khi lưu.
-
-## Bài tập
-
-Viết hàm `add_kill(monster)` đọc file `kills.json` (nếu chưa có thì coi như dict rỗng), cộng thêm 1 cho loại quái đó, rồi ghi lại. Gọi `add_kill("Slime")` hai lần và `add_kill("Orc")` một lần, sau đó đọc file và in kết quả.
-
-<details>
-<summary>Xem đáp án</summary>
-
-```python
-import json
-import os
-
-KILLS_FILE = "kills.json"
-
-def add_kill(monster):
-    kills = {}
-    if os.path.exists(KILLS_FILE):
-        with open(KILLS_FILE, encoding="utf-8") as file:
-            kills = json.load(file)
-
-    kills[monster] = kills.get(monster, 0) + 1
-
-    with open(KILLS_FILE, "w", encoding="utf-8") as file:
-        json.dump(kills, file, ensure_ascii=False, indent=2)
-
-add_kill("Slime")
-add_kill("Slime")
-add_kill("Orc")
-
-with open(KILLS_FILE, encoding="utf-8") as file:
-    print(json.load(file))  # {'Slime': 2, 'Orc': 1}
-```
-
-Kết quả trên là lần chạy đầu tiên. Chạy lại lần nữa thì số sẽ cộng dồn, vì file vẫn còn.
-
-</details>
+Mọi thứ đều ổn khi file tồn tại và đúng định dạng. Nhưng lỡ người dùng xóa nhầm `save.json` hoặc sửa tay làm hỏng cú pháp JSON thì sao? Bài cuối cùng của chuỗi Python cơ bản, [Try except trong Python](/docs/python/try-except), sẽ chỉ bạn cách đón và xử lý gọn những tình huống đó mà không làm sập chương trình.

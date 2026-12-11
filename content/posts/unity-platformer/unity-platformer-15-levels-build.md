@@ -2,9 +2,10 @@
 title: "Platformer #15: Nhiều màn, chọn nhân vật, HUD và build lên web"
 date: "2026-09-29"
 lang: vi
+translationKey: unity-platformer-15-levels-build
 series: "platformer"
 order: 15
-excerpt: "Biến căn phòng lab thành thứ người lạ mở lên chơi được: ba màn nối nhau trong một asset, tiến trình lưu trong PlayerPrefs, màn chọn nhân vật dùng lại ScriptableObject của bài 7, HUD đếm ngọc và thanh máu boss giữ nguyên góc pixel. Rồi build WebGL, với một danh sách sáu dòng mà dòng nào cũng từng làm mình mất thời gian."
+excerpt: "Biến các scene lab thành game hoàn chỉnh trên WebGL: 3 màn nối nhau bằng LevelCatalog, lưu tiến trình qua PlayerPrefs, màn chọn nhân vật dùng lại PlayerData, HUD đếm ngọc và thanh máu boss 9-slice, cùng checklist 6 điểm khi build WebGL."
 coverImage: "/images/posts/unity-platformer/15/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Platformer", "UI", "WebGL", "PlayerPrefs", "Tutorial"]
@@ -12,29 +13,23 @@ published: true
 featured: false
 ---
 
-Tới bài 14, mình có một căn phòng chơi được, một phòng boss, ba nhân vật, và mọi thứ chạy trong Editor. Nhưng chưa ai ngoài mình mở lên được. Bài này làm ba việc để biến nó thành một game: chia thành các màn nối tiếp nhau, lưu tiến trình, và build lên trình duyệt. Trên đường đi có thêm màn chọn nhân vật mà bài 7 đã hứa, và HUD cho người chơi biết mình đang ở đâu.
+Gần về đích rồi anh em ơi! Ở bài 15 này, mình sẽ ghép toàn bộ các scene lab rời rạc từ đầu series thành một game hoàn chỉnh chơi được ngay trên trình duyệt: chuỗi 3 màn nối tiếp có lưu tiến trình, màn chọn nhân vật xài lại `PlayerData` bài 7, HUD đếm ngọc cùng thanh máu boss giữ nguyên góc pixel, và phần cấu hình build WebGL để né mấy pha "bất ngờ" lúc xuất file.
 
 ![Màn chọn màn: ba ô màn 1, 2, 3 với màn 2 và 3 có ổ khoá; bên dưới là ba nhân vật, nhân vật thứ hai được chọn, tên hiện ở dưới là Nhẹ; dưới cùng là nút Xoá tiến trình](/images/posts/unity-platformer/15/level-select.webp)
 
-## Ba màn từ những scene đã có
+## Ba màn từ các scene đã có
 
-Không cần dựng màn mới. Ba scene của các bài trước đã là ba màn với độ khó tăng dần:
+Nhân bản 3 mốc scene trước thành `Level1`, `Level2`, `Level3` (`Ctrl+D` trong Project), thêm nền bài 14 vào cả ba, và tạo thêm scene `LevelSelect`. Riêng màn 1 và 2 hạ hai cột giữa phòng xuống còn 4 ô như vách đấu trường để màn đầu không ép nhảy đôi lên đỉnh cột cao 21 ô:
 
-| Màn | Từ | Có gì |
+| Màn | Nguồn | Nội dung |
 |---|---|---|
-| 1 | Căn phòng sau bài 9 | Ngọc, thùng, bẫy, cờ, cửa thoát. Không địch |
-| 2 | Căn phòng sau bài 11 | Thêm jumper, charger, cannon, flyer |
-| 3 | `Room_Boss` của bài 12 và 13 | Thêm boss, rung và tiếng đầy đủ |
+| `Level1` | Căn phòng sau bài 9 | Ngọc, thùng gỗ, bẫy, cờ, cửa thoát, chưa có địch |
+| `Level2` | Căn phòng sau bài 11 | Thêm Jumper, Charger, Cannon, Flyer |
+| `Level3` | `Room_Boss` bài 12-13 | Đấu trường boss Brute, rung camera và âm thanh đầy đủ |
 
-Lưu ba scene thành `Level1`, `Level2`, `Level3` (Ctrl+D trong cửa sổ Project rồi đổi tên), và thêm nền của bài 14 vào cả ba. Trong bản mình build, hai cột giữa phòng ở màn 1 và 2 được hạ xuống còn 4 ô như vách đấu trường: màn đầu tiên không nên đòi nhảy đôi lên đỉnh cột cao 21 ô mới tới được cửa.
+## LevelCatalog: quản lý màn và nhân vật bằng dữ liệu
 
-Tạo thêm một scene `LevelSelect` cho màn chọn màn.
-
-## LevelCatalog: thêm màn là sửa một asset
-
-Cách dễ nghĩ ra nhất để nối các màn là viết thẳng vào code: màn 1 xong thì `LoadScene("Level2")`, màn chọn màn có ba nút gắn tay vào ba scene. Thêm màn thứ tư nghĩa là sửa script chuyển màn, sửa màn chọn màn, và nhớ sửa cả điều kiện mở khoá.
-
-Cách đúng là đưa danh sách màn ra thành dữ liệu, như bảng wave của [Shmup #7](/lab/unity-shmup-07-waves-asteroids/). Tạo `Assets/_Platformer/Scripts/Core/LevelCatalog.cs`:
+Thay vì hardcode `LoadScene("Level2")` và gắn tay từng nút trên UI, gom danh sách màn và nhân vật vào một `ScriptableObject` (tương tự bảng wave ở [Shmup #7](/lab/unity-shmup-07-waves-asteroids/)). Tạo `Assets/_Platformer/Scripts/Core/LevelCatalog.cs`:
 
 ```csharp
 using UnityEngine;
@@ -77,15 +72,13 @@ namespace Platformer.Core
 }
 ```
 
-Catalog giữ cả danh sách nhân vật: đó cũng là nội dung chơi được, và màn chọn màn cần cả hai. Tạo asset bằng **Create > Platformer > Level Catalog**, điền ba màn (màn 1 tick Always Unlocked) và kéo ba `PlayerData` của bài 7 vào Characters:
+Tạo asset qua **Create > Platformer > Level Catalog**, điền 3 màn (`Level1` bật `Always Unlocked`) và kéo 3 `PlayerData` bài 7 vào `Characters` (tên scene trong ảnh là quy ước đặt tên trong repo lab, dùng đúng tên scene bạn đã lưu):
 
 ![Inspector của LevelCatalog: Levels có ba mục, mục đầu Scene Name PLT_14_Level1, Number 1, Gem Count 5, Always Unlocked bật; Characters có Player_Balanced, Player_Light, Player_Heavy](/images/posts/unity-platformer/15/catalog-inspector.webp)
 
-Tên scene trong ảnh là tên trong project của mình. Của bạn là `Level1`, `Level2`, `Level3`.
+## GameProgress: static thay vì singleton
 
-## GameProgress: static, không phải singleton
-
-Tiến trình cần sống qua các lần chuyển scene và cả khi tắt game. Tạo `Assets/_Platformer/Scripts/Core/GameProgress.cs`:
+Tạo `Assets/_Platformer/Scripts/Core/GameProgress.cs`:
 
 ```csharp
 using UnityEngine;
@@ -144,13 +137,11 @@ namespace Platformer.Core
 }
 ```
 
-`PlayerPrefs` trên WebGL nằm trong IndexedDB của trình duyệt: tải lại trang vẫn còn, đổi trình duyệt thì mất. Với một game ngắn, vậy là đủ.
+Trên WebGL, `PlayerPrefs` tự lưu vào IndexedDB của trình duyệt nên tải lại trang vẫn giữ nguyên tiến trình. Mình chọn `static class` thay vì `MonoBehaviour` singleton `DontDestroyOnLoad` vì toàn bộ trạng thái vốn đã nằm trong `PlayerPrefs` rồi, đỡ đẻ thêm một nguồn lỗi thứ tự khởi tạo cho mệt người.
 
-Hay gặp nhất là làm thứ này thành một singleton MonoBehaviour có `DontDestroyOnLoad`. Mình cố ý không làm vậy. Nó không có trạng thái nào cần nằm trong scene: mọi thứ đã ở trong `PlayerPrefs`. Một singleton chỉ thêm đúng một vấn đề: ai khởi tạo trước ai. Và như mục "Thứ tự khởi tạo" bên dưới sẽ cho thấy, đó chính là thứ đã cắn mình nhiều lần nhất trong series.
+## LevelRunner
 
-## LevelRunner: nghe, không thò tay vào
-
-Mỗi scene chơi được có một `LevelRunner`. Nó biết mình là màn nào, ghi tiến trình khi xong màn, áp nhân vật đã chọn, và giữ ba nút người chơi cần lúc đó. Tạo `Assets/_Platformer/Scripts/Core/LevelRunner.cs`:
+Mỗi scene màn chơi có một `LevelRunner` gắn ở gốc scene (kéo `LevelCatalog`, `Room` và `ClearPanel` vào Inspector). Tạo `Assets/_Platformer/Scripts/Core/LevelRunner.cs`:
 
 ```csharp
 using UnityEngine;
@@ -247,27 +238,15 @@ namespace Platformer.Core
 }
 ```
 
-Mọi thứ `LevelRunner` phản ứng đều đã có sẵn: `RoomState.RoomCompleted` từ bài 9, `BossBrute.Defeated` từ bài 12. Cùng quy tắc với `GameFeel` ở bài 13: nghe sự kiện, không thò tay vào code gameplay. Ở màn có boss, vào cửa thoát khi boss còn sống thì chưa tính là xong.
-
-**Chọn nhân vật** là hai dòng bài 7 đã chuẩn bị: `motor.Apply(data)` đổi toàn bộ số cảm giác, `animator.ApplyData()` đổi controller animation. Chỗ đáng chú ý là nó nằm trong `Start`. `PlayerMotor.OnEnable` tự áp `PlayerData` mặc định của prefab. Nếu `LevelRunner` áp nhân vật trong `Awake`, và `Awake` của nó chạy trước `OnEnable` của motor, motor sẽ ghi đè lại bằng bộ mặc định. `Start` chạy sau mọi `OnEnable` trong scene nên không bao giờ bị ghi đè.
-
-`LevelIndex` suy ra từ tên scene chứ không gõ vào Inspector, để scene không mang một con số có thể lệch khỏi catalog.
-
-Thêm một GameObject `LevelRunner` vào mỗi scene màn chơi, kéo `LevelCatalog` vào ô Catalog, `Room` vào Room, và bảng qua màn (dựng ở mục HUD) vào Clear Panel.
+Giống `GameFeel`, `LevelRunner` chỉ nghe `RoomCompleted` và `BossBrute.Defeated` (màn có boss chỉ tính qua màn khi cả hai điều kiện xong). `LevelIndex` suy trực tiếp từ tên scene để không lệch với catalog. `ApplyCharacter()` gọi `motor.Apply` và `anim.ApplyData` trong `Start` thay vì `Awake`, vì `PlayerMotor.OnEnable` áp bộ `PlayerData` mặc định của prefab; chạy ở `Start` đảm bảo luôn ghi đè sau mọi `OnEnable`.
 
 ## HUD
 
-### Canvas theo đúng khung pixel
+### Canvas theo khung pixel
 
-Tạo Canvas `HUD`, Render Mode `Screen Space - Overlay`. **Canvas Scaler**:
+Tạo Canvas `HUD` (`Screen Space - Overlay`) với **Canvas Scaler**: `Scale With Screen Size`, Reference Resolution `512 × 288` (đúng khung camera bài 0), Match `1` (khoá chiều cao), Reference Pixels Per Unit `16` (để sprite UI 16 px bằng đúng 1 ô tilemap). Các khung trong thư mục `GUI` có cỡ `17 × 17` px với viền 6 px: mở Sprite Editor đặt Border `6, 6, 6, 6` rồi dùng Image Type `Sliced` để co giãn mà giữ nguyên bốn góc.
 
-- UI Scale Mode `Scale With Screen Size`, Reference Resolution `512 × 288`: đúng khung camera của bài 0.
-- Screen Match Mode `Match Width Or Height`, Match `1`: khoá theo chiều cao, giống camera.
-- Reference Pixels Per Unit `16`: bằng PPU của toàn bộ art, để một sprite UI 16 pixel to đúng bằng một ô tilemap.
-
-Bộ art có sẵn thư mục `GUI` với nút, khung và icon. Các khung vẽ kiểu 9-slice: sprite 17 × 17 pixel, chừa viền 6 pixel mỗi phía. Mở Sprite Editor, đặt Border `6, 6, 6, 6` cho các sprite khung, rồi dùng `Image` với Image Type `Sliced` là khung kéo dài bao nhiêu cũng giữ nguyên góc.
-
-### Đếm ngọc
+### Đếm ngọc (`HudGems`)
 
 Tạo `Assets/_Platformer/Scripts/UI/HudGems.cs`:
 
@@ -315,21 +294,15 @@ namespace Platformer.UI
 }
 ```
 
-Giờ đã có HUD, xoá `RoomLog` tạm của bài 9 khỏi `Room`. Trong `HUD`, tạo `GemPlate` neo góc trên trái: một `Image` Sliced (khung `Button_05`), bên trong có icon ngọc 16 × 16 và một `TextMeshPro - Text`. Thêm **Hud Gems** vào `HUD`, kéo text vào Label.
+Anh em nhớ xoá `RoomLog` tạm của bài 9 khỏi `Room` đi nhé. Trong `HUD`, mình dựng `GemPlate` neo góc trên trái gồm `Image` Sliced (`Button_05`), icon ngọc `16 × 16` và `TMP_Text`, rồi gắn `HudGems` vào `HUD`. Nhờ `RoomState.Register` ở bài 9 phát `GemChanged` mỗi khi có viên ngọc đăng ký, HUD sẽ không bị kẹt ở `0/0` kể cả khi `Start` của nó chạy trước các viên ngọc.
 
 ![Góc trên trái màn chơi: khung xám nhạt với icon ngôi sao và chữ 4/5](/images/posts/unity-platformer/15/hud-gems.webp)
 
-`HudGems` chỉ đọc `RoomState`, không chạm vào viên ngọc nào. Bản đầu của mình đọc tổng số ngọc một lần trong `Start` và đứng ở "0/0" suốt màn: các viên ngọc tự đăng ký trong `Start` của chúng, và không gì đảm bảo `Start` của HUD chạy sau. Đó là lý do `RoomState.Register` ở bài 9 phát luôn `GemChanged`: tổng thay đổi cũng là một thay đổi, và HUD đang nghe thì sẽ nhận được.
+### Thanh máu boss (`BossHealthBar`)
 
-### Thanh máu boss
-
-Bản đầu của mình dùng `Image` với Image Type `Filled` và chỉnh `fillAmount` theo máu. Đó là cách hay gặp nhất, và nó phá hỏng khung pixel:
+Dùng `Image` kiểu `Filled` với `fillAmount` sẽ phá nát pixel art 9-slice vì Unity kéo giãn cả texture `17 × 17` rồi cắt ngang thay vì giữ viền 6 px. Cách đúng là dùng `Slider` điều chỉnh chiều rộng của một `Image` `Sliced`:
 
 ![Hai thanh máu phóng to cùng ở mức 2/3: trên là Image Filled với fillAmount 0.67, đầu trái thành một khối tối kéo giãn và cả thanh mất viền; dưới là Slider với Image Sliced, góc 6 pixel giữ nguyên cả hai đầu](/images/posts/unity-platformer/15/boss-bar-filled-vs-sliced.webp)
-
-`Filled` không đọc viền 9-slice của sprite. Nó kéo giãn cả texture 17 × 17 ra theo chiều dài thanh rồi cắt bớt theo `fillAmount`, nên góc và viền tối biến thành những vệt méo. `Sliced` và `Filled` là hai giá trị của cùng một ô Image Type: chọn cái này là mất cái kia.
-
-Cách đúng là dùng `Slider`. Slider không cắt hình, nó đổi chiều rộng của `Fill`, và một `Image` Sliced thì cắt lại viền ở bất kỳ chiều rộng nào: bốn góc giữ nguyên 6 pixel, chỉ phần giữa kéo dài.
 
 Tạo `Assets/_Platformer/Scripts/UI/BossHealthBar.cs`:
 
@@ -401,9 +374,7 @@ namespace Platformer.UI
 }
 ```
 
-Thanh máu ẩn tới khi boss trúng đòn đầu tiên, để trận đấu mở đầu yên lặng. Mỗi lần mất máu, thanh trượt xuống trong 0.25 giây thay vì nhảy thẳng, đủ để mắt bắt được mức máu vừa tụt.
-
-Dựng trong `HUD`:
+Cấu trúc trong `HUD` (`BossBar` neo giữa mép trên `200 × 16`, Slider đặt `Left To Right`, xoá `Handle Slide Area`, kéo `Body` vào cả `Slider` và `Root`):
 
 ```
 BossBar            BossHealthBar, luôn bật
@@ -412,19 +383,13 @@ BossBar            BossHealthBar, luôn bật
         └── Fill   Image (Button_15, Sliced), Slider kéo chiều rộng của cái này
 ```
 
-`BossBar` neo giữa mép trên, 200 × 16. Slider: Direction `Left To Right`, xoá `Handle Slide Area` đi, Fill Rect là `Fill`. Kéo `Body` vào ô Slider và ô Root của **Boss Health Bar**.
-
-Tại sao phải tách `Body` ra? Bản đầu của mình để `root` là chính `BossBar`. Thanh máu tắt chính GameObject của nó trong `Awake`, Unity gọi `OnDisable`, `OnDisable` huỷ đăng ký `HealthChanged`, và khi boss trúng đòn thì không còn ai nghe. Thanh máu không bao giờ hiện lại. Thứ lắng nghe sự kiện phải luôn sống, chỉ thứ nhìn thấy được mới được tắt. Dòng `Debug.LogError` trong `Awake` chặn lỗi đó quay lại.
-
-Đây là mặt kia của bài học ở bài 11. Ở đó, tắt một *component* không ngăn code khác gọi hàm public của nó. Ở đây, tắt một *GameObject* thì huỷ luôn đăng ký sự kiện của nó. Nghe như ngược nhau, nhưng là cùng một quy tắc: `enabled` và `SetActive` chỉ quyết định Unity có gọi callback của mình hay không, không quyết định code khác có gọi mình hay không.
+Một cái bẫy UI khá phổ biến: anh em bắt buộc phải tách `Body` làm con thay vì gán `root = gameObject`. Nếu `BossBar` tự gọi `SetActive(false)` trong `Awake`, Unity chạy ngay `OnDisable` huỷ đăng ký `HealthChanged`, thế là thanh máu im bặt không bao giờ chịu hiện lại khi boss trúng đòn đâu nhé. Object lắng nghe sự kiện phải luôn bật, mình chỉ tắt phần hiển thị con thôi.
 
 ### Bảng qua màn
 
-Trong `HUD`, tạo `ClearPanel` (tắt sẵn): khung 200 × 110 ở giữa, dòng chữ "Qua màn!" và hai nút. Nút "Màn tiếp" gắn On Click vào `LevelRunner.NextLevel`, nút "Về bản đồ" gắn vào `LevelRunner.BackToSelect`.
+Tạo `ClearPanel` (tắt sẵn, `200 × 110` giữa màn hình) trong `HUD` gồm chữ "Qua màn!" và hai nút gắn vào `LevelRunner.NextLevel` và `LevelRunner.BackToSelect`. Lưu `HUD` thành prefab trong `Assets/_Platformer/Prefabs/UI/` rồi kéo vào cả 3 màn.
 
 ![Bảng Qua màn! giữa màn hình với hai nút Màn tiếp và Về bản đồ, góc trên trái hiện 5/5, nhân vật Nhẹ đứng cạnh chiếc cúp vàng](/images/posts/unity-platformer/15/clear-panel.webp)
-
-Lưu `HUD` thành prefab trong `Assets/_Platformer/Prefabs/UI/` rồi kéo vào cả ba màn.
 
 ## Màn chọn màn và chọn nhân vật
 
@@ -555,75 +520,51 @@ namespace Platformer.UI
 }
 ```
 
-Nút màn và nút nhân vật dựng lúc chạy từ catalog, nên thêm màn hay thêm nhân vật không phải kéo thêm nút nào vào scene. Cả hai dùng chung một prefab nút: ô vuông 48 × 48 (`Button_01`, Sliced), một `Image` con tên `Number` ở giữa, một `Image` con tên `Badge` ở góc dưới phải. Nút màn đặt chữ số vào `Number` và ổ khoá hoặc dấu đã qua vào `Badge`. Nút nhân vật đặt chân dung (`portrait` trong `PlayerData` của bài 7) vào `Number` và dấu đã chọn vào `Badge`.
+Cả nút màn lẫn nút nhân vật đều sinh động từ catalog bằng chung một prefab `48 × 48` (`Button_01` Sliced) có hai `Image` con tên `Number` (giữa) và `Badge` (góc dưới phải). Nhớ kỹ là phải copy `var scene = entry.sceneName;` và `var index = i;` trong vòng `for` nhé các bạn, vì lambda trong C# bắt theo biến chứ không theo giá trị, quên dòng này là bấm nút nào cũng nhảy vô cùng một màn đấy. Dựng scene `LevelSelect` với cùng Canvas Scaler như HUD, thêm `Grid` (Grid Layout Group `48 × 48`, spacing `12`, 5 cột), `CharacterRow` (Horizontal Layout Group, spacing `12`), `CharacterLabel` và nút "Xoá tiến trình" gắn vào `ResetProgress`.
 
-Hai dòng `var scene = entry.sceneName;` và `var index = i;` quan trọng hơn vẻ ngoài. Lambda trong `AddListener` bắt biến, không bắt giá trị. Dùng thẳng `i` thì lúc người chơi bấm, vòng lặp đã chạy xong và `i` bằng số phần tử, nút nào cũng trỏ ra ngoài mảng. Chép sang một biến mới trong thân vòng lặp thì mỗi lambda có một bản riêng.
+## Tổng kết lỗi thứ tự khởi tạo
 
-Dựng scene `LevelSelect`: một Canvas với Canvas Scaler như HUD, thêm **Level Select Screen**. Trong Canvas có tiêu đề "Chọn màn", `Grid` (Grid Layout Group, ô 48 × 48, cách 12, 5 cột), `CharacterRow` (Horizontal Layout Group, cách 12) phía dưới, một dòng chữ `CharacterLabel` hiện tên nhân vật, và nút "Xoá tiến trình" gắn vào `ResetProgress`. Kéo catalog, prefab nút, các sprite từ thư mục `GUI` vào các ô tương ứng.
+Bốn lỗi xuyên suốt series đều xuất phát từ việc giả định thứ tự `Awake`/`OnEnable` giữa các object khác nhau:
 
-## Thứ tự khởi tạo
-
-Bốn lỗi trong series có cùng một gốc: giả định một thứ đã được khởi tạo trước thứ khác.
-
-| Bài | Triệu chứng | Cách chữa |
+| Bài | Triệu chứng | Cách sửa |
 |---|---|---|
-| 8 | `SpriteSequence` NullReference khi địch bật lên | Lấy `SpriteRenderer` lúc cần, không chỉ trong `Awake` |
+| 8 | `SpriteSequence` NullReference khi địch bật lên | Lấy `SpriteRenderer` lúc cần thay vì chỉ trong `Awake` |
 | 13 | Cú rung boss đầu tiên bị nuốt | Đọc máu boss trong `Start` |
-| 15 | Đồng hồ ngọc đứng "0/0" | `RoomState` phát lại sự kiện khi tổng đổi |
-| 15 | Nhân vật đã chọn bị bộ mặc định ghi đè | Áp nhân vật trong `Start` |
+| 15 | Bộ đếm ngọc đứng `0/0` | `RoomState.Register` phát `GemChanged` mỗi khi tổng đổi |
+| 15 | Nhân vật đã chọn bị ghi đè về mặc định | Gọi `ApplyCharacter()` trong `Start` |
 
-Unity đảm bảo rất ít về thứ tự: trong một object, `Awake` rồi `OnEnable` của từng component; `Start` của mọi object chạy sau khi mọi `Awake` và `OnEnable` trong scene đã xong. Ngoài hai điều đó thì đừng giả định. Ba cách chữa, mỗi cách hợp một tình huống: đọc dữ liệu của object khác trong `Start`, phát lại sự kiện mỗi khi dữ liệu đổi, và tự lấy tham chiếu lúc cần.
+Unity chỉ đảm bảo hai điều: trên cùng một object thì `Awake` rồi tới `OnEnable`; còn `Start` của mọi object luôn chạy sau khi toàn bộ `Awake`/`OnEnable` trong scene đã xong.
 
 ## Build lên web
 
-### Khung nhìn phải khoá
+Phần build WebGL trong Unity hay có mấy quả bất ngờ lúc bấm Build xong mở trình duyệt lên mới thấy (trắng trang, lỗi header nén, hoặc khung hình bị giãn). Mình gom lại gọn thành hai phần dưới đây để anh em né hết từ đầu.
 
-Bài 0 đặt `Pixel Perfect Camera` với Crop Frame `Windowbox`. Đây là lúc nó quan trọng. Không crop, `Pixel Perfect Camera` lấy nguyên khung cửa sổ rồi mới chia zoom:
+### Khoá khung nhìn bằng Windowbox
 
-| | Editor 1536 × 864 | Trình duyệt 1600 × 900, không crop | Trình duyệt 1600 × 900, Windowbox |
+Không bật `Crop Frame = Windowbox` ở bài 0, `Pixel Perfect Camera` sẽ mở rộng khung nhìn khi độ phân giải trình duyệt không chia hết cho `512 × 288`:
+
+| | Editor `1536 × 864` | Trình duyệt `1600 × 900` (không crop) | Trình duyệt `1600 × 900` (Windowbox) |
 |---|---|---|---|
-| Zoom | 3 | 3 | 3 |
-| Khung nhìn | 32 × 18 unit | **40 × 22.5 unit** | 32 × 18 unit |
+| Zoom | `3` | `3` | `3` |
+| Khung nhìn | `32 × 18` unit | **`40 × 22.5` unit** (rộng thêm 25%) | `32 × 18` unit (viền đen 32 px mỗi bên) |
 
-Trong Editor, cỡ Game view 1536 × 864 là đúng 3 lần 512 × 288 nên không lộ gì. Trên trình duyệt, canvas 1600 × 900 không chia hết, và người chơi thấy rộng hơn thiết kế 25%: camera lộ ra khỏi những chỗ bài 5 đã tính, và các con số độ khó không còn đúng. Với Windowbox, vùng vẽ khoá ở 1536 × 864, mỗi pixel art đúng 3 pixel màn hình, đổi lại có viền đen 32 pixel mỗi bên. Editor chạy đúng không chứng minh được gì cho WebGL.
+Chuyển sang WebGL trong **File > Build Profiles**, danh sách cỡ Game view được lưu riêng theo nền tảng nên cần thêm lại mục `1536 × 864` (`512 × 288 × 3`) để thử đúng khung trong Editor.
 
-Như bài 0 đã nói, danh sách cỡ Game view được lưu riêng cho từng nền tảng. Chuyển sang WebGL trong **File > Build Profiles**, cỡ "512 × 288 × 3" bạn đã tạo sẽ không còn trong dropdown. Thêm lại để thử trong Editor đúng cỡ đó.
+### Checklist 6 điểm trước khi Build
 
-### Sáu dòng trước khi bấm Build
-
-Mỗi dòng dưới đây đã từng làm mình mất thời gian:
-
-| | Ở đâu | Đặt gì | Nếu sai |
+| # | Vị trí | Giá trị | Lỗi nếu cấu hình sai |
 |---|---|---|---|
-| 1 | **Build Profiles > Scene List** | `LevelSelect` đứng đầu, rồi `Level1`, `Level2`, `Level3` | Game mở vào scene đầu danh sách. Thiếu scene nào thì `LoadScene` báo lỗi lúc chạy |
-| 2 | **Player > Product Name** | `Platformer` | Tên file build theo tên này. Project của mình chứa cả game shmup, quên đổi là ra bộ file sai tên, trang web tải về 404 |
-| 3 | **Player > Publishing Settings > Compression Format** | `Disabled` | Host tĩnh không gửi header nén đúng thì trình duyệt không giải được file `.br` hay `.gz` |
-| 4 | **Player > Resolution and Presentation > WebGL Template** | `Default` | Trên Unity 6.3, giá trị trỏ vào thư mục template không tồn tại làm build đổ ở bước cuối với lỗi "Invalid WebGL template path" |
-| 5 | Thư mục build | Ngoài `Assets` | Build vào trong `Assets` thì Unity import lại cả đống file build |
-| 6 | Trang chứa game | Đường dẫn tới 4 file trong `Build/` | Sai đường dẫn thì trang trắng, Console trình duyệt báo 404 |
+| 1 | **Build Profiles > Scene List** | `LevelSelect` đầu tiên, rồi `Level1`, `Level2`, `Level3` | Mở sai scene hoặc `LoadScene` lỗi runtime |
+| 2 | **Player > Product Name** | `Platformer` | Xuất nhầm tên bộ file build (nếu repo chứa nhiều game), web tải về 404 |
+| 3 | **Player > Publishing Settings > Compression Format** | `Disabled` | Host tĩnh thiếu header nén làm trình duyệt không giải được `.br`/`.gz` |
+| 4 | **Player > Resolution and Presentation > WebGL Template** | `Default` | Trên Unity 6.3, đường dẫn template không tồn tại làm build đổ ở bước cuối (`Invalid WebGL template path`) |
+| 5 | Thư mục output | Nằm ngoài `Assets` | Đặt trong `Assets` khiến Unity re-import toàn bộ bản build |
+| 6 | Trang nhúng | Trỏ đúng 4 file trong `Build/` | Trang trắng, Console trình duyệt báo 404 |
 
-Build của mình khoảng 50 MB (wasm 41 MB, data 10.7 MB). Mình không đưa nó vào git mà để trên một kho lưu trữ tĩnh riêng, trang web chỉ trỏ tới.
-
-### Thử trên trình duyệt
-
-Một điều khi thử bằng công cụ tự động: gửi 25 lần nhấn phím `D` thật nhanh vào trang game, nhân vật đứng im. Không phải lỗi build. `PlayerMotor` đọc trạng thái nút mỗi frame, và một cú nhấn nhả gọn trong khoảng giữa hai frame thì cả hai frame đều đọc ra "không nhấn". Phải giữ phím: nhấn, chờ, rồi mới nhả. Người thật thì không nhấn nhanh như vậy, nhưng test tự động thì có.
+Bản build nặng ~50 MB (`wasm` 41 MB, `data` 10.7 MB), nên host riêng thay vì đẩy vào git. Khi test tự động trên trình duyệt, lưu ý phải nhấn giữ phím qua nhiều frame (nhấn-nhả gọn giữa hai frame sẽ bị `PlayerMotor` bỏ sót vì đọc input theo từng frame).
 
 ## Kiểm tra
 
-Chạy từ scene `LevelSelect` sau khi xoá tiến trình:
+Khởi chạy từ `LevelSelect` sau khi xoá tiến trình: màn 1 mở, màn 2-3 khoá, nhân vật mặc định Cân bằng. Chọn nhân vật thứ hai đổi tên sang "Nhẹ"; vào màn 1 motor nhận đúng tốc độ chạy `10.5`, lực nhảy `30.95`, 2 lần nhảy và controller `Char2`. Nhặt đủ 5 ngọc -> HUD `5/5`, cửa mở, chạm cửa hiện `ClearPanel` và mở khoá màn 2 khi về bản đồ; màn 3 thanh máu boss ẩn ban đầu, hiện ra ở cú giẫm đầu tiên và tụt về `2/3` giữ nguyên góc 9-slice; tải lại trang giữ nguyên tiến trình và nhân vật, bấm "Xoá tiến trình" đặt lại từ đầu.
 
-- Màn 1 mở, màn 2 và 3 có ổ khoá. Nhân vật mặc định là Cân bằng.
-- Bấm nhân vật thứ hai: dấu chọn chuyển sang, tên đổi thành "Nhẹ". Vào màn 1: motor nhận đúng bộ số của Nhẹ (tốc độ chạy 10.5, lực nhảy 30.95, hai lần nhảy) và controller animation `Char2`.
-- Nhặt đủ 5 ngọc: HUD đếm từ 0/5 tới 5/5, cửa mở. Vào cửa: bảng qua màn hiện, màn 1 được ghi là đã qua với 5 ngọc.
-- Màn 3: thanh máu ẩn lúc đầu, hiện ở cú giẫm đầu tiên và tụt còn 2/3 với góc khung nguyên vẹn.
-
-Tự thử:
-
-- Qua màn 1, bấm "Về bản đồ": màn 2 mở khoá, nút màn 1 có dấu đã qua.
-- Chọn nhân vật Nặng rồi vào màn 1: thử nhảy lên bệ 1, bạn sẽ thấy vì sao bài 7 nói nhân vật này không lên được.
-- Tải lại trang web: tiến trình và nhân vật đã chọn vẫn còn.
-- Bấm "Xoá tiến trình": về lại như lần đầu mở game.
-
-## Bài sau
-
-Game đã chạy trên web. Rồi có người mở lên chơi và báo: thùng với cờ hỏng, và không có cách nào qua màn. Bài 16, bài cuối, kể về sáu lỗi không lỗi nào hiện ra trong Console, và ba công cụ mình viết để không dính lại.
+Game lên web chạy ngon rồi đấy, nhưng khoan ăn mừng vội nha anh em: người chơi thử đầu tiên mở lên lại báo không qua nổi màn 1! Bài 16 cũng là bài chốt series, mình sẽ chia sẻ ba công cụ audit giúp tóm gọn cả nhóm lỗi im lặng kiểu này.

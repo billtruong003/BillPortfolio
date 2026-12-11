@@ -1,30 +1,27 @@
 ---
-title: "Longest Substring Without Repeating Characters: chuỗi con dài nhất không lặp ký tự"
-description: "Tìm độ dài chuỗi con liên tiếp dài nhất không có ký tự nào lặp lại: từ cách thử mọi điểm bắt đầu O(n²) tới cửa sổ trượt O(n), giải bằng C# và Python."
+title: "Longest Substring Without Repeating Characters: kỹ thuật cửa sổ trượt (Sliding Window)"
+description: "Tìm chuỗi con liên tiếp dài nhất không lặp ký tự: hiểu trực quan kỹ thuật cửa sổ trượt (Sliding Window) kết hợp Hash Map đạt O(n), tránh bẫy chuỗi 'abba' bằng C# và Python."
 section: "Chuỗi"
 order: 17
 difficulty: "Trung bình"
-tags: ["chuỗi", "sliding window", "hash map", "phỏng vấn"]
-image: /images/docs/algorithms/longest-substring-no-repeat.webp
-imageIdea: "Nhân vật anime tung chuỗi combo kỹ năng trong game đối kháng, phía trên đầu hiện một khung sáng trượt dọc theo dãy biểu tượng kỹ năng, bao đúng ba biểu tượng khác nhau."
-imagePrompt: "Edit this image: the character performs a flashy skill combo in a fighting game, above them a row of skill icons with letters 'P W W K E W', and a glowing sliding frame highlights the three icons 'W K E', with a combo counter reading 'COMBO x3'. Keep the original art style, 16:9."
+tags: ["chuỗi", "sliding window", "cửa sổ trượt", "hash map", "phỏng vấn"]
 ---
 
-Cho một chuỗi `s`. Tìm độ dài của chuỗi con **liên tiếp** dài nhất mà trong đó không có ký tự nào xuất hiện hai lần.
+Trong nhiều game hành động hoặc đối kháng, hệ thống thường thưởng điểm phong cách cho những chuỗi combo đa dạng: mỗi chiêu thức được ghi lại bằng một ký tự trong nhật ký trận đấu, và ta cần tìm đoạn chiêu thức **liên tiếp** dài nhất không dùng trùng bất kỳ chiêu nào.
+
+Đó chính là bài toán kinh điển trên LeetCode: cho chuỗi `s`, trả về độ dài của chuỗi con liên tiếp (substring) dài nhất mà không có ký tự nào xuất hiện quá một lần.
 
 ```text
 Đầu vào: s = "abcabcbb"
-Đầu ra:  3   vì "abc"
+Đầu ra:  3   (chuỗi "abc")
 
 Đầu vào: s = "pwwkew"
-Đầu ra:  3   vì "wke" ("pwke" không liên tiếp nên không tính)
+Đầu ra:  3   (chuỗi "wke"; chú ý "pwke" bị nhảy cóc nên không phải chuỗi con liên tiếp)
 ```
 
-**Trong game:** nhật ký trận đấu ghi mỗi kỹ năng người chơi dùng thành một ký tự, và game thưởng "combo đa dạng" cho chuỗi kỹ năng liên tiếp dài nhất không lặp lại kỹ năng nào.
+## Thử mọi điểm bắt đầu: Chạy đúng nhưng làm thừa rất nhiều
 
-## Cách thử hết: mọi điểm bắt đầu
-
-Với mỗi vị trí bắt đầu `i`, kéo dài sang phải và cất ký tự vào tập hợp, gặp ký tự trùng thì dừng.
+Nếu chưa quen mẫu Sliding Window, ta thường đặt hai vòng lặp lồng nhau: cố định vị trí bắt đầu `i`, rồi kéo `j` sang phải, bỏ từng ký tự vào một tập `seen`, hễ gặp ký tự trùng thì dừng và chuyển sang `i + 1`.
 
 ```csharp tab
 int LongestUnique(string s)
@@ -57,13 +54,17 @@ def longest_unique(s):
 print(longest_unique("abcabcbb"))  # 3
 ```
 
-`HashSet.Add` trả về `false` khi phần tử đã có, nên dùng luôn làm điều kiện dừng. Thời gian **O(n²)**, bộ nhớ **O(k)** với `k` là số ký tự khác nhau. Chỗ lãng phí: khi dời điểm bắt đầu sang phải một ô, ta vứt hết tập hợp và đếm lại từ đầu, dù phần lớn cửa sổ vẫn giữ nguyên.
+Trong C#, `HashSet.Add` rất tiện vì nó trả về `false` nếu phần tử đã có sẵn, dùng làm điều kiện dừng ngay trong vòng `for`. Tuy vậy, cách này mất **O(n^2)** thời gian và **O(k)** bộ nhớ (với `k` là số lượng ký tự khác nhau).
 
-## Cách tối ưu: cửa sổ trượt
+Thử để ý xem ta đang lãng phí ở đâu: giả sử đoạn từ vị trí `0` tới `4` hoàn toàn không trùng, tới vị trí `5` mới bị trùng với vị trí `2`. Cách vét cạn sẽ xóa sạch tập `seen`, quay về vị trí `1` rồi quét lại từ đầu, trong khi đoạn từ `3` tới `5` vốn đã sạch bóng ký tự trùng rồi!
 
-Cửa sổ trượt (sliding window) là một đoạn `[left, right]` luôn thỏa điều kiện "không lặp". Mỗi bước kéo `right` sang phải một ô. Nếu ký tự mới đã có trong cửa sổ, đẩy `left` tới ngay sau vị trí cũ của ký tự đó. Không bao giờ lùi `left`.
+## Trực giác cửa sổ trượt (Sliding Window)
 
-Để biết vị trí cũ, dùng bảng băm lưu lần cuối mỗi ký tự xuất hiện.
+Hãy hình dung một khung cửa sổ đàn hồi `[left, right]` trượt dọc theo chuỗi `s`, luôn giữ đúng một nguyên tắc bất biến: **bên trong khung không bao giờ có ký tự lặp**.
+
+- Mỗi nhịp, bạn kéo mép phải `right` mở rộng thêm một ký tự `c`.
+- Dùng một bảng băm `last` ghi nhớ vị trí xuất hiện gần nhất của từng ký tự.
+- Nếu `c` đã từng xuất hiện trước đó **và nằm ngay bên trong khung hiện tại**, bạn không cần nhích `left` từng bước một mà nhảy thẳng `left` tới vị trí ngay sau lần xuất hiện cũ (`prev + 1`).
 
 ```csharp tab
 int LongestUnique(string s)
@@ -102,9 +103,9 @@ print(longest_unique("pwwkew"))    # 3
 print(longest_unique("abba"))      # 2
 ```
 
-Chạy tay với `"pwwkew"`:
+Mình chạy tay qua chuỗi `"pwwkew"` để nhìn rõ khung cửa sổ co giãn ra sao:
 
-| right | Ký tự | Vị trí cũ | left sau bước | Cửa sổ | best |
+| right | Ký tự | Vị trí cũ | left sau bước | Khung hiện tại | best |
 |---|---|---|---|---|---|
 | 0 | p | chưa có | 0 | p | 1 |
 | 1 | w | chưa có | 0 | pw | 2 |
@@ -113,23 +114,23 @@ Chạy tay với `"pwwkew"`:
 | 4 | e | chưa có | 2 | wke | 3 |
 | 5 | w | 2 | 3 | kew | 3 |
 
-Mỗi ký tự được `right` đi qua đúng một lần, `left` chỉ tiến lên. Thời gian **O(n)**, bộ nhớ **O(k)**.
+Vì `right` chỉ đi tới một lần từ đầu đến cuối và `left` chỉ tiến chứ không bao giờ lùi, toàn bộ thuật toán chạy gọn trong **O(n)** thời gian và **O(k)** bộ nhớ.
 
-> **Lỗi hay gặp:** bỏ điều kiện `prev >= left`. Với `"abba"`, tới chữ `a` cuối, vị trí cũ của `a` là 0 nằm ngoài cửa sổ (lúc đó `left = 2`). Không kiểm tra thì `left` bị kéo lùi về 1, cửa sổ thành `"bba"` và hàm trả về 3 thay vì 2.
+> **Cạm bẫy kinh điển mang tên `"abba"`:** Rất nhiều bạn quên điều kiện `prev >= left` (tức `last[c] >= left`). Hãy xem chuyện gì xảy ra với chuỗi `"abba"`: khi gặp chữ `b` thứ hai ở chỉ số `2`, `left` nhảy lên `2`. Tới chỉ số `3`, bạn gặp lại chữ `a` vốn nằm ở chỉ số `0` (đã trôi ra ngoài khung từ lâu). Nếu không kiểm tra `prev >= left`, lệnh `left = 0 + 1` sẽ kéo ngược `left` về `1`, vô tình ôm lại cả hai chữ `b` vào khung `"bba"` và trả sai thành `3` thay vì `2`!
 
-## Khi đi phỏng vấn
+## Điểm cộng khi trình bày trong phỏng vấn
 
-- Nói rõ điều kiện cửa sổ trước khi code: "trong `[left, right]` không có ký tự trùng". Mọi bài cửa sổ trượt đều xoay quanh câu này: khi nào mở rộng, khi nào thu hẹp.
-- Hỏi lại chuỗi gồm những ký tự nào. Nếu chỉ có chữ thường a đến z, có thể thay bảng băm bằng mảng 26 ô cho nhanh hơn.
+- Trước khi code các bài Sliding Window, hãy nói rõ câu điều kiện bất biến: "Trong đoạn `[left, right]` luôn không có ký tự lặp". Từ đó tự giải thích khi nào kéo `right` và khi nào đẩy `left`.
+- Hỏi thêm người phỏng vấn về tập ký tự đầu vào: nếu chuỗi chỉ chứa chữ cái thường `a` tới `z` hoặc bảng mã ASCII (128 ký tự), bạn có thể thay `Dictionary` bằng mảng cố định `int[128]` khởi tạo `-1` để tra cứu cực nhanh và không tốn chi phí băm.
 
-## Bài tập
+## Bài tập luyện tay: Tối đa 2 loại ký tự
 
-Tìm độ dài chuỗi con liên tiếp dài nhất chứa **tối đa 2** ký tự khác nhau (ví dụ `"eceba"` trả về 3 vì `"ece"`).
+Tìm độ dài chuỗi con liên tiếp dài nhất chứa **tối đa 2** loại ký tự khác nhau. Ví dụ với `"eceba"`, đáp án là `3` (tương ứng chuỗi `"ece"`).
 
 <details>
-<summary>Xem đáp án</summary>
+<summary>Xem đáp án gợi ý</summary>
 
-Đếm số lần mỗi ký tự có trong cửa sổ. Khi số loại ký tự vượt 2 thì thu `left` lại tới khi hết vượt.
+Dùng bảng băm đếm số lần xuất hiện của từng ký tự đang nằm trong cửa sổ. Mỗi khi số loại ký tự (`count.Count` hay `len(count)`) vượt quá `2`, ta thu hẹp `left` dần sang phải và giảm bộ đếm cho tới khi chỉ còn lại tối đa `2` loại.
 
 ```csharp tab
 int LongestTwoKinds(string s)

@@ -1,158 +1,135 @@
 ---
-title: "Chuỗi trong JavaScript"
-description: "Làm việc với chuỗi trong JavaScript: template literal, length, includes, toUpperCase, split, và vì sao chuỗi không sửa tại chỗ được."
+title: "Chuỗi (String) trong JavaScript và các hàm xử lý hay dùng"
+description: "Làm việc với chuỗi trong JavaScript hiện đại: template literal, thuộc tính length, at(), includes, trim, replaceAll, split và tính bất biến của string."
 section: "Cơ bản"
 order: 8
-tags: ["chuỗi", "string", "template literal"]
-image: /images/docs/javascript/chuoi.webp
-imageIdea: "Nhân vật anime đang xâu các hạt chữ cái lên sợi dây như vòng cổ, tạo thành chữ 'LEVEL UP', và cầm kéo cắt chuỗi ra từng khúc."
-imagePrompt: "Edit this image: the character threads letter beads onto a string like a necklace spelling 'LEVEL UP', holding small scissors ready to split it into pieces. Keep the original art style, 16:9."
+tags: ["chuỗi javascript", "string", "template literal", "split", "includes"]
 ---
 
-Chuỗi (string) là dữ liệu dạng chữ: tên nhân vật, lời thoại, thông báo "Game over". Trang này nói cách ghép chuỗi cho gọn và các hàm có sẵn hay dùng nhất.
+Gần như mọi dữ liệu hiển thị lên màn hình web đều là chuỗi (string): tên tài khoản, đường dẫn URL, nội dung tìm kiếm, dòng chat hay thông báo lỗi. Thay vì phải viết vòng lặp thủ công để cắt ghép từng chữ, JavaScript trang bị sẵn khá nhiều phương thức giúp bạn xử lý văn bản chỉ trong một hai dòng.
 
-## Ghép chuỗi bằng template literal
+## Ghép chuỗi hiện đại bằng template literal
 
-Cách cũ là nối bằng `+`. Dài ra một chút là rối, dễ quên dấu cách:
-
-```js
-const playerName = "Aki";
-const score = 120;
-console.log("Người chơi " + playerName + " được " + score + "điểm");
-// Người chơi Aki được 120điểm
-```
-
-Thiếu một dấu cách trước "điểm" mà nhìn code khó thấy. Cách gọn hơn là template literal: bọc chuỗi bằng dấu backtick `` ` `` và chèn biến bằng `${...}`.
+Kiểu nối chuỗi cũ bằng dấu `+` rất dễ rối mắt và cực kỳ dễ quên dấu cách ở giữa:
 
 ```js
 const playerName = "Aki";
 const score = 120;
-console.log(`Người chơi ${playerName} được ${score} điểm`);
-// Người chơi Aki được 120 điểm
+console.log("Người chơi " + playerName + " đạt " + score + "điểm");
+// Người chơi Aki đạt 120điểm (thiếu dấu cách trước chữ "điểm")
 ```
 
-Trong `${...}` đặt được cả biểu thức:
+Trong JavaScript hiện đại, bạn hãy bọc chuỗi bằng dấu backtick `` `...` `` (template literal) và nhúng trực tiếp biến hoặc biểu thức vào trong `${...}`:
 
 ```js
+const playerName = "Aki";
+const score = 120;
+console.log(`Người chơi ${playerName} đạt ${score} điểm`);
+// Người chơi Aki đạt 120 điểm
+
 const hp = 35;
 const maxHp = 50;
 console.log(`Máu: ${hp}/${maxHp} (${(hp / maxHp) * 100}%)`);
 // Máu: 35/50 (70%)
 ```
 
-Template literal còn viết được nhiều dòng mà không cần ký tự xuống dòng đặc biệt.
+Template literal còn cho phép viết chuỗi nhiều dòng tự nhiên mà không cần chèn `\n` thủ công.
 
-> **Lỗi hay gặp:** dùng nháy kép với `${}`: `"Điểm: ${score}"`. JS in ra nguyên văn `Điểm: ${score}`, không báo lỗi gì. Chỉ dấu backtick mới hiểu `${}`.
+Một chi tiết nhỏ hay khiến người mới ngồi nhìn màn hình ngơ ngác: nếu bạn gõ nhầm dấu nháy kép `"Điểm: ${score}"` thay vì dấu backtick, JS sẽ không báo lỗi mà in ra nguyên xi dòng chữ `Điểm: ${score}`. Chỉ có dấu backtick `` ` `` (phím nằm ngay dưới nút `Esc`) mới kích hoạt `${...}` thôi nhé.
 
-## Độ dài với length
+## Độ dài `length` và đọc ký tự với `.at()`
 
-`length` cho biết chuỗi có bao nhiêu ký tự. Hay dùng để kiểm tra tên người chơi.
+Thuộc tính `length` trả về số ký tự trong chuỗi, thường dùng nhất khi kiểm tra dữ liệu đầu vào từ form:
 
 ```js
-const heroName = "Aki";
-console.log(heroName.length); // 3
+const username = "Aki";
+console.log(username.length); // 3
 
 const input = "";
 if (input.length === 0) {
-  console.log("Tên không được để trống");
+  console.log("Vui lòng nhập tên người dùng");
 }
 ```
 
-`length` là thuộc tính, không có ngoặc tròn. Viết `heroName.length()` sẽ báo `TypeError: heroName.length is not a function`.
+Nhớ rằng `length` là thuộc tính nên không có dấu ngoặc tròn phía sau; gõ `username.length()` sẽ bị `TypeError: username.length is not a function`.
 
-Lấy từng ký tự theo vị trí, đếm từ 0:
+Để lấy từng ký tự theo vị trí (đếm từ `0`), bạn dùng ngoặc vuông hoặc phương thức `.at()` mới hơn (hỗ trợ chỉ số âm để lấy từ cuối chuỗi rất gọn):
 
 ```js
-const heroName = "Aki";
-console.log(heroName[0]);                   // A
-console.log(heroName[heroName.length - 1]); // i
+const code = "JS2025";
+console.log(code[0]);      // "J"
+console.log(code.at(-1));  // "5" (gọn hơn code[code.length - 1])
 ```
 
-## Tìm chữ với includes
+## Tìm kiếm và đổi chữ hoa chữ thường
 
-`includes` trả về `true` nếu chuỗi có chứa đoạn cần tìm.
+`includes`, `startsWith` và `endsWith` đều trả về `true`/`false`, đọc lên gần giống tiếng Anh tự nhiên:
 
 ```js
-const itemName = "Kiếm lửa huyền thoại";
-console.log(itemName.includes("lửa"));  // true
-console.log(itemName.includes("Lửa"));  // false
+const filename = "avatar-profile.png";
+console.log(filename.includes("profile")); // true
+console.log(filename.startsWith("avatar")); // true
+console.log(filename.endsWith(".png"));     // true
 ```
 
-Dòng hai ra `false` vì `includes` phân biệt hoa thường. Muốn tìm không phân biệt, đổi cả hai về cùng một kiểu chữ trước.
-
-## Đổi hoa thường
-
-`toUpperCase` đổi sang chữ hoa, `toLowerCase` đổi sang chữ thường.
+Cả ba hàm này đều **phân biệt hoa thường**. Khi làm ô tìm kiếm (search box), anh em nên đưa cả chuỗi gốc lẫn từ khóa về chữ thường bằng `toLowerCase()` trước khi kiểm tra:
 
 ```js
-const command = "Attack";
-console.log(command.toUpperCase()); // ATTACK
-console.log(command.toLowerCase()); // attack
-
-const itemName = "Kiếm Lửa";
-console.log(itemName.toLowerCase().includes("lửa")); // true
+const itemName = "Kiếm Lửa Huyền Thoại";
+const keyword = "lửa";
+console.log(itemName.toLowerCase().includes(keyword.toLowerCase())); // true
 ```
 
-Chỗ người mới hay hiểu nhầm: các hàm này không sửa chuỗi gốc. Chuỗi trong JS không đổi được tại chỗ, hàm nào cũng trả về một chuỗi mới.
+Một tính chất quan trọng cần ghi nhớ: **chuỗi trong JavaScript là bất biến (immutable)**. Mọi phương thức như `toUpperCase()`, `trim()`, `replace()` đều không sửa chuỗi cũ mà trả về một chuỗi hoàn toàn mới. Nếu muốn giữ kết quả mới, bạn phải gán lại vào biến:
 
 ```js
-let title = "boss";
+let title = "draft";
 title.toUpperCase();
-console.log(title); // boss
+console.log(title); // "draft" (chưa đổi!)
 
 title = title.toUpperCase();
-console.log(title); // BOSS
+console.log(title); // "DRAFT"
 ```
 
-Muốn giữ kết quả thì gán lại vào biến.
+## Làm sạch, thay thế và tách chuỗi
 
-## Tách chuỗi với split
+Khi nhận dữ liệu từ người dùng, các hàm sau gần như xuất hiện trong mọi dự án:
 
-`split` cắt chuỗi thành một [mảng](/docs/javascript/mang) theo ký tự ngăn cách.
+- **`trim()`:** cắt sạch khoảng trắng thừa hai đầu (tránh trường hợp người dùng lỡ gõ `"  bill@mail.com "` làm sai kiểm tra).
+- **`replace()` / `replaceAll()`:** thay thế từ khớp đầu tiên hoặc thay thế toàn bộ các chỗ xuất hiện.
+- **`split()`:** tách chuỗi thành một [mảng](/docs/javascript/mang) dựa trên ký tự ngăn cách.
 
 ```js
-const loot = "vàng,bình máu,chìa khóa";
-const items = loot.split(",");
-console.log(items);        // [ 'vàng', 'bình máu', 'chìa khóa' ]
-console.log(items.length); // 3
+const rawEmail = "   bill@example.com   ";
+console.log(rawEmail.trim()); // "bill@example.com"
+
+const slug = "hoc javascript co ban".replaceAll(" ", "-");
+console.log(slug); // "hoc-javascript-co-ban"
+
+const command = "/give Aki 50";
+const parts = command.split(" ");
+console.log(parts);    // [ '/give', 'Aki', '50' ]
+console.log(parts[1]); // "Aki"
+console.log(parts[2]); // "50" (lưu ý vẫn đang là chuỗi, chưa phải số)
 ```
 
-Ví dụ đọc một dòng lệnh chat trong game:
+## Thực hành nhỏ
 
-```js
-const chat = "/give Aki 50";
-const parts = chat.split(" ");
-console.log(parts[1]); // Aki
-console.log(parts[2]); // 50
-```
-
-`parts[2]` vẫn là chuỗi `"50"`, chưa phải số. Cách đổi sang số có ở trang [Số](/docs/javascript/so).
-
-## Một số hàm khác hay dùng
-
-```js
-const raw = "   Aki   ";
-console.log(raw.trim());               // Aki
-console.log("Slime".startsWith("Sl")); // true
-console.log("ha".repeat(3));           // hahaha
-console.log("Boss Slime".replace("Slime", "Dragon")); // Boss Dragon
-```
-
-`trim` rất hay dùng với ô nhập tên, vì người chơi hay lỡ gõ dấu cách thừa.
-
-## Bài tập
-
-Có chuỗi `"  aki,warrior,12  "` là dữ liệu một nhân vật: tên, class, level. Bỏ khoảng trắng hai đầu, tách ra, rồi in `AKI (warrior) level 12` bằng template literal.
+Giả sử bạn nhận được một dòng CSV mô tả nhân vật có dính khoảng trắng thừa: `"  aki,mage,12  "`. Hãy cắt khoảng trắng hai đầu, tách theo dấu phẩy rồi dùng template literal in ra đúng định dạng `AKI (mage) - Lv.12`.
 
 <details>
-<summary>Xem đáp án</summary>
+<summary>Xem lời giải tham khảo</summary>
 
 ```js
-const raw = "  aki,warrior,12  ";
-const parts = raw.trim().split(",");
-const name = parts[0].toUpperCase();
-console.log(`${name} (${parts[1]}) level ${parts[2]}`);
-// AKI (warrior) level 12
+const raw = "  aki,mage,12  ";
+const [name, role, level] = raw.trim().split(",");
+
+console.log(`${name.toUpperCase()} (${role}) - Lv.${level}`);
+// AKI (mage) - Lv.12
 ```
 
+(Cú pháp `const [name, role, level] = ...` là array destructuring giúp lấy nhanh từng phần tử theo thứ tự thay vì viết `parts[0]`, `parts[1]`, `parts[2]`.)
+
 </details>
+
+Ở ví dụ `/give Aki 50` phía trên, `parts[2]` vẫn đang là chuỗi `"50"`. Cách chuyển chuỗi sang số an toàn và xử lý tính toán số học nằm ngay ở trang [Số trong JavaScript](/docs/javascript/so) nhé.

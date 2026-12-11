@@ -1,16 +1,15 @@
 ---
-title: "Valid Anagram: hai chuỗi có cùng bộ chữ cái không"
-description: "Kiểm tra hai chuỗi có phải là hoán vị chữ cái của nhau hay không: từ cách sắp xếp O(n log n) tới đếm ký tự O(n), giải bằng C# và Python."
+title: "Valid Anagram: kiểm tra hai chuỗi hoán vị bằng đếm tần suất"
+description: "Cách giải Valid Anagram trong phỏng vấn: so sánh sắp xếp O(n log n) với mảng đếm 26 ký tự O(n), xử lý bẫy Unicode và cài đặt bằng C# và Python."
 section: "Chuỗi"
 order: 3
 difficulty: "Dễ"
-tags: ["chuỗi", "đếm ký tự", "phỏng vấn"]
-image: /images/docs/algorithms/valid-anagram.webp
-imageIdea: "Nhân vật anime ngồi trên sàn, xếp lại các khối gỗ có chữ L-I-S-T-E-N thành S-I-L-E-N-T, một khối bay lơ lửng giữa hai hàng, mặt tập trung như đang giải đố trong game."
-imagePrompt: "Edit this image: the character sits on the floor rearranging wooden letter blocks. The top row of blocks reads 'LISTEN', the bottom row reads 'SILENT', one block floats between the rows. The character looks focused like solving a puzzle. Keep the original art style, 16:9."
+tags: ["valid anagram", "chuỗi", "đếm ký tự", "phỏng vấn"]
 ---
 
-Cho hai chuỗi `s` và `t` chỉ gồm chữ thường a đến z. Trả về `true` nếu `t` là anagram của `s`, tức là dùng đúng các chữ cái của `s`, mỗi chữ đúng số lần, chỉ khác thứ tự.
+Anh em nào hay chơi mấy game xếp chữ tiếng Anh chắc quen cảnh này: màn chơi phát cho một rổ các ô chữ cái, và khi bạn nộp một từ lên, hệ thống phải kiểm tra xem từ đó có dùng đúng bộ chữ cái vừa phát hay không, không thừa, không thiếu, chỉ được phép xáo trộn vị trí.
+
+Đó chính xác là bài toán **Valid Anagram**. Cho hai chuỗi `s` và `t` gồm các chữ cái thường từ `a` đến `z`. Trả về `true` nếu `t` là hoán vị chữ cái (anagram) của `s`, ngược lại trả về `false`.
 
 ```text
 Đầu vào: s = "anagram", t = "nagaram"
@@ -20,15 +19,16 @@ Cho hai chuỗi `s` và `t` chỉ gồm chữ thường a đến z. Trả về `
 Đầu ra:  false
 ```
 
-**Trong game:** trò chơi xếp chữ phát cho người chơi một bộ ô chữ. Khi người chơi nộp một từ, game kiểm tra từ đó có dùng đúng bộ ô được phát không.
+Trước khi làm bất kỳ chuyện gì phức tạp, có một kiểm tra miễn phí anh em luôn nên đặt ngay dòng đầu tiên: **nếu `s` và `t` khác độ dài, trả về `false` luôn**. Hai chuỗi khác số lượng ký tự thì chắc chắn không thể nào là anagram của nhau được.
 
-## Cách dễ nghĩ: sắp xếp rồi so
+## Hướng trực diện: sắp xếp cả hai rồi so sánh
 
-Hai chuỗi là anagram khi và chỉ khi sắp xếp các chữ cái xong thì giống hệt nhau. `"rat"` thành `"art"`, `"tar"` cũng thành `"art"`.
+Nếu hai chuỗi sở hữu cùng một bộ chữ cái với số lượng y hệt nhau, thì sau khi sắp xếp lại theo thứ tự bảng chữ cái, chúng bắt buộc phải giống nhau từng ký tự. Ví dụ `"rat"` và `"tar"` sau khi sort đều ra `"art"`.
 
 ```csharp tab
 bool IsAnagram(string s, string t)
 {
+    if (s.Length != t.Length) return false;
     char[] a = s.ToCharArray();
     char[] b = t.ToCharArray();
     Array.Sort(a);
@@ -39,16 +39,20 @@ bool IsAnagram(string s, string t)
 
 ```python tab
 def is_anagram(s, t):
+    if len(s) != len(t):
+        return False
     return sorted(s) == sorted(t)
 ```
 
-Độ phức tạp: thời gian **O(n log n)** vì phải sắp xếp, bộ nhớ **O(n)** cho hai bản sao. Code ngắn, dễ đọc, nhưng vẫn làm thừa việc: ta chỉ cần biết mỗi chữ xuất hiện mấy lần, không cần biết thứ tự.
+Code cực kỳ ngắn, đọc phát hiểu ngay. Nhưng nhìn kỹ lại thì ta đang làm hơi thừa việc: đề bài chỉ quan tâm **mỗi chữ cái xuất hiện mấy lần**, chứ chẳng hề yêu cầu xếp chúng theo thứ tự A đến Z. Thao tác sắp xếp kéo độ phức tạp thời gian lên **O(n log n)** và tốn **O(n)** bộ nhớ cho các bản sao ký tự.
 
-## Cách nhanh: đếm từng chữ cái
+## Tối ưu xuống O(n): mảng đếm 26 ô
 
-Tạo một mảng 26 ô, mỗi ô ứng với một chữ cái. Đi qua `s` thì cộng, đi qua `t` thì trừ. Cuối cùng mọi ô đều bằng 0 thì hai chuỗi là anagram.
+Đã nói tới "mỗi chữ cái xuất hiện mấy lần", thì cách tự nhiên nhất là đếm thẳng luôn. Vì đề đã giới hạn chỉ dùng 26 chữ thường tiếng Anh (`a` đến `z`), ta chỉ cần một mảng cố định 26 số nguyên `counts`, ban đầu toàn số 0.
 
-Vị trí của chữ `c` trong mảng là `c - 'a'`: chữ `a` ở ô 0, chữ `b` ở ô 1, chữ `z` ở ô 25. Python dùng `ord(c) - ord("a")` cho việc này.
+Cách ánh xạ rất quen thuộc trong C# và Python: lấy mã ký tự trừ đi mã của `'a'`. Chữ `'a'` rơi vào ô `0`, `'b'` vào ô `1`, kéo dài tới `'z'` ở ô `25`.
+
+Mẹo làm cho vòng lặp gọn hơn nữa là ta **duyệt song song cả `s` và `t` trong cùng một lượt**: ký tự bên `s` thì cộng `1`, ký tự bên `t` thì trừ `1`. Nếu hai chuỗi thật sự là anagram, mọi lượt cộng và trừ sẽ tự triệt tiêu nhau, kết thúc vòng lặp cả 26 ô phải về đúng số `0`.
 
 ```csharp tab
 bool IsAnagram(string s, string t)
@@ -77,28 +81,29 @@ def is_anagram(s, t):
     return all(c == 0 for c in counts)
 ```
 
-Chạy tay với `s = "rat"`, `t = "tar"` (chỉ ghi các ô khác 0):
+Thử chạy tay với `s = "rat"` và `t = "tar"` (bảng bên dưới chỉ ghi những ô khác 0 cho dễ theo dõi):
 
-| Bước | Chữ của s | Chữ của t | Bảng đếm sau bước |
+| Bước | Chữ từ `s` (+1) | Chữ từ `t` (-1) | Trạng thái mảng `counts` |
 |---|---|---|---|
-| 1 | r (+1) | t (−1) | r: 1, t: −1 |
-| 2 | a (+1) | a (−1) | r: 1, t: −1 |
-| 3 | t (+1) | r (−1) | trống, mọi ô bằng 0 |
+| 1 | `r` | `t` | `r: 1, t: -1` |
+| 2 | `a` | `a` | `r: 1, t: -1` (`a` vừa +1 vừa -1 nên bằng 0) |
+| 3 | `t` | `r` | Toàn bộ 26 ô đều bằng `0` |
 
-Kết quả `true`. Độ phức tạp: thời gian **O(n)**, bộ nhớ **O(1)** vì mảng luôn có 26 ô, không phụ thuộc độ dài chuỗi.
+Kết quả trả về `true`. Độ phức tạp lúc này đẹp hơn hẳn: thời gian **O(n)** và bộ nhớ phụ là **O(1)**, bởi vì kích thước mảng `26` là hằng số cố định dù chuỗi có dài tới vài triệu ký tự.
 
-Python có sẵn `collections.Counter` để đếm, viết gọn thành `Counter(s) == Counter(t)`. Trong phỏng vấn vẫn nên biết cách tự đếm như trên.
+Riêng với Python, thư viện chuẩn có sẵn `collections.Counter` cho phép anh em viết gọn trong một dòng `Counter(s) == Counter(t)`. Khi làm tool thực tế cứ dùng `Counter` cho sướng tay, còn lúc đi phỏng vấn thì vẫn nên nắm cách tự viết mảng đếm để chứng minh mình hiểu bản chất bên dưới.
 
-> **Lỗi hay gặp:** dùng `c - 'a'` khi chuỗi có chữ hoa, dấu cách hay chữ tiếng Việt. Chữ `'A'` cho ra số âm, chữ `'ă'` cho ra số lớn hơn 25, và chương trình văng `IndexOutOfRangeException` (C#) hoặc `IndexError` (Python). Nếu đề không hứa chỉ có a đến z, hãy dùng `Dictionary<char, int>` hoặc `dict` để đếm.
+## Khi nào mảng 26 ô bị gãy?
 
-## Khi đi phỏng vấn
+> **Lỗi hay gặp:** đem công thức `c - 'a'` đi dùng khi chuỗi đầu vào có chứa chữ in hoa, khoảng trắng hoặc ký tự tiếng Việt có dấu. Chữ `'A'` có mã ASCII nhỏ hơn `'a'` nên cho ra chỉ số âm, còn chữ `'ă'` hay `'đ'` thì vọt xa quá con số 25, khiến C# văng `IndexOutOfRangeException` còn Python báo `IndexError`.
 
-- Hỏi ngay: chuỗi chỉ có chữ thường tiếng Anh, hay có cả Unicode? Câu trả lời quyết định dùng mảng 26 ô hay bảng băm.
-- Kiểm tra độ dài trước tiên. Khác độ dài là trả về `false` luôn, vừa nhanh vừa tránh lỗi khi duyệt song song hai chuỗi.
+Đây cũng chính là câu hỏi follow-up rất hay gặp trên bàn phỏng vấn: *"Nếu chuỗi chứa ký tự Unicode bất kỳ (emoji, tiếng Việt, tiếng Nhật...) thì sao?"*
 
-## Bài tập
+Câu trả lời rất nhẹ nhàng: thay mảng 26 ô bằng `Dictionary<char, int>` (C#) hoặc `dict` (Python). Lúc đó thời gian vẫn giữ nguyên **O(n)**, còn bộ nhớ phụ là **O(k)** với `k` là số lượng ký tự phân biệt xuất hiện trong chuỗi.
 
-Trong game chế tạo đồ, mỗi nguyên liệu là một chữ cái. `recipe` là các nguyên liệu cần, `bag` là nguyên liệu đang có. Trả về `true` nếu đủ nguyên liệu để chế, mỗi nguyên liệu chỉ dùng một lần. Hai chuỗi chỉ gồm chữ thường a đến z.
+## Bài tập áp dụng: kiểm tra đủ nguyên liệu chế đồ
+
+Trong hệ thống crafting của game, mỗi loại nguyên liệu được đại diện bằng một chữ cái thường từ `a` đến `z`. Bạn có chuỗi `recipe` (công thức cần chế) và chuỗi `bag` (nguyên liệu đang có trong túi). Hãy trả về `true` nếu trong túi có đủ nguyên liệu để chế đúng công thức đó (mỗi nguyên liệu trong túi chỉ dùng được một lần).
 
 ```text
 Đầu vào: recipe = "aab", bag = "baa"
@@ -111,7 +116,7 @@ Trong game chế tạo đồ, mỗi nguyên liệu là một chữ cái. `recipe
 <details>
 <summary>Xem đáp án</summary>
 
-Đếm nguyên liệu trong túi, rồi trừ dần theo công thức. Ô nào xuống dưới 0 là thiếu. Thời gian O(n + m), bộ nhớ O(1).
+Đếm số lượng từng nguyên liệu có trong `bag` trước, sau đó đi qua từng ký tự của `recipe` và trừ dần. Hễ ô nào bị tụt xuống âm là biết ngay thiếu nguyên liệu và trả `false` sớm. Thời gian O(n + m) với n, m là độ dài hai chuỗi; bộ nhớ O(1).
 
 ```csharp tab
 bool CanCraft(string recipe, string bag)
@@ -133,8 +138,9 @@ def can_craft(recipe, bag):
     for c in bag:
         counts[ord(c) - ord("a")] += 1
     for c in recipe:
-        counts[ord(c) - ord("a")] -= 1
-        if counts[ord(c) - ord("a")] < 0:
+        idx = ord(c) - ord("a")
+        counts[idx] -= 1
+        if counts[idx] < 0:
             return False
     return True
 ```

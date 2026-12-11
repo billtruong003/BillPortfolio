@@ -1,12 +1,12 @@
 ---
-title: "Shmup #9: A pickup's journey and the lifetime of a buff"
+title: "Shmup #9: Pickups, Timed Buffs, and Weighted Drop Tables"
 date: "2026-09-22"
 updated: "2026-09-19"
 lang: en
 translationKey: unity-shmup-09-pickups-shield
 series: "shmup"
 order: 9
-excerpt: "Make one healing pickup work before adding shields, rapid fire, refresh rules, and the two stages of loot probability."
+excerpt: "Implement heal, shield, and rapid-fire pickups with refreshable timers and two-stage weighted loot drops."
 coverImage: "/images/posts/unity-shmup/09/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,25 +14,21 @@ published: true
 featured: false
 ---
 
-<div class="lesson-flow"><span>Enemy dies</span><span>Drop?</span><span>Pick a type</span><span>Spawn</span><span>Collect</span><span>Apply / expire</span></div>
+## Define buff rules before adding drop randomness
 
-## Settle the effects before writing any randomness
+Now that we have a real game loop, let's give runs some momentum and reward. Today we're adding three classic arcade pickups: Extra Life, Shield, and Rapid Fire.
 
-An enemy dies and disappears, end of story. This lesson makes enemies drop something on death. The hard part is not the randomness — it is handling a player collecting a second copy while the first one is still ticking.
+Save the scene as `SEU_09_Pickups`. The sneaky part of pickups isn't loot probability; it's cleanly refreshing active timers and wiping buffs on death. Lock down each pickup's exact rules first:
 
-Save the scene as `SEU_09_Pickups`. Three types, and we settle what they do before writing a single line of probability:
-
-| Type | Effect | Collected again | Ends with |
+| Type | Effect | On re-collect | Expiration |
 |---|---|---|---|
-| ExtraLife | Heal 1 HP, capped at Max | Heals again if not full | Immediately |
-| Shield | Ignore damage for 6 seconds | Refreshes 6 seconds from now | Invulnerability and shield art off |
-| RapidFire | Use Weapon_Rapid for 6 seconds | Refreshes the timer | Back to Weapon_Laser |
+| `ExtraLife` | Heal 1 HP (clamped to `Max`) | Heals again if below `Max` | Instant |
+| `Shield` | Invulnerable for 6 s | Resets timer to 6 s from now | Disables invulnerability and visual |
+| `RapidFire` | Swaps in `Weapon_Rapid` for 6 s | Resets timer to 6 s from now | Restores `Weapon_Laser` |
 
-`ExtraLife` here means healing rather than a spare life, even though the name suggests otherwise. Collecting one at full health still consumes the pickup and still cannot exceed Max.
+`ExtraLife` is consumed even at full HP without exceeding `Max`. On Game Over, no pickups can be collected and all active buffs clear immediately.
 
-Two more rules to settle now: after Game Over no new pickups are accepted, and every running buff is cleared the moment the ship dies.
-
-## Start with one healing pickup placed by hand
+## Define PickupData and PlayerPowerups
 
 **Assets/_ShootEmUp/Scripts/Data/PickupData.cs**
 
@@ -64,13 +60,13 @@ namespace ShootEmUp.Data
 }
 ```
 
-In `ScriptableObjects/Pickups`, create three assets from the table above: `Pickup_ExtraLife` (Kind ExtraLife, Fall Speed 2), `Pickup_Shield` and `Pickup_RapidFire` (Duration 6).
+In `ScriptableObjects/Pickups`, create `Pickup_ExtraLife` (`ExtraLife`, Fall Speed `2`), `Pickup_Shield` (`Duration = 6`), and `Pickup_RapidFire` (`Duration = 6`):
 
 ![A PickupData asset in the Inspector](/images/posts/unity-shmup/09/pickup_01_pickupdata.webp)
 
-Also create `Weapon_Rapid` with Shots Per Second 15, Projectile Speed 14, Damage 1, and drag it into `Pickup_RapidFire`'s Weapon Override field.
+Create **`Weapon_Rapid`** (**Shots Per Second = 15**, **Projectile Speed = 14**, **Damage = 1**) and assign it to `Pickup_RapidFire.weaponOverride`.
 
-Replace `PlayerShooting` with the lesson 9 version from the source package. It adds `OverrideWeapon` and `ClearOverride`: while an override exists it uses the temporary gun, otherwise the original. That approach matters more than it looks — do not produce the rapid-fire effect by editing fields on `Weapon_Laser`, because an asset is shared configuration rather than the ship's state. Edit an asset at runtime and the numbers persist after you stop.
+Update `PlayerShooting` from the lesson 9 package, which adds `OverrideWeapon` and `ClearOverride`. Never cheat by mutating `Weapon_Laser` fields at runtime for rapid fire: remember from lesson 6 that ScriptableObject edits persist after Play Mode ends, which would leave your base laser firing like a minigun on the next run.
 
 **Assets/_ShootEmUp/Scripts/Player/PlayerPowerups.cs**
 
@@ -163,15 +159,15 @@ namespace ShootEmUp.Player
 }
 ```
 
-`ClearEffects` is called in three places: when the component is enabled, when it is disabled, and when the ship dies. Those three cleanup moments matter as much as the moment of collection. Without them, a player who dies while shielded comes back from a restart still invulnerable until the old coroutine finishes.
+Calling `ClearEffects` in `OnEnable`, `OnDisable`, and `OnDied` guarantees no shield coroutine or weapon override leaks across death or restart.
 
 ![PlayerPowerups on the ship](/images/posts/unity-shmup/09/pickup_07_player-powerups.webp)
 
-Create a child of `Player` named **Shield** with the shield sprite, Sorting Layer Player Order 1, switched off by default. Drag it into the Shield Visual field.
+Add a child under `Player` named **Shield** with the shield sprite (**Sorting Layer = Player**, **Order = 1**), inactive by default, and assign it to **Shield Visual**:
 
 ![Shield as a disabled child object](/images/posts/unity-shmup/09/pickup_08_shield-child.webp)
 
-## A pickup only delivers data to its recipient
+## Implement Pickup and test manually first
 
 **Assets/_ShootEmUp/Scripts/Pickups/Pickup.cs**
 
@@ -241,37 +237,34 @@ namespace ShootEmUp.Pickups
 }
 ```
 
-It falls, hands its `data` to `PlayerPowerups` on contact, and returns itself to the pool. The `consumed` flag is the same rule as `DamageOnContact` in lesson 5, set before calling `Collect` so one item cannot be collected twice within a single physics step. A pickup that drifts below the screen also cleans itself up without applying anything.
+Setting `consumed = true` before `powerups.Collect(data)` mirrors `DamageOnContact`, blocking double-collection within one physics step. Pickups falling past `despawnY` recycle cleanly.
 
-Create the **Pickup_Generic** prefab: Layer `Pickup`, Sprite Renderer on Sorting Layer Projectiles, Kinematic Rigidbody2D, a CircleCollider2D trigger of radius 0.4, `PooledObject`, and `Pickup` with Data defaulting to `Pickup_ExtraLife`.
+Create **`Pickup_Generic.prefab`**: Layer **Pickup**, Sprite Renderer on Sorting Layer **Projectiles**, Kinematic Rigidbody2D, **CircleCollider2D** (`Is Trigger = true`, radius `0.4`), `PooledObject`, and `Pickup` defaulting to `Pickup_ExtraLife` (`Player × Pickup` is already enabled in the Layer Collision Matrix from lesson 5).
 
 ![The Pickup_Generic prefab](/images/posts/unity-shmup/09/pickup_04_pickup-prefab.webp)
 
-The Player × Pickup pair has been enabled in the Layer Collision Matrix since lesson 5, and this layer's other pairs stay off.
+Drop one `Pickup_Generic` manually above the ship and test all three `PickupData` assets before wiring up RNG. Always test pickups deterministically first; nothing eats an afternoon faster than debugging a broken pickup while wondering if you're just rolling unlucky drops. Delete the test instance once verified.
 
-Now test by hand before touching probability. Drag one `Pickup_Generic` instance into the scene just above the ship, press Play, and take a hit first so the ship is 1 HP short before collecting. It must heal exactly 1 and then disappear. Change the default Data to Shield and to RapidFire to check each type separately. Delete the test instance when you are done.
+## Refresh timers instead of overlapping coroutines
 
-Forcing one type before adding randomness is deliberate. Turn probability on from the start and, when nothing drops, you cannot tell broken code from bad luck.
+| Time | Event |
+|---|---|
+| `t = 0` | Collect Shield (expires at `t = 6`) |
+| `t = 4` | Collect Shield again; cancel old coroutine, new expiry at `t = 10` |
+| `t = 6` | Shield remains active |
+| `t = 10` | Shield expires |
 
-## Collecting again refreshes rather than stacking
-
-<div class="lesson-timeline"><p><strong>t = 0</strong> · Collect Shield, expires at t = 6</p><p><strong>t = 4</strong> · Collect again, cancel the old timer, new expiry t = 10</p><p><strong>t = 6</strong> · Shield still on</p><p><strong>t = 10</strong> · Shield off</p></div>
-
-This is why `Restart(ref slot, routine)` exists. Without cancelling the old coroutine, it wakes at second 6 and turns the shield off even though the new pickup has four seconds left. The player collects a second shield and immediately loses protection — an annoying bug that reports no error.
-
-The two buff types have separate slots, so collecting a Shield does not cancel a running RapidFire.
+`Restart(ref slot, routine)` stops the previous coroutine before starting a new one. Forget to cancel it and the first coroutine wakes up right on schedule at `t = 6`, ripping away your freshly refreshed shield way too early. Separate `shieldRoutine` and `weaponRoutine` slots let both buffs run at the same time.
 
 ![The shield active around the ship](/images/posts/unity-shmup/09/pickup_09_shield-active.webp)
 
 ![Firing rapidly with Weapon_Rapid](/images/posts/unity-shmup/09/pickup_10_rapidfire.webp)
 
-`WaitForSeconds` counts game time, so 6 seconds is a target that ends on whichever frame the coroutine resumes. To verify rapid fire is genuinely faster, count shots produced over a fixed interval rather than inferring it from the score, which also depends on what you hit.
+## Two-stage drop probability: drop chance + weighted table
 
-## Separate "does it drop" from "what drops"
+Separate **"does it drop?"** (`EnemyData.dropChance`) from **"what drops?"** (`PickupTable`).
 
-The two questions are independent, so they get two separate configurations. `dropChance` on `EnemyData` answers the first. `PickupTable` answers the second, given that a drop already happened.
-
-Replace `EnemyData` with the lesson 9 version to gain a Drop Chance field. While testing set it to 1 so something always drops; for the finished game use Basic 0.3, Fast 0.4, Small 0.1, Medium 0.25, Large 1.
+Update `EnemyData.cs` from the lesson 9 package to expose `dropChance`. Set it to `1` while testing, then tune for gameplay: `InsectBasic = 0.3`, `InsectFast = 0.4`, `Asteroid_Small = 0.1`, `Asteroid_Medium = 0.25`, `Asteroid_Large = 1`.
 
 ![Drop Chance on EnemyData](/images/posts/unity-shmup/09/pickup_03_enemydata-dropchance.webp)
 
@@ -317,15 +310,13 @@ namespace ShootEmUp.Data
 }
 ```
 
-Create a `Pickups_Default` asset with ExtraLife weight 1, Shield 2, RapidFire 3.
+Create **`Pickups_Default`** with weights `ExtraLife = 1`, `Shield = 2`, `RapidFire = 3`:
 
 ![The PickupTable with three entries](/images/posts/unity-shmup/09/pickup_02_pickuptable.webp)
 
-The weights total 6, so among drops that do happen the split is 1/6, 2/6, and 3/6. Combine the two stages and you get the real probability: an InsectBasic with a `dropChance` of 0.3 drops a Shield with probability `0.3 × 2/6 = 0.1`, or 10% per kill.
+Weights normalize automatically by their sum (`6`), giving conditional odds of `1/6`, `2/6`, and `3/6`. Combined with `InsectBasic`'s `0.3` drop chance, a Shield drops at `0.3 × 2/6 = 10%` per kill.
 
-Weights do not need to sum to 1, because `Roll` divides by the total itself. A total of 0 makes the method return `null` and nothing drops.
-
-## Connect enemy deaths to the drop system
+## Wire PickupDropper to Enemy.Killed
 
 **Assets/_ShootEmUp/Scripts/Pickups/PickupDropper.cs**
 
@@ -365,22 +356,22 @@ namespace ShootEmUp.Pickups
 }
 ```
 
-This script listens to the same `Enemy.Killed` event from lesson 8, changes no signature, and touches nothing in the scoring system. Here is where that lesson 8 decision pays off: because the event carries the whole `Enemy`, the dropper can read `Data` for the drop chance and `transform.position` for where to place the item. The event fires before the enemy returns to the pool, so that position is still correct.
+`PickupDropper` subscribes to lesson 8's `Enemy.Killed` without modifying scoring or event signatures, reading both `enemy.Data.dropChance` and `enemy.transform.position` before the enemy returns to its pool.
 
-Create an Empty named **PickupPool** with prefab `Pickup_Generic`, Prewarm 5, Max Size 30. Create an Empty named **PickupDropper** and wire Pickup Pool and Table:
+Create **PickupPool** (`Prefab = Pickup_Generic`, `Prewarm = 5`, `Max Size = 30`) and **PickupDropper**, then wire both references:
 
 ![PickupDropper before wiring](/images/posts/unity-shmup/09/pickup_05_dropper-before.webp)
 
 ![PickupDropper after wiring](/images/posts/unity-shmup/09/pickup_06_dropper-after.webp)
 
-## The test pass
+## Verification pass
 
-Work through six situations: healing never exceeds Max, a shield blocks one hit and then expires on time, rapid fire returns to `Weapon_Laser`, collecting a duplicate follows the timeline above, no pickups are accepted after Game Over, and a restart leaves no buff behind.
+Run through six quick checks: `ExtraLife` clamps at `Max`, `Shield` blocks damage and expires cleanly, `RapidFire` reverts to `Weapon_Laser`, grabbing a duplicate refreshes the timer without cutting out early, pickups ignore a dead ship after Game Over, and Restart clears every active buff. Keep in mind that at `dropChance = 0.3`, dry streaks of 5 to 7 kills are totally normal.
 
-Save the randomness for last and play several runs. With a `dropChance` of 0.3, seven kills in a row producing nothing is perfectly ordinary probability, so do not go editing code after a handful of attempts.
+Play a couple of runs, chain a Shield straight into Rapid Fire, and save the scene once everything resets cleanly. Next up is easily my favorite lesson in the series: sound, hit flashes, explosions, and screen shake.
 
 ## Source for this stage
 
-[Download the lesson 9 scripts](/downloads/shmup/lesson-09.zip) — code and assembly definitions only, no scenes, prefabs, or the pictured artwork. When upgrading from an earlier lesson, overwrite files at the same paths.
+[Download the lesson 9 scripts](/downloads/shmup/lesson-09.zip) (code and assembly definitions only; no scenes, prefabs, or artwork). When upgrading from an earlier lesson, overwrite files at the same paths.
 
 Next: [Shmup #10](/lab/unity-shmup-10-audio-juice-en).

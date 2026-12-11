@@ -1,12 +1,12 @@
 ---
-title: "Shmup #7: Vẽ lịch xuất hiện rồi viết Wave Spawner"
+title: "Shmup #7: Wave Spawner bằng Coroutine và thiên thạch"
 date: "2026-09-20"
 updated: "2026-09-14"
 lang: vi
 translationKey: unity-shmup-07-waves-asteroids
 series: "shmup"
 order: 7
-excerpt: "Dùng timeline để hiểu coroutine, count, interval và delayAfter; cho pool tạo nhiều loại địch theo lịch rõ ràng."
+excerpt: "Xây dựng WaveSet, viết WaveSpawner dùng coroutine tái sử dụng PrefabPool, rồi thêm thiên thạch chỉ bằng mở rộng EnemyData."
 coverImage: "/images/posts/unity-shmup/07/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,29 +14,31 @@ published: true
 featured: false
 ---
 
-<div class="lesson-timeline"><p><strong>1.0 s</strong> · Spawn #1</p><p><strong>1.8 s</strong> · Spawn #2</p><p><strong>2.6 s</strong> · Spawn #3</p><p><strong>4.6 s</strong> · Wave tiếp theo sau 2 giây nghỉ</p></div>
+Ok anh em, không vòng vo nữa, bắt đầu luôn nhé! Địch đã có từ bài 6, hôm nay mình viết `WaveSpawner` bằng Coroutine để thả từng đợt từ pool rồi thêm thiên thạch chỉ bằng dữ liệu.
 
-## Một wave là lịch, không phải một đám object
+## Mô tả wave bằng timeline
 
-Ba con địch đặt tay trong scene thì chỉ chơi được đúng một lần. Bài này thay chúng bằng một cái lịch: chờ 1 giây, thả 3 con cách nhau 0.8 giây, nghỉ 2 giây rồi sang đợt sau.
+Lưu scene bài 6 thành `SEU_07_Waves` nha. Thay vì đặt tay từng con, ta mô tả đợt địch bằng lịch thời gian. Ví dụ một wave đặt `initialDelay = 1`, `count = 3`, `interval = 0.8`, `delayAfter = 2`:
 
-Lưu scene thành `SEU_07_Waves`.
+- **1.0 s**: Spawn #1
+- **1.8 s**: Spawn #2 (sau 0.8 s)
+- **2.6 s**: Spawn #3 (sau 0.8 s)
+- **4.6 s**: Bắt đầu wave tiếp theo (sau 2.0 s nghỉ `delayAfter`)
 
-Nhìn kỹ timeline ở trên, vì nó chứa đúng chỗ hay viết sai. Con đầu ra ở giây 1.0, con thứ hai ở 1.8, con thứ ba ở 2.6 — tức `interval` chỉ nằm **giữa hai lần spawn**. Sau con cuối cùng ta chỉ chờ `delayAfter` là 2 giây, ra 4.6. Cách viết sai thường gặp là chờ thêm một `interval` nữa sau con cuối, và đợt sau bị trễ 0.8 giây so với ý định.
+Chốt nhanh hai quy ước ngay từ đầu để code không bị nhập nhằng:
 
-Một điều kiện nữa cần chốt từ đầu: wave coi như xong khi đã spawn đủ số lượng, không phải khi mọi con đã chết. Muốn luật "diệt sạch mới sang đợt" thì cần một bộ đếm riêng theo dõi số con còn sống, và đó là chuyện khác.
+- `interval` chỉ tính **giữa hai lần spawn**; tới con cuối cùng của wave thì không chờ thêm `interval` nữa mà chuyển thẳng sang `delayAfter`.
+- Một wave coi như xong ngay khi spawn đủ số lượng, không chờ người chơi bắn sạch hết địch trên màn hình (mốc thời gian thực tế có thể xê dịch vài mili giây do làm tròn theo frame).
 
-Các mốc thời gian ở trên là lịch mục tiêu. Thời điểm thật được làm tròn tới frame mà coroutine chạy tiếp, nên lệch vài mili giây là bình thường.
-
-## Từ lịch trên giấy sang WaveSet
+## Dữ liệu lịch WaveSet
 
 | Field | Ý nghĩa | Ví dụ |
 |---|---|---|
-| enemy | Loại địch trong đợt | InsectBasic |
-| count | Tổng số lần tạo | 3 |
-| interval | Giây giữa hai lần tạo | 0.8 |
-| delayAfter | Giây sau lần tạo cuối | 2 |
-| loop | Chạy lại cả danh sách | Tắt khi thử một vòng |
+| `enemy` | Loại địch trong đợt | InsectBasic |
+| `count` | Tổng số lượng spawn | 3 |
+| `interval` | Giây giữa hai lần spawn | 0.8 |
+| `delayAfter` | Giây nghỉ sau lần spawn cuối | 2 |
+| `loop` | Lặp lại toàn bộ danh sách | Tắt khi test 1 vòng |
 
 **Assets/_ShootEmUp/Scripts/Data/WaveSet.cs**
 
@@ -68,19 +70,13 @@ namespace ShootEmUp.Data
 }
 ```
 
-`[Serializable]` trên struct `Wave` là thứ làm cho Unity vẽ được từng dòng wave trong Inspector. Thiếu nó thì mảng hiện ra trống trơn dù code vẫn compile.
-
-Phân vai ở đây giống bài 6: ScriptableObject giữ lịch, còn spawner mới là thứ thực hiện lịch. Tạo asset **Waves_Level1** trong `ScriptableObjects/Waves`, trước mắt chỉ nhập đúng một wave như ví dụ trên và tắt Loop.
+Struct `Wave` bắt buộc phải gắn `[Serializable]` thì Unity mới chịu hiện các phần tử mảng lên Inspector nha. Giờ tạo asset **Waves_Level1** trong `ScriptableObjects/Waves`, mới test thì chỉ cần điền 1 wave như bảng trên rồi tắt `Loop` cho dễ quan sát:
 
 ![WaveSet với một wave duy nhất](/images/posts/unity-shmup/07/waves_02_waveset-inspector.webp)
 
-## Coroutine là hàm có chỗ dừng
+## Viết WaveSpawner bằng Coroutine
 
-Một hàm thường chạy một mạch tới hết rồi trả quyền điều khiển về, tất cả trong cùng một frame. Bạn không thể viết "chờ 0.8 giây" ở giữa nó mà không treo cả game.
-
-Coroutine là hàm được phép dừng giữa chừng. Tới dòng `yield`, nó trả quyền điều khiển lại cho Unity, và Unity quay lại chạy tiếp từ đúng chỗ đó ở frame đủ điều kiện. Cái timeline ở đầu bài chính là hình dạng của một coroutine khi chạy: mỗi mốc thời gian là một lần nó tỉnh dậy làm việc rồi ngủ tiếp.
-
-`WaitForSeconds` đếm bằng thời gian game, và coroutine không phải một thread mới — nó vẫn chạy trên luồng chính, xen giữa các frame.
+Hàm C# bình thường chạy một lèo xong trong đúng một frame, nên bạn không thể bảo nó dừng chờ 0.8 giây mà không làm treo cả game. Coroutine vẫn chạy trên luồng chính, nhưng hay ở chỗ nó được phép tạm nghỉ ngay dòng `yield return` rồi tự chạy tiếp ở frame đủ điều kiện (`WaitForSeconds` tính theo thời gian game).
 
 **Assets/_ShootEmUp/Scripts/Enemies/WaveSpawner.cs**
 
@@ -158,47 +154,33 @@ namespace ShootEmUp.Enemies
 }
 ```
 
-Dòng `if (i + 1 < wave.count)` chính là luật interval ở đầu bài, viết thành code: chỉ chờ khi còn con nữa sắp ra. Bỏ điều kiện đó đi là bạn có thêm một `interval` thừa sau con cuối.
+- `if (i + 1 < wave.count)` tránh chờ thừa một `interval` sau con cuối cùng.
+- `OnDisable` gọi `StopCoroutine`, để bài 8 chỉ cần `enabled = false` là dừng spawner (bật lại chạy từ đầu).
+- Thoát sớm ở đầu `Run` và `yield return null` cuối `do…while` chặn vòng lặp vô hạn làm treo Editor nếu lỡ để `waveSet` rỗng hoặc đặt `interval = delayAfter = 0`.
 
-`OnDisable` dừng coroutine khi component bị tắt. Nhờ vậy bài 8 dừng được spawner bằng `enabled = false` mà không phải viết thêm gì. Lưu ý bản này bắt đầu lại lịch từ đầu khi bật lại, chứ không nhớ chỗ đang dở.
+## Tái sử dụng PrefabPool cho địch
 
-Hai dòng kiểm tra đầu hàm `Run` chặn trường hợp `waveSet` rỗng. Không có chúng, vòng `do…while(loop)` sẽ quay liên tục mà không gặp `yield` nào và treo Editor ngay khi bấm Play.
-
-## Pool viết cho đạn giờ chạy cho địch
-
-Xoá nhóm ba con địch đặt tay từ bài 5 đi. Tạo Empty tên **EnemyPool**, Add Component `PrefabPool`, điền Prefab = `Enemy_Insect`, Prewarm 15, Max Size 60.
+Xóa ba con địch đặt tay từ bài 5 đi nhé. Tạo Empty **EnemyPool**, gắn lại `PrefabPool` từ `_Common` (không sửa một dòng code nào, thấy tách `_Common` hồi bài 4 tiện chưa!), cấu hình `Prefab = Enemy_Insect`, `Prewarm = 15`, `Max Size = 60`:
 
 ![PrefabPool cấu hình cho địch](/images/posts/unity-shmup/07/waves_05_enemypool-inspector.webp)
 
-Đây là lần đầu `_Common` trả công. `PrefabPool` viết ở bài 4 cho đạn, bây giờ chạy cho địch mà không sửa một dòng nào, vì nó chưa bao giờ biết gì về đạn — nó chỉ biết một prefab và hai thao tác lấy với trả. Đó cũng là lý do folder đó không được phép tham chiếu ngược về `ShootEmUp`.
-
-Tiếp theo tạo Empty tên **WaveSpawner** và Add Component cùng tên. Hai ô reference đang trống:
+Tạo Empty **WaveSpawner**, gắn `WaveSpawner`:
 
 ![WaveSpawner trước khi nối reference](/images/posts/unity-shmup/07/waves_03_spawner-before-wire.webp)
 
-Kéo `EnemyPool` từ Hierarchy vào ô Enemy Pool, kéo `Waves_Level1` từ Project vào ô Wave Set. Đặt Initial Delay 1, Spawn Margin 1.5, Horizontal Padding 1.
+Kéo `EnemyPool` (từ Hierarchy) và `Waves_Level1` (từ Project) vào hai ô tương ứng. Đặt `Initial Delay = 1`, `Spawn Margin = 1.5`, `Horizontal Padding = 1` để lát mấy cục thiên thạch bự không bị sinh ra lòi nửa người ngoài mép ngang:
 
 ![WaveSpawner sau khi nối đủ](/images/posts/unity-shmup/07/waves_04_spawner-after-wire.webp)
 
-Chỗ thả địch được tính từ `ScreenBounds`: X ngẫu nhiên trong biên ngang trừ padding, Y bằng đỉnh camera cộng `spawnMargin` để địch đi vào từ ngoài khung. Padding tồn tại để thiên thạch lớn ở phần sau không ló nửa người ngoài mép màn hình.
-
-## Đếm đủ ba con trước khi thêm gì
-
-Bấm Play và đếm. Đúng ba con xuất hiện rồi dừng, vì Loop đang tắt.
+Bấm Play test gọn trước khi mở rộng thêm nha: đúng 3 con bay ra rồi dừng vì `Loop` đang tắt. Thử bỏ tick component `WaveSpawner` giữa chừng xem: sẽ không có con mới sinh thêm, còn mấy con đang bay vẫn bay nốt bình thường.
 
 ![Địch trong Hierarchy lúc wave đang chạy](/images/posts/unity-shmup/07/waves_06_hierarchy-in-play.webp)
 
-Thử tiếp: trong lúc đợt đang chạy, bỏ tick component `WaveSpawner` trong Inspector. Không được có con nào mới xuất hiện nữa, còn con đang bay thì vẫn bay tiếp. Đó là `OnDisable` dừng coroutine.
+## Thêm thiên thạch bằng dữ liệu thay vì class mới
 
-Làm xong bài thử đếm được này rồi hãy thêm nhiều loại địch, vì lúc đó số con nhiều lên và việc đếm khó hơn hẳn.
+Chép đè `EnemyData.cs`, `Enemy.cs` và `EnemyMover.cs` từ gói bài 7 (thêm `colliderRadius` và `rotationSpeed` rồi áp dụng trong `Apply`). Không cần tạo class `Asteroid` riêng vì mọi khác biệt giữa bọ và thiên thạch đều chỉnh bằng thông số được.
 
-## Thiên thạch chỉ là phần mở rộng của dữ liệu
-
-Thay `EnemyData`, `Enemy` và `EnemyMover` bằng bản bài 7 trong gói source. Ba file đó thêm hai field `colliderRadius` và `rotationSpeed`, đồng thời `Apply` chúng lên CircleCollider2D và mover.
-
-Điểm đáng chú ý là ta không viết class `Asteroid` nào cả. Thiên thạch khác con bọ ở máu, tốc độ, kích thước collider và tốc độ xoay — tất cả đều là số, nên chúng thuộc về data chứ không thuộc về code. Đây là lợi ích của bài 6 đang trả về.
-
-Tạo ba `EnemyData` mới:
+Tạo thêm ba `EnemyData` mới (giữ `Rotation Speed = 0` cho hai loại bọ):
 
 | Asset | HP | Speed | Radius ở scale 1 | Rotation °/s | Score |
 |---|---|---|---|---|---|
@@ -208,11 +190,11 @@ Tạo ba `EnemyData` mới:
 
 ![EnemyData của thiên thạch](/images/posts/unity-shmup/07/waves_01_asteroid-data.webp)
 
-Radius tính theo local units và chịu scale của object, nên hình khác kích thước thì phải chỉnh lại theo collider nhìn thấy trong Scene view. Giữ Rotation Speed bằng 0 cho hai con bọ để chúng không tự xoay.
+Nếu sprite của bạn kích thước hay scale khác mẫu thì nhớ mở Scene view đo lại `colliderRadius` cho vừa vặn nha. Anh em cũng có thể đổi tên prefab `Enemy_Insect` thành `Enemy_Generic` ngay trong Project window cho đúng vai trò mới (Unity tự giữ nguyên mọi reference).
 
-Prefab `Enemy_Insect` giờ đã chạy cho cả bọ lẫn thiên thạch, nên tên đó không còn mô tả đúng vai trò. Đổi thành `Enemy_Generic` trong Unity nếu bạn muốn, Unity sẽ giữ nguyên mọi reference.
+## Cấu hình lịch sáu wave
 
-## Một lịch sáu wave chép lại được
+Cập nhật `Waves_Level1` theo bảng sau, test trọn một vòng thấy ổn hết rồi hãy bật `Loop`:
 
 | Wave | Enemy | Count | Interval | Delay After |
 |---|---|---|---|---|
@@ -223,16 +205,12 @@ Prefab `Enemy_Insect` giờ đã chạy cho cả bọ lẫn thiên thạch, nên
 | 5 | InsectBasic | 5 | 0.5 | 0.5 |
 | 6 | Asteroid_Large | 1 | 0.8 | 3 |
 
-Mỗi dòng chỉ mang đúng một `EnemyData`. Muốn một đợt vừa có bọ vừa có thiên thạch thì để hai dòng liên tiếp với `delayAfter` của dòng trước bằng 0, chứ không có field nào trộn hai loại trong một wave.
-
-Wave 5 có `delayAfter` 0.5 để nối gần như liền vào wave 6, tạo cảm giác dồn dập trước con thiên thạch lớn. Bật Loop sau khi bạn đã xem trọn một vòng.
+Mỗi dòng chứa một `EnemyData`; muốn ghép hai loại ra sát rạt nhau thì chỉ việc đặt `delayAfter = 0` ở dòng trước (như wave 5 mình để `0.5` để nối nhanh sang cục thiên thạch khổng lồ ở wave 6).
 
 ![Lịch sáu wave đang chạy](/images/posts/unity-shmup/07/waves_07_waves.webp)
 
-Chặng này xong khi: số con và khoảng nghỉ khớp lịch, con ra khỏi khung được dọn, loại mới nhận đúng sprite cùng máu cùng collider, và tắt spawner thì chặn được lần spawn tiếp theo. Giờ bạn có một màn chơi chạy liên tục. Bài sau cho nó một điểm bắt đầu và một điểm kết thúc.
-
 ## Mã nguồn chặng này
 
-[Tải script bài 7](/downloads/shmup/lesson-07.zip) — chỉ có code và assembly definition, không kèm scene, prefab hay bộ hình trong ảnh. Nâng từ bài trước thì chép đè file cùng đường dẫn.
+[Tải script bài 7](/downloads/shmup/lesson-07.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp thì chép đè file cùng đường dẫn.
 
-Tiếp theo: [Shmup #8](/lab/unity-shmup-08-hud-game-loop).
+Địch và thiên thạch đã tràn xuống theo wave rồi, sang bài 8 dựng HUD, Game Over và Restart nha: [Shmup #8](/lab/unity-shmup-08-hud-game-loop).

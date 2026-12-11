@@ -1,56 +1,45 @@
 ---
 title: "Access modifier trong C#: public, private, protected"
-description: "Access modifier trong C# quyết định ai được đụng vào field và method: public, private, protected, và vì sao nên giấu field để dữ liệu game không bị sửa bậy."
+description: "Phạm vi truy cập của public, private, protected, internal trong C#, nguyên tắc đóng gói dữ liệu và cách dùng [SerializeField] private thay cho field public trong Unity."
 section: "Hướng đối tượng"
 order: 27
-tags: ["access modifier", "public", "private", "protected", "đóng gói"]
-image: /images/docs/csharp/access-modifier.webp
-imageIdea: "Nhân vật anime làm thủ kho ngân hàng vàng của guild: quầy trước ghi 'public' cho khách gửi rút, két sắt phía sau ghi 'private' có ổ khoá to, nhân vật đang chặn một tên trộm định thò tay vào két."
-imagePrompt: "Edit this image: the character works as a guild bank clerk. The front counter has a sign 'public: Deposit / Withdraw', and behind them a big vault door with a padlock labeled 'private gold'. The character blocks a sneaky thief reaching toward the vault. Keep the original art style, 16:9."
+tags: ["access modifier", "public", "private", "protected", "SerializeField"]
 ---
 
-Access modifier là từ khoá đặt trước field, method hay class để quyết định code nào được phép dùng nó. Ba từ bạn gặp nhiều nhất là `public`, `private` và `protected`.
+Lúc dự án mới có vài file, để biến `public` hết thấy cũng tiện. Nhưng tới lúc game lớn dần, đột nhiên thấy số vàng của người chơi bị âm mà không biết script nào vừa sửa nó, lúc đó mới thấy giá trị của access modifier.
 
-## Vấn đề: ai cũng sửa được số vàng
+Access modifier quyết định phần code nào được phép đọc, ghi hoặc gọi một field, method hay class. Khoanh vùng truy cập chặt ngay từ đầu giúp anh em lần ra bug rất nhanh, vì chỉ cần kiểm tra đúng vài method được phép chạm vào biến đó thay vì lục tung cả project.
 
-Nếu mọi field đều `public`, bất kỳ dòng code nào trong game cũng sửa thẳng được dữ liệu. Một script shop viết nhầm là người chơi có vàng âm, một script khác gán máu lên 99999.
+## Bảng phạm vi truy cập
 
-```csharp
-Player player = new Player();
-player.Gold = -500; // không ai chặn
+| Modifier | Trong cùng class | Class con | Cùng assembly (project) | Mọi nơi |
+|---|---|---|---|---|
+| `private` | Có | Không | Không | Không |
+| `protected` | Có | Có | Không | Không |
+| `internal` | Có | Nếu cùng assembly | Có | Không |
+| `public` | Có | Có | Có | Có |
 
-Console.WriteLine(player.Gold); // -500
+Nếu không ghi modifier cho field hoặc method trong class, C# mặc định là `private`. Tuy nhiên mình vẫn khuyên các bạn ghi rõ `private` ra cho dễ đọc ngay khi lướt qua file.
 
-class Player
-{
-    public int Gold = 100;
-}
-```
+## Đóng gói bằng `private` và mở cổng qua `public`
 
-Lỗi kiểu này khó tìm, vì chỗ gây sai có thể nằm ở bất cứ file nào.
-
-## `private`: chỉ dùng được bên trong class
-
-Cách đúng: giấu field bằng `private`, rồi mở ra vài method `public` có kiểm tra. Code bên ngoài muốn đổi vàng phải đi qua các method đó.
+Nếu để `public int Gold`, bất kỳ script nào trong game cũng có thể gõ `player.Gold = -500`. Cách làm an toàn là giữ field `private` bên trong, chỉ mở các method `public` có kiểm tra điều kiện đàng hoàng:
 
 ```csharp
-Player player = new Player();
+PlayerWallet wallet = new PlayerWallet();
 
-player.AddGold(50);
-Console.WriteLine(player.GetGold()); // 150
+wallet.AddGold(50);
+Console.WriteLine(wallet.GetGold());   // 150
 
-bool ok = player.SpendGold(400);
-Console.WriteLine(ok);               // False
-Console.WriteLine(player.GetGold()); // 150
+bool paid = wallet.SpendGold(400);
+Console.WriteLine(paid);               // False
+Console.WriteLine(wallet.GetGold());   // 150
 
-class Player
+class PlayerWallet
 {
     private int gold = 100;
 
-    public int GetGold()
-    {
-        return gold;
-    }
+    public int GetGold() => gold;
 
     public void AddGold(int amount)
     {
@@ -66,40 +55,22 @@ class Player
         {
             return false;
         }
+
         gold -= amount;
         return true;
     }
 }
 ```
 
-Giờ số vàng chỉ thay đổi qua `AddGold` và `SpendGold`. Có bug liên quan tới vàng thì bạn chỉ cần xem hai hàm này. Cách giấu dữ liệu rồi mở cửa có kiểm soát như vậy gọi là đóng gói (encapsulation).
+Khi code ngoài cố đụng trực tiếp vào `wallet.gold`, trình biên dịch chặn ngay bằng lỗi CS0122. Có hàng rào này rồi thì mọi thay đổi trạng thái bắt buộc phải đi qua đúng luật mà class quy định.
 
-> **Lỗi hay gặp:** gọi `player.gold` từ bên ngoài class. C# báo CS0122 "'Player.gold' is inaccessible due to its protection level". Đây không phải lỗi cần né, mà là dấu hiệu bạn nên dùng method công khai.
+## `protected`: chia sẻ riêng cho class con
 
-## `public`: ai cũng dùng được
-
-`public` mở cho mọi code bên ngoài. Dùng cho những gì class muốn cho người khác gọi: `AddGold`, `SpendGold`, `TakeDamage`. Quy tắc dễ nhớ: mặc định để `private`, chỉ mở `public` khi có lý do.
-
-Nếu không ghi gì, field và method trong class là `private`.
-
-```csharp
-class Enemy
-{
-    int hp = 30;        // giống private int hp = 30;
-    void Roar() { }     // giống private void Roar() { }
-}
-```
-
-Viết rõ `private` vẫn tốt hơn, người đọc không phải nhớ quy tắc mặc định.
-
-## `protected`: dành cho class con
-
-`protected` nằm giữa hai cái trên: bên ngoài không đụng được, nhưng class kế thừa thì dùng được. Chi tiết về kế thừa ở trang [kế thừa](/docs/csharp/ke-thua), ở đây chỉ cần thấy cách nó chặn và mở.
+`protected` đóng kín với bên ngoài y như `private`, nhưng mở cửa riêng cho class kế thừa (xem ở trang [kế thừa](/docs/csharp/ke-thua)) đọc và sửa:
 
 ```csharp
 Boss boss = new Boss();
-boss.Enrage();
-// Boss nổi giận! Máu còn 250
+boss.Enrage(); // Boss nổi giận! Máu còn 250
 
 class Enemy
 {
@@ -110,58 +81,38 @@ class Boss : Enemy
 {
     public void Enrage()
     {
-        hp /= 2; // class con dùng được field protected
+        hp /= 2;
         Console.WriteLine($"Boss nổi giận! Máu còn {hp}");
     }
 }
 ```
 
-Nếu ở trên viết `boss.hp = 0;` thì vẫn gặp CS0122, vì `protected` không mở cho code bên ngoài.
+Bên ngoài gọi `boss.hp = 0` vẫn bị CS0122 chặn lại, còn bên trong `Boss` vẫn tự chỉnh `hp` của nó bình thường.
 
-## Bảng so sánh ba modifier
+## Trong Unity: `[SerializeField] private` thay vì `public`
 
-| Modifier | Trong class | Class con | Code bên ngoài |
-|---|---|---|---|
-| `private` | Có | Không | Không |
-| `protected` | Có | Có | Không |
-| `public` | Có | Có | Có |
+Một thói quen cực kỳ phổ biến của anh em mới làm Unity là khai báo `public float moveSpeed = 5f;` chỉ để biến hiện ra trên Inspector cho dễ chỉnh. Cái giá phải trả là mọi script khác trong project đều tự do gán đè `moveSpeed`, rất dễ loạn khi nhiều người cùng làm.
 
-Viết `GetGold()` cho mỗi field khá dài dòng. C# có cú pháp gọn hơn là [property](/docs/csharp/property), trang sau sẽ nói.
-
-## Bài tập
-
-Viết class `Health` có field `private int hp = 100`, method `TakeDamage(int amount)` không cho máu xuống dưới 0, và method `GetHp()`. Cho nhân vật nhận 70 sát thương hai lần, in máu sau mỗi lần.
-
-<details>
-<summary>Xem đáp án</summary>
+Cách viết chuẩn trong Unity là giữ field `private` và gắn thêm attribute `[SerializeField]`. Inspector vẫn hiển thị và lưu dữ liệu bình thường, còn code bên ngoài không sửa bừa được. Nếu script khác cần đọc giá trị, mở thêm một [property](/docs/csharp/property) chỉ đọc là đẹp:
 
 ```csharp
-Health health = new Health();
+using UnityEngine;
 
-health.TakeDamage(70);
-Console.WriteLine(health.GetHp()); // 30
-
-health.TakeDamage(70);
-Console.WriteLine(health.GetHp()); // 0
-
-class Health
+public class PlayerMovement : MonoBehaviour
 {
-    private int hp = 100;
+    [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] private float jumpForce = 8f;
 
-    public void TakeDamage(int amount)
+    public float MoveSpeed => moveSpeed;
+
+    public void ApplySpeedBoost(float multiplier)
     {
-        hp -= amount;
-        if (hp < 0)
+        if (multiplier > 0f)
         {
-            hp = 0;
+            moveSpeed *= multiplier;
         }
-    }
-
-    public int GetHp()
-    {
-        return hp;
     }
 }
 ```
 
-</details>
+Mình hay giữ một nguyên tắc đơn giản khi viết script mới: mặc định mọi field đều `private` (thêm `[SerializeField]` nếu cần chỉnh ngoài Inspector), và chỉ để `public` những method hay property thật sự là đầu mối giao tiếp chính thức của component đó nha.

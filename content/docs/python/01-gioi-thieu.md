@@ -1,54 +1,52 @@
 ---
-title: "Giới thiệu Python"
-description: "Python là gì, vì sao nhiều người học nó đầu tiên, và Python được dùng vào đâu: viết tool, tự động hóa, script cho Blender và làm AI."
+title: "Giới thiệu Python 3"
+description: "Python là gì, vì sao nên học Python 3.12 và những ứng dụng thực tế của Python trong viết tool game, tự động hóa, script Blender và AI."
 section: "Bắt đầu"
 order: 1
-tags: ["python", "giới thiệu", "nhập môn"]
-image: /images/docs/python/gioi-thieu.webp
-imageIdea: "Nhân vật anime ôm một con trăn đồ chơi màu xanh vàng, sau lưng là bốn cánh cửa ghi 'Tool', 'Tự động', 'Blender', 'AI'."
-imagePrompt: "Edit this image: the character is hugging a cute plush python snake in blue and yellow colors, standing in front of four small doors labeled 'Tool', 'Auto', 'Blender', 'AI'. Keep the original art style, cheerful mood, 16:9."
+tags: ["python", "giới thiệu", "python 3", "nhập môn", "automation"]
 ---
 
-Python là một ngôn ngữ lập trình đọc gần giống tiếng Anh, viết ngắn và chạy ngay không cần biên dịch trước. Người mới hay chọn Python làm ngôn ngữ đầu tiên, còn người làm lâu năm dùng nó để viết mấy công cụ nhỏ cho đỡ mất thời gian làm tay.
+Hello anh em, lại là Bill đây. Chào mừng mọi người đến với bộ tài liệu Python 3.12 mà mình biên soạn cho những bạn mới nhập môn lập trình, cũng như các anh em làm game hoặc 3D muốn trang bị thêm một công cụ viết script thật nhanh gọn.
 
-## Python trông như thế nào
+Python là một ngôn ngữ lập trình thông dịch, cú pháp đọc gần như tiếng Anh và không bắt buộc khai báo kiểu dữ liệu rườm rà. Với người mới, Python giúp tập trung vào tư duy giải quyết vấn đề thay vì vật lộn với hàng tá dấu ngoặc hay lỗi biên dịch. Còn với người đã đi làm, Python giống như một con dao đa năng: đụng việc gì lặp đi lặp lại trên máy tính là lôi ra viết vài chục dòng chạy luôn.
 
-Chỗ người mới hay lo là lập trình phải có cả đống ký hiệu lạ. Với Python thì ít hơn bạn nghĩ. Đây là một chương trình hoàn chỉnh:
+## Python trông gọn tới mức nào
+
+Một chương trình Python hoàn chỉnh chỉ cần vài dòng thẳng từ trên xuống dưới, không cần khung `class`, không cần `main()`, cũng chẳng có dấu chấm phẩy cuối dòng:
 
 ```python
 hp = 100
 damage = 30
 hp = hp - damage
-print("Máu còn lại:", hp)  # Máu còn lại: 70
+
+print(f"Máu còn lại: {hp}")  # Máu còn lại: 70
 ```
 
-Không có dấu chấm phẩy cuối dòng, không có ngoặc nhọn, không phải khai báo kiểu dữ liệu. Bạn viết gì thì Python chạy từ trên xuống dưới đúng như thế.
+Nếu anh em từng tiếp xúc với C# bên Unity, có thể thấy cùng một logic nhưng viết bằng Python ngắn hơn đáng kể. Đổi lại, Python chạy chậm hơn C# và nhiều lỗi chỉ lộ ra khi chạy đúng tới dòng đó, chứ không được trình biên dịch chặn trước như C#. Vì vậy, mỗi ngôn ngữ có một đất diễn riêng.
 
-So với C#, cùng một việc thì Python thường ngắn hơn. Đổi lại, Python chạy chậm hơn và ít bắt lỗi sớm hơn, vì nó chỉ phát hiện nhiều lỗi khi chạy tới dòng đó.
+## Python được dùng ở đâu trong công việc thực tế
 
-## Python dùng vào đâu
+Trong mảng làm game, ít ai dùng Python để viết gameplay chính cho game thương mại (Unity dùng C#, Unreal dùng C++). Tuy nhiên, xoay quanh quy trình sản xuất game và phần mềm, Python xuất hiện ở khắp mọi nơi:
 
-Python không phải lựa chọn chính để làm game như Unity (Unity dùng C#). Nhưng quanh việc làm game và làm phần mềm, Python có mặt ở rất nhiều chỗ.
-
-**Viết tool nhỏ.** Đổi tên hàng trăm file ảnh, gộp file CSV cấu hình quái, kiểm tra thư mục asset có thiếu file nào không. Mấy việc này viết bằng Python mất chừng mười dòng.
+- **Viết tool xử lý asset:** Đổi tên hàng trăm file sprite, kiểm tra xem thư mục texture có ảnh nào sai kích thước không, hay xuất dữ liệu bảng cân bằng từ Excel/CSV sang JSON cho Unity đọc. Với thư viện chuẩn như `pathlib`, mấy việc này thường chỉ mất khoảng mười dòng code:
 
 ```python
-import os
+from pathlib import Path
 
-for file_name in os.listdir("sprites"):
-    if file_name.endswith(".png"):
-        print("Tìm thấy sprite:", file_name)
+sprite_dir = Path("sprites")
+for file_path in sprite_dir.glob("*.png"):
+    print("Tìm thấy sprite:", file_path.name)
 ```
 
-**Tự động hóa.** Chạy build hằng đêm, tải dữ liệu từ web về, gửi báo cáo. Việc gì lặp đi lặp lại trên máy tính đều có thể giao cho một script Python.
+- **Script trong Blender và phần mềm 3D:** Blender tích hợp sẵn Python (module `bpy`) để tạo mesh theo quy luật, gán vật liệu hàng loạt, đổi tên bone hay tự động export FBX sang Unity. Artist hay Tech Artist biết thêm Python sẽ tiết kiệm được hàng giờ bấm chuột lặp đi lặp lại.
+- **Tự động hóa tác vụ (Automation):** Kéo dữ liệu từ API, dọn dẹp thư mục build, chạy kiểm tra định kỳ hoặc gửi thông báo tự động lên Discord/Slack khi build xong.
+- **AI và xử lý dữ liệu:** Hệ sinh thái mạnh nhất của Python hiện tại nằm ở mảng dữ liệu và trí tuệ nhân tạo (PyTorch, pandas, scikit-learn, OpenCV). Khi cần thử nghiệm một mô hình nhỏ hoặc xử lý ảnh hàng loạt, gần như chắc chắn anh em sẽ đụng Python.
 
-**Script trong Blender.** Blender cho viết Python ngay trong phần mềm để tạo object, đổi vật liệu hàng loạt hay xuất model. Người làm 3D biết chút Python sẽ đỡ rất nhiều thao tác click tay.
+## Hai cách chạy code Python
 
-**AI và xử lý dữ liệu.** Hầu hết thư viện AI phổ biến (PyTorch, scikit-learn) và công cụ phân tích dữ liệu (pandas) đều viết cho Python. Muốn thử huấn luyện một model nhỏ thì gần như chắc chắn bạn sẽ gặp Python.
+Khi làm việc với Python, anh em sẽ dùng hai chế độ chính:
 
-## Chạy từng dòng hay chạy cả file
-
-Python có hai cách chạy. Cách thứ nhất là gõ `python` trong terminal để vào chế độ tương tác, gõ một dòng thì thấy kết quả ngay. Dấu `>>>` là chỗ bạn gõ:
+1. **Chế độ tương tác (REPL):** Mở terminal, gõ `python` rồi bấm Enter. Thấy dấu nhắc `>>>` hiện ra là bạn có thể gõ từng dòng và xem kết quả ngay lập tức. Rất tiện lúc cần thử nhanh một phép toán hay kiểm tra cách một hàm hoạt động:
 
 ```python
 >>> 2 + 3
@@ -57,41 +55,17 @@ Python có hai cách chạy. Cách thứ nhất là gõ `python` trong terminal 
 'SlimeSlimeSlime'
 ```
 
-Cách thứ hai là viết code vào file `.py` rồi chạy cả file. Học thử thì dùng cách một, làm tool thật thì dùng cách hai. Bài [Cài đặt Python](/docs/python/cai-dat) chỉ cách làm cả hai.
+2. **Chạy file `.py`:** Lưu toàn bộ code vào một file (ví dụ `rename_assets.py`) rồi chạy từ terminal hoặc VS Code. Mọi tool và dự án thật đều đi theo cách này.
 
-> **Lỗi hay gặp:** tìm hướng dẫn trên mạng rồi chép code Python 2, ví dụ `print "Hello"` không có ngoặc. Python 3 sẽ báo `SyntaxError: Missing parentheses in call to 'print'`. Python 2 đã ngừng hỗ trợ từ năm 2020, các bài ở đây đều dùng Python 3.12.
+Một điểm nhỏ cần nhớ khi tra cứu trên mạng: đừng chép nhầm code **Python 2** (ví dụ `print "Hello"` không có ngoặc tròn). Python 2 đã ngừng hỗ trợ từ năm 2020 rồi; nếu dán vào Python 3, máy sẽ báo ngay `SyntaxError`. Toàn bộ tài liệu ở đây đều viết và kiểm chứng trên **Python 3.12+**.
 
-## Học theo thứ tự nào
+## Lộ trình đọc bộ tài liệu
 
-Các bài trong mục Python đi từ dễ tới khó:
+Các bài viết được sắp xếp tăng dần để anh em tiện theo dõi từ con số 0:
 
-1. Cài đặt và cú pháp cơ bản: [cú pháp](/docs/python/cu-phap), [biến](/docs/python/bien).
-2. Kiểu dữ liệu: số, chuỗi, bool.
-3. Các kiểu gom nhiều giá trị: [list](/docs/python/list), tuple, set, dictionary.
-4. Điều khiển luồng: [if else](/docs/python/if-else), vòng lặp.
-5. Hàm, class, module, đọc ghi file và bắt lỗi.
+1. **Chuẩn bị môi trường và nền tảng:** [Cài đặt Python trên Windows](/docs/python/cai-dat), [Cú pháp Python](/docs/python/cu-phap).
+2. **Dữ liệu và biểu thức:** [Biến](/docs/python/bien), [Kiểu dữ liệu](/docs/python/kieu-du-lieu), [Số](/docs/python/so), [Ép kiểu](/docs/python/ep-kieu), [Chuỗi](/docs/python/chuoi), [Bool và toán tử](/docs/python/bool-va-toan-tu).
+3. **Cấu trúc gom dữ liệu:** [List](/docs/python/list), [Tuple](/docs/python/tuple), [Set](/docs/python/set), [Dictionary](/docs/python/dictionary).
+4. **Điều khiển luồng và tổ chức code:** [If else](/docs/python/if-else), vòng lặp, hàm, class, đọc ghi file và bắt lỗi.
 
-Mỗi bài có một bài tập nhỏ ở cuối. Tự gõ lại code thay vì chỉ đọc, vì tay quen thì đầu mới nhớ.
-
-## Bài tập
-
-Chưa cần cài gì. Đọc đoạn code dưới đây và đoán nó in ra gì:
-
-```python
-gold = 50
-gold = gold + 25
-print("Vàng:", gold)
-```
-
-<details>
-<summary>Xem đáp án</summary>
-
-```python
-gold = 50
-gold = gold + 25
-print("Vàng:", gold)  # Vàng: 75
-```
-
-`gold` bắt đầu là 50, cộng thêm 25 thành 75. `print` in chữ "Vàng:" rồi một dấu cách rồi tới giá trị của `gold`.
-
-</details>
+Lời khuyên duy nhất của mình trước khi bắt đầu là anh em hãy tự gõ lại các đoạn code thay vì chỉ đọc lướt. Gõ sai vài lần rồi tự sửa lỗi là cách nhớ cú pháp nhanh nhất. Giờ mình cùng sang bài [Cài đặt Python trên Windows](/docs/python/cai-dat) để dựng môi trường chạy thử luôn nhé.

@@ -1,10 +1,10 @@
 {
   "profile": {
     "name": "Bill Truong",
-    "title": "Unity Engineer · Games, XR & Tools",
+    "title": "Founder · Games, IP-to-Game & XR",
     "quote": "",
     "quoteAuthor": "",
-    "about": "Unity engineer who makes games: mobile, VR multiplayer, game jams and browser builds. I write gameplay systems, multiplayer and shaders, tune performance for Meta Quest and low-end phones, and build the tools that keep a team moving. Outside Unity I build web apps, automation pipelines and AI agents.",
+    "about": "Founder of Bill The Dev Studio and a Unity Engineer deeply passionate about games. Hands-on experience shipping mobile, Meta Quest VR, and WebGL titles, specializing in adapting creator IPs into playable game experiences alongside custom URP shaders and production tools.",
     "location": "Ho Chi Minh City, Vietnam",
     "contact": {
       "email": "billtruong003@gmail.com"
@@ -16,27 +16,23 @@
       "logo": "/image/logos/gem.webp",
       "url": "https://gem-corp.tech/",
       "role": "Senior Software Engineer",
-      "story": "Working with a client team on the design and build of a real-time data sync system for their platform.",
+      "story": "Working directly with a Seoul-based client engineering team to design and build a real-time data synchronization system for their live platform.",
       "modal_img": "/image/logos/gem.webp"
     },
     {
-      "name": "GAMELOFT",
-      "logo": "/image/logos/gameloft.webp",
-      "url": "https://www.gameloft.com/",
-      "role": "Game Developer",
-      "story": "Gameloft is where I learned how a large studio ships. I worked on the Treasure Toss and Animalody modules of Applaydu (50M+ downloads on Google Play), learned to read an unfamiliar codebase, and got used to code review and QA cycles against the licensor's standards. The photo is my desk from that time.",
-      "modal_img": "/image/life/gameloftdesk.webp",
-      "gallery": [
-        { "type": "image", "src": "/image/life/gameloftscreen.webp" },
-        { "type": "image", "src": "/image/life/gameloftdesk.webp" }
-      ]
+      "name": "CURLY BLUE",
+      "logo": "/image/logos/curlyblue.webp",
+      "url": "https://curlyblue.com/",
+      "role": "Technical Artist · Unity XR",
+      "story": "Joined as a Unity XR Developer when Shmackle still ran on flat unlit assets. I rebuilt the look with custom toon, outline, and dissolve shaders while profiling draw calls, instancing, and texture atlasing to hold 72 FPS on Quest 2 and 80–90 FPS on Quest 3. Also built Shmackle Pad (in-game tablet for customization, social, and store) and owned the cel-shading pipeline, dynamic resolution, and modular wardrobe on Teabag — earning a promotion to Technical Artist.",
+      "modal_img": "/image/life/cutoffmoment.webp"
     },
     {
       "name": "FPT IS (akaVerse)",
       "logo": "/image/logos/FPTIS.webp",
       "url": "https://fpt-is.com/",
       "role": "Unity Developer",
-      "story": "At akaVerse I moved between games, VR, digital twins and 3D tooling. For a heritage project that digitized more than 30,000 artifacts, I wrote a cleanup tool that let artists process 10 to 20 scans per batch instead of one at a time, which helped a team of 10+ artists get through the archive in about three months. I also worked on real-time data sync and VR controls for an NVIDIA Omniverse digital twin that FPT Japan showed at NVIDIA AI Summit Tokyo 2024, where Jensen Huang tried the demo. I left when the work shifted toward industrial 3D outsourcing, because I wanted to stay close to games.",
+      "story": "Built games, VR experiences, digital twins, and 3D pipeline automation in the akaVerse R&D team. Wrote a batch scan cleanup tool for a 30,000+ artifact heritage archive so 10+ artists processed 10–20 scans per batch instead of one at a time. Engineered real-time data sync and VR controls for FPT Japan's NVIDIA Omniverse digital twin at NVIDIA AI Summit Tokyo 2024 — tried live on the show floor by Jensen Huang.",
       "modal_img": "/image/life/akvdesk.webp",
       "gallery": [
         { "type": "video", "src": "https://pub-1776f9137d1f4b65986e86fb25ba33ba.r2.dev/portfolio-assets/image/life/akvgametest.mp4" },
@@ -45,80 +41,46 @@
       ]
     },
     {
-      "name": "CURLY BLUE",
-      "logo": "/image/logos/curlyblue.webp",
-      "url": "https://curlyblue.com/",
-      "role": "Unity XR Developer, then Technical Artist",
-      "story": "When I joined, Shmackle used flat unlit assets. I rebuilt the look with toon, outline and dissolve shaders, then cut draw calls, instanced and atlased until the game held its 72 FPS baseline on Quest 2 and ran at roughly 80 to 90 FPS on Quest 3. I also built the Shmackle Pad, the in-game tablet for customization, social features and the store. On Teabag I owned the cel-shading pipeline, XR dynamic resolution and the modular wardrobe system. That work got me promoted to Technical Artist.",
-      "modal_img": "/image/life/cutoffmoment.webp"
+      "name": "GAMELOFT",
+      "logo": "/image/logos/gameloft.webp",
+      "url": "https://www.gameloft.com/",
+      "role": "Game Developer",
+      "story": "Learned large-studio production discipline working on Applaydu (Ferrero's global edutainment platform). Built gameplay for the Treasure Toss and Animalody modules, navigating a mature codebase through strict code reviews and international licensor QA cycles.",
+      "modal_img": "/image/life/gameloftdesk.webp",
+      "gallery": [
+        { "type": "image", "src": "/image/life/gameloftscreen.webp" },
+        { "type": "image", "src": "/image/life/gameloftdesk.webp" }
+      ]
     },
     {
       "name": "GOLDEN SEA STUDIO",
       "logo": "/image/logos/goldensea.webp",
       "url": "",
       "role": "Unity Developer",
-      "story": "A small studio making hyper-casual games on roughly one-month cycles. Tasks came in, we agreed on scope, and I built them, including Merge Fruit from prototype to release. I learned to work fast, cut scope early and keep builds small.",
+      "story": "Shipped mobile hyper-casual games on tight one-month cycles, including taking Merge Fruit from prototype to full release. Sharpened fast scoping, clean SDK integration, and strict build-size discipline.",
       "modal_img": "/image/logos/goldensea.webp"
-    },
-    {
-      "name": "MARATHON EDU",
-      "logo": "/image/logos/marathonedu.webp",
-      "url": "https://marathon.edu.vn/",
-      "role": "CS Education Counselor",
-      "story": "Part-time. I helped students learning computer science pick a learning path and work through the problems they were stuck on.",
-      "modal_img": "/image/logos/marathonedu.webp"
     }
   ],
   "productions": [
-    {
-      "name": "KINDLY'S PROMISE",
-      "logo": "/image/life/kindlypromise.webp",
-      "url": "",
-      "at_company": "Personal project",
-      "role": "Solo developer",
-      "desc": "Narrative sci-fi adventure, vertical slice (Unity URP)",
-      "story": "A vertical slice I built alone to test stylized rendering on URP. It has a modular interaction system, a branching dialogue engine, a see-through dissolve that uses the stencil buffer to reveal the player behind walls, cel shading and interactive foliage.",
-      "modal_img": "https://pub-1776f9137d1f4b65986e86fb25ba33ba.r2.dev/portfolio-assets/image/life/kindlypromise.mp4"
-    },
     {
       "name": "SHMACKLE VR",
       "logo": "https://i.ytimg.com/vi/VX84U8ii9qs/maxresdefault.jpg",
       "url": "https://www.meta.com/experiences/shmackle-new-year/8557045787751880/",
       "at_company": "Curly Blue",
-      "role": "Unity XR Developer, then Technical Artist",
-      "desc": "Multiplayer VR social sandbox on Meta Quest",
-      "story": "I rebuilt the game's look with toon, outline and dissolve shaders while holding 72 FPS on Quest 2. I built the Shmackle Pad (the in-game tablet for customization, social and store), worked on the Shooting Range update with Photon Fusion, and added a dynamic FOV option to reduce motion sickness.",
+      "role": "Unity XR Developer → Technical Artist",
+      "desc": "Multiplayer VR sandbox on Meta Quest · 72–90 FPS",
+      "story": "Rebuilt the visual identity from flat unlit assets to custom toon, outline, and dissolve shaders while holding 72 FPS on Quest 2 and 80–90 FPS on Quest 3. Built Shmackle Pad (customization, social, and store tablet), shipped Photon Fusion Shooting Range updates, and added dynamic FOV comfort.",
       "modal_img": "https://i.ytimg.com/vi/VX84U8ii9qs/maxresdefault.jpg"
     },
     {
-      "name": "ANIMAL PUSH ROYALE",
-      "logo": "https://vumbnail.com/1029371396.jpg",
-      "url": "https://vnexpress.net/cong-nghe/vgv-2024/du-an/animal-push-royale-106",
-      "at_company": "FPT IS (akaVerse)",
-      "role": "Unity Developer",
-      "desc": "Top 6, Vietnam GameVerse 2024",
-      "story": "I worked on gameplay, onboarding, UI, shaders and performance. When the project lost its level lead, I took over more of the game and made the technical and gameplay calls. It reached the Top 6 at Vietnam GameVerse 2024.",
-      "modal_img": "https://pub-1776f9137d1f4b65986e86fb25ba33ba.r2.dev/portfolio-assets/image/life/APR.mp4"
-    },
-    {
-      "name": "BILL BIOME SHADER",
-      "logo": "https://raw.githubusercontent.com/billtruong003/Bill-Biome-Shader/main/Screenshots/biome.png",
-      "url": "https://github.com/billtruong003/Bill-Biome-Shader",
-      "at_company": "Open source",
-      "role": "Author",
-      "desc": "Stylized environment shaders for URP",
-      "story": "This suite uses GPU instancing for dense environments, with interactive foliage and an in-editor painting tool.",
-      "modal_img": "https://raw.githubusercontent.com/billtruong003/Bill-Biome-Shader/main/Screenshots/biome.png"
-    },
-    {
-      "name": "BILL SSOUTLINE",
-      "logo": "/image/proj/ssoutline.webp",
-      "url": "https://github.com/billtruong003/Bill-SSOutline",
-      "at_company": "Open source",
-      "role": "Author",
-      "desc": "Screen-space outline, URP Render Graph",
-      "story": "A screen-space outline render feature built on URP's Render Graph. A plain Sobel pass draws lines where objects overlap; I added depth and normal sensitivity checks to remove those artifacts.",
-      "modal_img": "/image/proj/ssoutline.webp"
+      "name": "APPLAYDU",
+      "logo": "/image/life/gameloftscreen.webp",
+      "url": "https://play.google.com/store/apps/details?id=com.ferrero.applayduGP&pcampaignid=web_share",
+      "at_company": "Gameloft",
+      "role": "Game Developer",
+      "desc": "Ferrero's global edutainment platform · Gameplay modules",
+      "story": "Implemented gameplay for the Treasure Toss and Animalody modules, iterating alongside designers and QA to pass strict Ferrero licensor approval.",
+      "modal_img": "https://pub-1776f9137d1f4b65986e86fb25ba33ba.r2.dev/portfolio-assets/image/life/APD.mp4"
     },
     {
       "name": "AKAVERSE TWIN",
@@ -126,19 +88,49 @@
       "url": "https://akaverse.net/",
       "at_company": "FPT IS (akaVerse)",
       "role": "Unity Developer",
-      "desc": "Digital twin on NVIDIA Omniverse",
-      "story": "I worked on real-time data sync and VR controls for an Omniverse digital twin demo. FPT Japan presented it at NVIDIA AI Summit Tokyo 2024, and Jensen Huang tried it on the show floor.",
+      "desc": "NVIDIA Omniverse digital twin · AI Summit Tokyo 2024",
+      "story": "Built real-time data synchronization and VR interaction controls for FPT Japan's Omniverse digital twin showcase at NVIDIA AI Summit Tokyo 2024, where Jensen Huang tested the demo live.",
       "modal_img": "/image/life/nvdiasummit.webp"
     },
     {
-      "name": "APPLAYDU",
-      "logo": "https://www.globalbrandsmagazine.com/wp-content/uploads/2024/11/Applaydu.webp",
-      "url": "https://play.google.com/store/apps/details?id=com.ferrero.applayduGP&pcampaignid=web_share",
-      "at_company": "Gameloft",
-      "role": "Game Developer",
-      "desc": "Ferrero's edutainment app, 50M+ downloads",
-      "story": "I wrote gameplay for the Treasure Toss and Animalody modules and iterated on them with designers and QA until they met the licensor's bar.",
-      "modal_img": "https://pub-1776f9137d1f4b65986e86fb25ba33ba.r2.dev/portfolio-assets/image/life/APD.mp4"
+      "name": "ANIMAL PUSH ROYALE",
+      "logo": "https://vumbnail.com/1029371396.jpg",
+      "url": "https://vnexpress.net/cong-nghe/vgv-2024/du-an/animal-push-royale-106",
+      "at_company": "FPT IS (akaVerse)",
+      "role": "Unity Developer",
+      "desc": "Mobile party brawler · Top 6 Vietnam GameVerse 2024",
+      "story": "Owned gameplay systems, onboarding, UI, stylized shaders, and mobile optimization — stepping up to lead core gameplay and technical calls through the Top 6 finals at Vietnam GameVerse 2024.",
+      "modal_img": "https://pub-1776f9137d1f4b65986e86fb25ba33ba.r2.dev/portfolio-assets/image/life/APR.mp4"
+    },
+    {
+      "name": "KINDLY'S PROMISE",
+      "logo": "/image/life/kindlypromise.webp",
+      "url": "",
+      "at_company": "Personal Project",
+      "role": "Solo Developer",
+      "desc": "Stylized URP sci-fi vertical slice",
+      "story": "Solo vertical slice built to push stylized URP rendering: stencil-buffer see-through dissolve when walls occlude the player, cel shading, interactive foliage, modular interactions, and a branching dialogue engine.",
+      "modal_img": "https://pub-1776f9137d1f4b65986e86fb25ba33ba.r2.dev/portfolio-assets/image/life/kindlypromise.mp4"
+    },
+    {
+      "name": "BILL BIOME SHADER",
+      "logo": "https://raw.githubusercontent.com/billtruong003/Bill-Biome-Shader/main/Screenshots/biome.png",
+      "url": "https://github.com/billtruong003/Bill-Biome-Shader",
+      "at_company": "Open Source",
+      "role": "Author",
+      "desc": "GPU-instanced stylized environment shaders for URP",
+      "story": "Open-source URP shader suite pairing GPU instancing for dense grass and foliage with player interaction and an in-editor biome painting workflow.",
+      "modal_img": "https://raw.githubusercontent.com/billtruong003/Bill-Biome-Shader/main/Screenshots/biome.png"
+    },
+    {
+      "name": "BILL SSOUTLINE",
+      "logo": "/image/proj/ssoutline.webp",
+      "url": "https://github.com/billtruong003/Bill-SSOutline",
+      "at_company": "Open Source",
+      "role": "Author",
+      "desc": "Artifact-free screen-space outlines on URP Render Graph",
+      "story": "Screen-space outline Render Feature built directly on URP Render Graph, adding tuned depth and normal sensitivity thresholds to eliminate double-edge artifacts on overlapping geometry.",
+      "modal_img": "/image/proj/ssoutline.webp"
     }
   ],
   "socials": [
@@ -171,28 +163,7 @@
       "priority": "sm"
     }
   ],
-  "feed": [
-    { "html": "<iframe src=\"https://www.facebook.com/plugins/post.php?href=https%3A%2F%2Fwww.facebook.com%2Fbillthedev%2Fposts%2Fpfbid027WXF58o1ardCRKoP2PfE4NuwLX7je4gShNKnBUfmMyhW5ADyDNJUtamsy6YMPpSpl&show_text=true&width=500\" width=\"100%\" height=\"787\" style=\"border:none;overflow:hidden\" scrolling=\"no\" frameborder=\"0\" allowfullscreen=\"true\" allow=\"autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share\"></iframe>", "date": "2026-04-10" },
-    { "html": "<iframe src=\"https://www.facebook.com/plugins/post.php?href=https%3A%2F%2Fwww.facebook.com%2Fbillthedev%2Fposts%2Fpfbid0VThGiJ2snYnvgkN3Xb6bFJTDjHHjQ5wJ9CeKo9gmzppcRU6YehPxPaK1MPDe9oRUl&show_text=true&width=500\" width=\"100%\" height=\"250\" style=\"border:none;overflow:hidden\" scrolling=\"no\" frameborder=\"0\" allowfullscreen=\"true\" allow=\"autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share\"></iframe>", "date": "2026-04-09" },
-    { "html": "<iframe width='100%' height='250' src='https://www.youtube.com/embed/JUhvMsKml0w' title='Level 1 Noob vs Level 100 AI Boss' frameborder='0' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' allowfullscreen></iframe>", "date": "2026-04-08" },
-    { "html": "<iframe width='100%' height='250' src='https://www.youtube.com/embed/8sDJ6ZWEkHY' title='AI Training 10000 Agents' frameborder='0' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' allowfullscreen></iframe>", "date": "2026-04-07" },
-    { "html": "<iframe width='100%' height='250' src='https://www.youtube.com/embed/SrjbcUtLn3c' title='Battle Talent VR' frameborder='0' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' allowfullscreen></iframe>", "date": "2026-04-05" },
-    { "html": "<iframe width='100%' height='250' src='https://www.youtube.com/embed/hcTDZr14Yl8' title='VR Dungeon Crawler' frameborder='0' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' allowfullscreen></iframe>", "date": "2026-04-04" },
-    { "html": "<iframe width='100%' height='250' src='https://www.youtube.com/embed/bXLaAXzBhPE' title='The Walking Dead PCVR' frameborder='0' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' allowfullscreen></iframe>", "date": "2026-04-03" },
-    { "html": "<iframe src='https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7370150773374111744?collapsed=1' height='520' width='100%' frameborder='0' allowfullscreen title='Embedded post'></iframe>", "date": "2025-06-15" },
-    { "html": "<iframe src='https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7366030027659862017?collapsed=1' height='541' width='100%' frameborder='0' allowfullscreen title='Embedded post'></iframe>", "date": "2025-06-05" },
-    { "html": "<iframe src='https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7363939251203305474?collapsed=1' height='541' width='100%' frameborder='0' allowfullscreen title='Embedded post'></iframe>", "date": "2025-05-28" },
-    { "html": "<iframe src='https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7356107727720386560?collapsed=1' height='499' width='100%' frameborder='0' allowfullscreen title='Embedded post'></iframe>", "date": "2025-05-10" },
-    { "html": "<iframe src='https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7355766374926880769?collapsed=1' height='541' width='100%' frameborder='0' allowfullscreen title='Embedded post'></iframe>", "date": "2025-05-08" },
-    { "html": "<iframe src=\"https://www.facebook.com/plugins/post.php?href=https%3A%2F%2Fwww.facebook.com%2Fbillthedev%2Fposts%2Fpfbid02kw7k8P36QMnUHbGzwzpzMhJBK3EaWQscPVHrtWyMScDWDw9PDVN8ituzDL4cyyAwl&show_text=true&width=500\" width=\"100%\" height=\"600\" style=\"border:none;overflow:hidden\" scrolling=\"no\" frameborder=\"0\" allowfullscreen=\"true\" allow=\"autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share\"></iframe>", "date": "2025-04-20" },
-    { "html": "<iframe src=\"https://www.facebook.com/plugins/post.php?href=https%3A%2F%2Fwww.facebook.com%2Fbillthedev%2Fposts%2Fpfbid06fkUEzDHWRpZpsXRZTsio8bmEDeYnPoCddGDed7dbBqcCdRE5FppeGwkAHkkoGNfl&show_text=true&width=500\" width=\"100%\" height=\"650\" style=\"border:none;overflow:hidden\" scrolling=\"no\" frameborder=\"0\" allowfullscreen=\"true\" allow=\"autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share\"></iframe>", "date": "2025-04-10" },
-    { "html": "<iframe src=\"https://www.facebook.com/plugins/post.php?href=https%3A%2F%2Fwww.facebook.com%2Fbillthedev%2Fposts%2Fpfbid025fRxMYHUL3w12mLrCJt2phQJaH5t9hR6n4VAqDe7qePdyNUZrNWWibwAveAgTWNYl&show_text=true&width=500\" width=\"100%\" height=\"550\" style=\"border:none;overflow:hidden\" scrolling=\"no\" frameborder=\"0\" allowfullscreen=\"true\" allow=\"autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share\"></iframe>", "date": "2025-03-25" },
-    { "html": "<iframe src='https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7345141773809197058?collapsed=1' height='541' width='100%' frameborder='0' allowfullscreen title='Embedded post'></iframe>", "date": "2025-03-15" },
-    { "html": "<iframe width='100%' height='250' src='https://www.youtube.com/embed/nvj0qp_HsVs' title='Devlog #1' frameborder='0' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture' allowfullscreen></iframe>", "date": "2025-02-20" },
-    { "html": "<iframe width='100%' height='250' src='https://www.youtube.com/embed/pHKPqSQAeHo' title='Animator Guide' frameborder='0' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture' allowfullscreen></iframe>", "date": "2025-01-15" },
-    { "html": "<iframe width='100%' height='250' src='https://www.youtube.com/embed/yz146ZGkUxg' title='Unity Combo Guide' frameborder='0' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture' allowfullscreen></iframe>", "date": "2024-12-10" },
-    { "html": "<iframe src='https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7247097126483058688?collapsed=1' height='541' width='100%' frameborder='0' allowfullscreen title='Embedded post'></iframe>", "date": "2024-10-15" }
-  ],
+  "feed": [],
   "experience": {
     "dev": [
       {
@@ -200,24 +171,25 @@
         "company": "GEM Corporation",
         "location": "Seoul, South Korea",
         "period": "Jul 2026 - Present",
-        "desc": "Client project: designing and building a real-time data sync system.",
+        "desc": "Designing and shipping a real-time data synchronization system with a Seoul-based client engineering team.",
         "achievements": [
-          "Designing the architecture of a live data synchronization system for the client's platform.",
-          "Working directly with the client's engineering team."
-        ]
+          "Architecting live data synchronization pipelines for the client's production platform.",
+          "Collaborating directly with client engineers on system design, reliability, and delivery."
+        ],
+        "skills": ["System Design", "Real-time Sync", "TypeScript", "C#"]
       },
       {
         "role": "Technical Artist (promoted from Unity XR Developer)",
         "company": "CurlyBlue",
         "location": "Ho Chi Minh City, Vietnam",
         "period": "Apr 2025 - Jul 2026",
-        "desc": "Multiplayer VR games for Meta Quest (Shmackle, Teabag), focused on gameplay systems, rendering and performance.",
+        "desc": "Multiplayer Meta Quest VR titles (Shmackle, Teabag) — owning stylized rendering, XR performance, and gameplay systems.",
         "achievements": [
-          "Rebuilt Shmackle's visuals with toon, outline and dissolve shaders (HLSL, Shader Graph).",
-          "Held the 72 FPS baseline on Quest 2 and reached 80 to 90 FPS on Quest 3 through draw-call reduction, GPU instancing and texture atlasing.",
-          "Built the Shmackle Pad, the in-game tablet for customization, social features and the store.",
-          "Worked on the Shooting Range update with Photon Fusion and added a dynamic FOV option against motion sickness.",
-          "On Teabag, owned the cel-shading pipeline, XR dynamic resolution and the modular wardrobe system."
+          "Rebuilt Shmackle's look with custom HLSL & Shader Graph toon, outline, and dissolve shaders.",
+          "Held 72 FPS on Quest 2 and pushed Quest 3 to 80–90 FPS via draw-call reduction, GPU instancing, and texture atlasing.",
+          "Engineered Shmackle Pad, the spatial in-game tablet powering customization, social features, and the store.",
+          "Shipped Photon Fusion Shooting Range updates and added dynamic FOV comfort to curb VR motion sickness.",
+          "Owned Teabag's cel-shading pipeline, XR dynamic resolution, and modular wardrobe system."
         ],
         "skills": ["Unity", "C#", "HLSL", "URP", "Photon Fusion", "PlayFab", "Meta Quest"]
       },
@@ -226,12 +198,12 @@
         "company": "FPT IS (akaVerse)",
         "location": "Ho Chi Minh City, Vietnam",
         "period": "May 2024 - Apr 2025",
-        "desc": "Games, VR, digital twins and 3D production tools in the akaVerse R&D team.",
+        "desc": "Games, VR, NVIDIA Omniverse digital twins, and 3D pipeline tooling inside the akaVerse R&D team.",
         "achievements": [
-          "Wrote a scan cleanup and batch tool for a heritage project with 30,000+ artifacts; artists went from one scan at a time to 10 to 20 per batch.",
-          "Worked on real-time data sync and VR controls for an NVIDIA Omniverse digital twin, shown by FPT Japan at NVIDIA AI Summit Tokyo 2024.",
-          "Built a configurable 3D bin-packing system for truck and container loading (DENSO logistics).",
-          "Worked on gameplay, UI, shaders and performance for Animal Push Royale (Top 6, Vietnam GameVerse 2024)."
+          "Built a batch scan-cleanup pipeline for 30,000+ heritage artifacts, scaling 10+ artists from 1 scan at a time to 10–20 per batch.",
+          "Engineered real-time data sync and VR controls for an NVIDIA Omniverse digital twin showcased by FPT Japan at NVIDIA AI Summit Tokyo 2024.",
+          "Developed a configurable 3D bin-packing simulation for truck and container loading (DENSO logistics).",
+          "Built gameplay, UI, shaders, and performance passes for Animal Push Royale (Top 6, Vietnam GameVerse 2024)."
         ],
         "skills": ["Unity", "C#", "Python", "NVIDIA Omniverse", "Blender", "VR"]
       },
@@ -240,10 +212,10 @@
         "company": "Golden Sea Studio",
         "location": "Ho Chi Minh City, Vietnam",
         "period": "Jan 2024 - Mar 2024",
-        "desc": "Hyper-casual mobile games on roughly one-month cycles.",
+        "desc": "Fast-turnaround mobile hyper-casual titles on one-month production cycles.",
         "achievements": [
-          "Took Merge Fruit (Suika-style) from prototype to release.",
-          "Integrated ad and analytics SDKs and kept build sizes small."
+          "Shipped Merge Fruit (Suika-style puzzle) from first prototype to full store release.",
+          "Integrated ad/analytics SDKs while keeping mobile build footprints lean."
         ],
         "skills": ["Unity", "C#", "Mobile"]
       },
@@ -252,10 +224,10 @@
         "company": "Gameloft Vietnam",
         "location": "Ho Chi Minh City, Vietnam",
         "period": "Jun 2023 - Dec 2023",
-        "desc": "Applaydu, Ferrero's edutainment app (50M+ downloads).",
+        "desc": "Applaydu — Ferrero's global edutainment platform.",
         "achievements": [
-          "Wrote gameplay for the Treasure Toss and Animalody modules.",
-          "Worked in Scrum with code review and QA against the licensor's standards."
+          "Implemented gameplay for the Treasure Toss and Animalody modules.",
+          "Shipped inside Scrum workflows with peer code reviews and strict licensor QA gates."
         ],
         "skills": ["Unity", "C#", "Scrum", "Jira", "GitLab"]
       }
@@ -266,31 +238,30 @@
         "company": "FullHouseDev",
         "location": "Remote",
         "period": "Sep 2024 - Jul 2026",
-        "desc": "Part-time. Taught Unity and game development through hands-on projects, and reviewed student code."
+        "desc": "Part-time instructor teaching Unity and C# through end-to-end playable game builds and direct code reviews."
       },
       {
         "role": "CS Education Counselor",
         "company": "Marathon Education",
         "location": "Ho Chi Minh City, Vietnam",
         "period": "Mar 2023 - Jun 2026",
-        "desc": "Part-time. Helped students learning computer science choose a learning path and work through problems."
+        "desc": "Part-time advisor helping computer science students structure learning paths and unblock technical projects."
       },
       {
         "role": "IT Teacher",
         "company": "DigiUni Vietnam",
         "location": "Ho Chi Minh City, Vietnam",
         "period": "Jul 2022 - Jun 2024",
-        "desc": "Part-time while at university. Started as a teaching assistant, then taught programming, game development and 3D basics.",
+        "desc": "Part-time during university: progressed from teaching assistant to teaching programming, game development, and 3D fundamentals.",
         "achievements": [
-          "Paid my own way through the first years of university.",
-          "Learned to explain code simply and debug together with students."
+          "Self-funded early university years while building a habit of explaining complex code plainly."
         ]
       }
     ]
   },
   "education": [
     {
-      "degree": "Software Engineering",
+      "degree": "B.S. in Software Engineering",
       "school": "FPT University",
       "period": "Since 2022",
       "desc": "30% Talent Scholarship.",
@@ -303,8 +274,8 @@
       "desc": "GPA 9.2/10.",
       "achievements": [
         "President of Pacific House.",
-        "Two silver medals, Ivy Prep English Debate.",
-        "First prize, Christmas Game Coding Competition."
+        "First Prize, Christmas Game Coding Competition.",
+        "Two Silver Medals, Ivy Prep English Debate."
       ]
     }
   ],
@@ -312,50 +283,30 @@
     {
       "name": "Languages",
       "level": "",
-      "desc": "C#, Python, HLSL, TypeScript/JavaScript."
+      "desc": "C#, HLSL, Python, TypeScript / JavaScript."
     },
     {
-      "name": "Unity",
+      "name": "Unity & Rendering",
       "level": "",
-      "desc": "Unity 2022 LTS / Unity 6, URP, Shader Graph, editor tooling, profiling and optimization, Meta Quest."
+      "desc": "Unity 6 / 2022 LTS, URP Render Graph, Shader Graph, profiling & GPU instancing, Meta Quest XR."
     },
     {
-      "name": "Multiplayer & real-time data",
+      "name": "Multiplayer & Real-time",
       "level": "",
       "desc": "Photon Fusion, PlayFab, real-time data sync, NVIDIA Omniverse."
     },
     {
-      "name": "Web, automation & AI",
+      "name": "Tooling, Web & AI",
       "level": "",
-      "desc": "Next.js/React, Node.js, Python automation, Blender Python API, Claude Agent SDK, MCP."
+      "desc": "Unity Editor extensions, Blender Python API, Next.js / React, Node.js, Claude Agent SDK & MCP."
     },
     {
-      "name": "Team",
+      "name": "Production",
       "level": "",
-      "desc": "Git/GitLab, Jira, Scrum, technical writing, teaching and code review."
+      "desc": "Git / GitLab, Jira, Scrum, technical writing, mentoring, and code review."
     }
   ],
   "portfolio": [
-    {
-      "id": 1,
-      "title": "DevSprint",
-      "category": "web",
-      "type": "image",
-      "src": "/image/proj/billdevsprint.webp",
-      "url": "https://github.com/billtruong003/Bill-DevSprint",
-      "tags": ["React", "Web App"],
-      "description": "A sprint board web app built in 48 hours: drag-and-drop tasks, themes and Google Drive sync."
-    },
-    {
-      "id": 2,
-      "title": "Responsive WebGL Template",
-      "category": "tool",
-      "type": "image",
-      "src": "https://raw.githubusercontent.com/billtruong003/Responsive-WebGL-Template/main/BillTheDevSample/Visualize/show-case.gif",
-      "url": "https://github.com/billtruong003/Responsive-WebGL-Template",
-      "tags": ["Unity WebGL", "Open Source", "UI/UX"],
-      "description": "Open-source fix for WebGL responsiveness across devices, including custom loading."
-    },
     {
       "id": 3,
       "title": "Bill Biome Shader",
@@ -363,8 +314,48 @@
       "type": "image",
       "src": "https://raw.githubusercontent.com/billtruong003/Bill-Biome-Shader/main/Screenshots/biome.png",
       "url": "https://github.com/billtruong003/Bill-Biome-Shader",
-      "tags": ["HLSL", "GPU Instancing", "Stylized"],
-      "description": "Environment suite with instancing, interactive elements, and painting tools."
+      "tags": ["HLSL", "GPU Instancing", "URP"],
+      "description": "GPU-instanced stylized grass and environment shader suite for URP with player interaction and an in-editor painting tool."
+    },
+    {
+      "id": 6,
+      "title": "Bill SSOutline (URP)",
+      "category": "shader",
+      "type": "image",
+      "src": "/image/proj/ssoutline.webp",
+      "url": "https://github.com/billtruong003/Bill-SSOutline",
+      "tags": ["URP Render Graph", "HLSL", "Post-Process"],
+      "description": "Screen-space outline Render Feature on URP Render Graph with depth and normal thresholds to keep overlapping silhouettes clean."
+    },
+    {
+      "id": 17,
+      "title": "Stylized Toon World Kit",
+      "category": "shader",
+      "type": "image",
+      "src": "/image/proj/toonkit.webp",
+      "url": "https://github.com/billtruong003/stylized-toon-world-kit",
+      "tags": ["URP", "HLSL", "Toon", "Active"],
+      "description": "Modular URP stylized shader kit (cel lighting, rim, outline, environment) engineered as a production-ready Unity asset."
+    },
+    {
+      "id": 18,
+      "title": "Pro Origin Tools",
+      "category": "tool",
+      "type": "image",
+      "src": "/image/proj/origin-tools.webp",
+      "url": "https://superhivemarket.com/products/pro-origin-tools",
+      "tags": ["Blender API", "Python", "Commercial Add-on"],
+      "description": "Commercial Blender add-on on Superhive: detects separate mesh islands, snaps one-click door/lid hinges, and runs in batch or scripts."
+    },
+    {
+      "id": 16,
+      "title": "Lucy: Personal AI Agent",
+      "category": "tool",
+      "type": "web",
+      "src": "/image/proj/lucy.webp",
+      "url": "https://billtruong003.github.io/lucy-showcase/",
+      "tags": ["Claude Agent SDK", "MCP", "SQLite Vector"],
+      "description": "24/7 personal AI agent running on a VPS over Telegram with hybrid FTS + vector SQLite memory, MCP tool execution, and command guardrails."
     },
     {
       "id": 4,
@@ -374,7 +365,29 @@
       "src": "https://vumbnail.com/1029371396.jpg",
       "url": "https://vnexpress.net/cong-nghe/vgv-2024/du-an/animal-push-royale-106",
       "tags": ["GameVerse 2024 Top 6", "Mobile", "Optimization"],
-      "description": "Mobile party brawler from FPT IS. I worked on gameplay, UI, shaders and performance, and took over game decisions when the level lead left."
+      "description": "Mobile party brawler at FPT IS. Owned gameplay, onboarding, stylized shaders, and performance passes through Top 6 finals."
+    },
+    {
+      "id": 19,
+      "title": "Timeless Soul",
+      "category": "game",
+      "type": "image",
+      "src": "/webgl-games/zeno/thumbnail.png",
+      "url": "/arcade?game=zeno",
+      "tags": ["Unity Jam 2025", "VAT", "Roguelite"],
+      "description": "Top-down horde roguelite where each death leaves a permanent Soul Grave ally. Built with occlusion map baking, vertex animation textures, and kaiju bosses.",
+      "gameId": "zeno"
+    },
+    {
+      "id": 20,
+      "title": "Zombie War",
+      "category": "game",
+      "type": "image",
+      "src": "/webgl-games/zombie-war/thumbnail.webp",
+      "url": "/arcade?game=zombie-war",
+      "tags": ["Top-Down Shooter", "Unity WebGL", "Campaign"],
+      "description": "Stylized top-down survival shooter with modular weapons, multi-stage campaign waves, boss encounters, and live browser WebGL playback.",
+      "gameId": "zombie-war"
     },
     {
       "id": 5,
@@ -383,59 +396,18 @@
       "type": "image",
       "src": "/image/proj/atlasbaker.webp",
       "url": "https://github.com/billtruong003/TextureBake",
-      "tags": ["Python", "Blender API", "Automation"],
-      "description": "Blender tool for texture atlasing with UV optimization."
+      "tags": ["Python", "Blender API", "Draw Calls"],
+      "description": "Automated Blender texture atlasing and UV packing script built to cut draw calls for mobile and Quest VR scenes."
     },
     {
-      "id": 18,
-      "title": "Pro Origin Tools",
+      "id": 2,
+      "title": "Responsive WebGL Template",
       "category": "tool",
       "type": "image",
-      "src": "/image/proj/origin-tools.webp",
-      "url": "https://superhivemarket.com/products/pro-origin-tools",
-      "tags": ["Blender", "Python", "Add-on", "SuperHive"],
-      "description": "A paid Blender add-on on Superhive for setting object origins. It finds separate mesh islands, adds a one-click hinge for doors and lids, and works in batch or from scripts."
-    },
-    {
-      "id": 6,
-      "title": "Bill SSOutline (URP)",
-      "category": "shader",
-      "type": "image",
-      "src": "/image/proj/ssoutline.webp",
-      "url": "https://github.com/billtruong003/Bill-SSOutline",
-      "tags": ["URP", "Render Feature", "HLSL"],
-      "description": "Screen-space outline on URP Render Graph, with depth and normal checks so lines stay clean where objects overlap."
-    },
-    {
-      "id": 7,
-      "title": "MemeCrawler AI",
-      "category": "tool",
-      "type": "web",
-      "src": "/image/proj/memecrawler.webp",
-      "url": "https://github.com/billtruong003/MemeCrawler",
-      "tags": ["Python", "AI", "Automation"],
-      "description": "Scrapes memes and sorts them into categories with an AI model."
-    },
-    {
-      "id": 8,
-      "title": "Sketchfab Gallery",
-      "category": "web",
-      "type": "web",
-      "src": "/image/proj/sketchfabgallery.webp",
-      "url": "https://billtruong003.github.io/SketchFabGallery/",
-      "tags": ["REST API", "3D Web", "JavaScript"],
-      "description": "Dynamic 3D model gallery using Sketchfab API."
-    },
-    {
-      "id": 9,
-      "title": "Food Ping Pong",
-      "category": "game",
-      "type": "image",
-      "src": "https://raw.githubusercontent.com/billtruong003/Food-Ping-Pong/main/Assets/Scenes/Resources/IconGame/project.png",
-      "url": "https://billtruong003.itch.io/dragslice-culinary-journey",
-      "tags": ["Hyper Casual", "Touch Input", "Physics", "2D"],
-      "description": "A small mobile arcade game: drag to slice food, physics does the rest.",
-      "gameId": "food-ping-pong"
+      "src": "https://raw.githubusercontent.com/billtruong003/Responsive-WebGL-Template/main/BillTheDevSample/Visualize/show-case.gif",
+      "url": "https://github.com/billtruong003/Responsive-WebGL-Template",
+      "tags": ["Unity WebGL", "Open Source", "Viewport"],
+      "description": "Drop-in Unity WebGL template handling aspect ratios, mobile viewports, and custom loading bars cleanly."
     },
     {
       "id": 10,
@@ -444,28 +416,19 @@
       "type": "image",
       "src": "https://raw.githubusercontent.com/billtruong003/SceneSwitcherToolUnity/main/Editor/Resources/Image/UIPick.png",
       "url": "https://github.com/billtruong003/SceneSwitcherToolUnity",
-      "tags": ["Editor Extension", "Productivity"],
-      "description": "Unity extension for quick scene management."
+      "tags": ["Unity Editor", "C#", "Productivity"],
+      "description": "Lightweight Unity Editor extension for instant fuzzy search and one-click scene switching without hunting through folders."
     },
     {
-      "id": 11,
-      "title": "Video to Subtitle",
-      "category": "tool",
+      "id": 14,
+      "title": "Merge Fruit",
+      "category": "game",
       "type": "image",
-      "src": "/image/proj/video-to-subtitle.webp",
-      "url": "https://github.com/billtruong003/video-to-subtitle-converter",
-      "tags": ["Python", "Whisper AI", "FFmpeg"],
-      "description": "Pipeline for transcription and subtitle integration."
-    },
-    {
-      "id": 12,
-      "title": "Chatbot Gemini API",
-      "category": "web",
-      "type": "image",
-      "src": "https://raw.githubusercontent.com/billtruong003/ChatBotGeminiAPIs/main/billGemini.png",
-      "url": "https://github.com/billtruong003/ChatBotGeminiAPIs",
-      "tags": ["Gemini API", "Generative AI"],
-      "description": "Chat app with markdown and audio support."
+      "src": "/webgl-games/mushroom-game/mushroom.webp",
+      "url": "/arcade?game=merge-fruit",
+      "tags": ["Shipped", "Mobile", "WebGL"],
+      "description": "Suika-style physics merge puzzle shipped from first prototype to release at Golden Sea Studio — playable directly in Game Arcade.",
+      "gameId": "merge-fruit"
     },
     {
       "id": 13,
@@ -474,50 +437,8 @@
       "type": "image",
       "src": "https://img.itch.zone/aW1hZ2UvMjkxNDU2Ni8xNzQ3MzE3MS5naWY=/347x500/VMCmnV.gif",
       "url": "https://soratheweeb.itch.io/puffy-gmtk-jam-2024",
-      "tags": ["GMTK Jam", "Puzzle", "Soft Body"],
-      "description": "GMTK Game Jam 2024 team entry: a platformer where you change size to solve puzzles."
-    },
-    {
-      "id": 14,
-      "title": "Merge Fruit",
-      "category": "game",
-      "type": "image",
-      "src": "/webgl-games/mushroom-game/mushroom.webp",
-      "url": "",
-      "tags": ["Hyper Casual", "Suika-like", "Mobile", "Shipped"],
-      "description": "Suika-style merge puzzle I took from prototype to release at Golden Sea Studio. Drop fruits, merge them into bigger ones.",
-      "gameId": "merge-fruit"
-    },
-    {
-      "id": 15,
-      "title": "Brush Hit",
-      "category": "game",
-      "type": "image",
-      "src": "/webgl-games/brush-hit/thumbnail.webp",
-      "url": "",
-      "tags": ["Hyper Casual", "Clone study", "Mobile"],
-      "description": "A clone of Voodoo's Brush Hit that I built to study one-tap hyper-casual feel, as a showcase for my Gameloft application.",
-      "gameId": "brush-hit"
-    },
-    {
-      "id": 16,
-      "title": "Lucy: Personal AI Agent",
-      "category": "tool",
-      "type": "web",
-      "src": "/image/proj/lucy.webp",
-      "url": "https://billtruong003.github.io/lucy-showcase/",
-      "tags": ["AI Agent", "Claude Agent SDK", "Long-term Memory", "Automation"],
-      "description": "A personal AI agent that runs 24/7 on a small VPS and talks over Telegram. It keeps long-term memory in SQLite (full-text plus vector search), uses tools for files, web and git through MCP, and blocks dangerous commands. Built solo on the Claude Agent SDK."
-    },
-    {
-      "id": 17,
-      "title": "Stylized Toon World Kit",
-      "category": "shader",
-      "type": "image",
-      "src": "/image/proj/toonkit.webp",
-      "url": "https://github.com/billtruong003/stylized-toon-world-kit",
-      "tags": ["URP", "HLSL", "Toon", "In Development"],
-      "description": "A modular URP toon and stylized shader kit (lighting, outline, rim, environment) built as a sellable Unity asset. Currently in active development."
+      "tags": ["GMTK Jam 2024", "Soft Body", "Puzzle"],
+      "description": "48-hour GMTK Game Jam 2024 platformer built around real-time scale shifting and soft-body physics puzzles."
     }
   ],
   "testimonials": [
@@ -544,36 +465,36 @@
   ],
   "certifications": [
     {
-      "name": "Vietnam GameVerse 2024, Top 6 (Animal Push Royale)",
-      "issuer": "VnExpress",
+      "name": "Top 6 Finalist — Animal Push Royale",
+      "issuer": "Vietnam GameVerse 2024 (VnExpress)",
       "date": "2024",
       "url": "https://vnexpress.net/cong-nghe/vgv-2024/du-an/animal-push-royale-106"
     },
     {
-      "name": "IELTS 6.0",
-      "issuer": "IDP Education",
-      "date": "Issued 2022",
+      "name": "akaVerse Omniverse Digital Twin Showcase",
+      "issuer": "NVIDIA AI Summit Tokyo",
+      "date": "2024",
+      "url": "https://akaverse.net/"
+    },
+    {
+      "name": "30% Talent Scholarship — Software Engineering",
+      "issuer": "FPT University",
+      "date": "2022",
       "url": ""
     },
     {
-      "name": "Complete C# Unity Game Developer 2D",
-      "issuer": "Udemy (GameDev.tv)",
-      "date": "Issued Sep 2024",
-      "url": "https://www.udemy.com/certificate/UC-9f38c499-7dfd-4a6c-97fc-71c5bcde7920/"
-    },
-    {
-      "name": "Figma for Marketing Design",
-      "issuer": "Udemy",
-      "date": "Issued Sep 2024",
+      "name": "First Prize — Game Coding Competition",
+      "issuer": "EMASI Van Phuc International School",
+      "date": "2022",
       "url": ""
     }
   ],
   "tech_stack": {
-    "languages": ["C#", "Python", "HLSL", "TypeScript", "JavaScript"],
+    "languages": ["C#", "HLSL", "Python", "TypeScript", "JavaScript"],
     "frameworks": [
       "Unity 6 / 2022 LTS",
-      "URP",
-      "Meta Quest",
+      "URP Render Graph",
+      "Meta Quest XR",
       "Photon Fusion",
       "PlayFab",
       "NVIDIA Omniverse",
@@ -581,9 +502,9 @@
       "Node.js"
     ],
     "others": [
-      "Profiling & Optimization",
+      "GPU Profiling & Optimization",
       "Shader Graph",
-      "Editor Tooling",
+      "Unity Editor Tooling",
       "Blender Python API",
       "Real-time Data Sync",
       "AI Agents (Claude Agent SDK, MCP)",
@@ -599,5 +520,5 @@
     "youtubeViews": "2.5M+",
     "openSourceRepos": 8
   },
-  "last_updated": "2026-09-27"
+  "last_updated": "2026-12-10"
 }

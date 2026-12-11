@@ -1,0 +1,1210 @@
+{
+ "audits": [
+  {
+   "at": "2026-12-10T06:52:23",
+   "dir": "harness/logs/audit/20261210T065135",
+   "phase": "REFA",
+   "red": [],
+   "tasks": 5
+  },
+  {
+   "at": "2026-12-10T07:14:43",
+   "dir": "harness/logs/audit/20261210T071412",
+   "phase": "REFA",
+   "red": [],
+   "tasks": 6
+  },
+  {
+   "at": "2026-12-10T07:24:24",
+   "dir": "harness/logs/audit/20261210T072350",
+   "phase": "REFA",
+   "red": [],
+   "tasks": 7
+  },
+  {
+   "at": "2026-12-10T15:51:58",
+   "dir": "harness/logs/audit/20261210T155124",
+   "phase": "REWR",
+   "red": [],
+   "tasks": 4
+  },
+  {
+   "at": "2026-12-10T16:38:26",
+   "dir": "harness/logs/audit/20261210T163747",
+   "phase": "DEAI",
+   "red": [],
+   "tasks": 6
+  },
+  {
+   "at": "2026-12-10T17:16:12",
+   "dir": "harness/logs/audit/20261210T171537",
+   "phase": "VOICE",
+   "red": [
+    "T-VOICE-02"
+   ],
+   "tasks": 6
+  },
+  {
+   "at": "2026-12-10T17:17:03",
+   "dir": "harness/logs/audit/20261210T171632",
+   "phase": "VOICE",
+   "red": [],
+   "tasks": 6
+  },
+  {
+   "at": "2026-12-10T20:22:05",
+   "dir": "harness/logs/audit/20261210T202102",
+   "phase": null,
+   "red": [],
+   "tasks": 29
+  },
+  {
+   "at": "2026-12-11T02:28:11",
+   "dir": "harness/logs/audit/20261211T022710",
+   "phase": null,
+   "red": [],
+   "tasks": 29
+  },
+  {
+   "at": "2026-12-11T02:46:59",
+   "dir": "harness/logs/audit/20261211T024555",
+   "phase": null,
+   "red": [],
+   "tasks": 29
+  }
+ ],
+ "tasks": {
+  "T-DEAI-01": {
+   "attempts": 0,
+   "base": "5a50bb94f25328ff8aa6dcd0a73eab2f4339b0da",
+   "commit": "98379a4240edefec9c32b94cec11caeef148adb2",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T16:02:21",
+     "base": "5a50bb94f25328ff8aa6dcd0a73eab2f4339b0da",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T16:03:21",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T16:04:18",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T16:04:20",
+     "commit": "98379a4240edefec9c32b94cec11caeef148adb2",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T16:04:20",
+   "last_check": {
+    "at": "2026-12-10T16:04:18",
+    "dir": "harness/logs/T-DEAI-01/2",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "97124559be2a1f85f1ae7e888ba7c9ff28a5c6f8"
+   },
+   "posts": 2,
+   "started_at": "2026-12-10T16:02:21",
+   "status": "integrated"
+  },
+  "T-DEAI-02": {
+   "attempts": 0,
+   "base": "80a63f8ec86b27bfaa29616529a436ef0ed359e1",
+   "commit": "5574dad2c55c97c77f51518705a3ba70d4f44788",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T16:04:21",
+     "base": "80a63f8ec86b27bfaa29616529a436ef0ed359e1",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T16:14:09",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T16:14:17",
+     "commit": "5574dad2c55c97c77f51518705a3ba70d4f44788",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T16:14:17",
+   "last_check": {
+    "at": "2026-12-10T16:14:09",
+    "dir": "harness/logs/T-DEAI-02/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "506282c599a7b77b580e829db8fb1929b07e30a8"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T16:04:21",
+   "status": "integrated"
+  },
+  "T-DEAI-03": {
+   "attempts": 0,
+   "base": "cdc4586c6f91d3430b510e5a266d6b78aeb8b4cb",
+   "commit": "7a47d7037bcbb7d8b131f14e72a12f50f6c318a2",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T16:14:21",
+     "base": "cdc4586c6f91d3430b510e5a266d6b78aeb8b4cb",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T16:25:56",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T16:25:59",
+     "commit": "7a47d7037bcbb7d8b131f14e72a12f50f6c318a2",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T16:25:59",
+   "last_check": {
+    "at": "2026-12-10T16:25:56",
+    "dir": "harness/logs/T-DEAI-03/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "bbf2d479a3a7950c7801043d54807ba7e7984cb4"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T16:14:21",
+   "status": "integrated"
+  },
+  "T-DEAI-04": {
+   "attempts": 0,
+   "base": "11bd06e9a7f18cebdda45c9cf9221162def8addc",
+   "commit": "5410852cff7df5e8a1ff05ddc421731964facc2e",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T16:26:00",
+     "base": "11bd06e9a7f18cebdda45c9cf9221162def8addc",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T16:29:54",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T16:29:56",
+     "commit": "5410852cff7df5e8a1ff05ddc421731964facc2e",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T16:29:56",
+   "last_check": {
+    "at": "2026-12-10T16:29:54",
+    "dir": "harness/logs/T-DEAI-04/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "e026d7d61352fb99707084368e0e8f79cb13fcb9"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T16:26:00",
+   "status": "integrated"
+  },
+  "T-DEAI-05": {
+   "attempts": 0,
+   "base": "bb9a265490fa5f95b9d87cae50c1e5dc19a61bb3",
+   "commit": "e2215d08c3ac24467497e67f0a0aa85b2091b8e8",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T16:29:57",
+     "base": "bb9a265490fa5f95b9d87cae50c1e5dc19a61bb3",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T16:33:48",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T16:33:50",
+     "commit": "e2215d08c3ac24467497e67f0a0aa85b2091b8e8",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T16:33:50",
+   "last_check": {
+    "at": "2026-12-10T16:33:48",
+    "dir": "harness/logs/T-DEAI-05/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "b4fb1c5ab1ad5724d9dc6af13877f78701391066"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T16:29:57",
+   "status": "integrated"
+  },
+  "T-DEAI-06": {
+   "attempts": 0,
+   "base": "ff8abf95efba5b005a6676ef4f95344c883ba4bf",
+   "commit": "37baa8b3c795e274e3f2e63298b938cd42fcb1c5",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T16:33:51",
+     "base": "ff8abf95efba5b005a6676ef4f95344c883ba4bf",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T16:37:30",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T16:37:45",
+     "commit": "37baa8b3c795e274e3f2e63298b938cd42fcb1c5",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T16:37:45",
+   "last_check": {
+    "at": "2026-12-10T16:37:30",
+    "dir": "harness/logs/T-DEAI-06/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "e0f9ecaeaf9ffcc318f374d131f15cdec3e7c14e"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T16:33:51",
+   "status": "integrated"
+  },
+  "T-DEAI-GATE": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  },
+  "T-REFA-01": {
+   "attempts": 0,
+   "base": "d1547c7a62cf63034b2c3847024cbe4a897acff5",
+   "commit": "6d627afffeae47f460b1d8223e04124f4ab26b0f",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T06:30:34",
+     "base": "d1547c7a62cf63034b2c3847024cbe4a897acff5",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T06:31:26",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T06:31:28",
+     "commit": "6d627afffeae47f460b1d8223e04124f4ab26b0f",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T06:31:28",
+   "last_check": {
+    "at": "2026-12-10T06:31:26",
+    "dir": "harness/logs/T-REFA-01/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "5343b2dddd850033ebc775e422011a51d1827d2f"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T06:30:34",
+   "status": "integrated"
+  },
+  "T-REFA-02": {
+   "attempts": 2,
+   "base": "30b3e9c3fce2ecdacd90387db5afa65b4239a09b",
+   "commit": "c879c27a2cedda40e23870ffc964536c4c2073dd",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T06:31:47",
+     "base": "30b3e9c3fce2ecdacd90387db5afa65b4239a09b",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T06:32:58",
+     "event": "post",
+     "overall": "red"
+    },
+    {
+     "at": "2026-12-10T06:33:15",
+     "event": "post",
+     "overall": "red"
+    },
+    {
+     "at": "2026-12-10T06:33:29",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T06:33:31",
+     "commit": "c879c27a2cedda40e23870ffc964536c4c2073dd",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T06:33:31",
+   "last_check": {
+    "at": "2026-12-10T06:33:29",
+    "dir": "harness/logs/T-REFA-02/3",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "ac63bf54db8535e67512917b4dba7ea5213b515c"
+   },
+   "posts": 3,
+   "started_at": "2026-12-10T06:31:47",
+   "status": "integrated"
+  },
+  "T-REFA-03": {
+   "attempts": 0,
+   "base": "8ec05ea09fd112506b39bb83922a013ba31f4cff",
+   "commit": "8f8383a46a24855556dc50248a9f17d9aee4e847",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T06:33:44",
+     "base": "8ec05ea09fd112506b39bb83922a013ba31f4cff",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T06:35:57",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T06:36:05",
+     "commit": "8f8383a46a24855556dc50248a9f17d9aee4e847",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T06:36:05",
+   "last_check": {
+    "at": "2026-12-10T06:35:57",
+    "dir": "harness/logs/T-REFA-03/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "2a5689f16843dcf9f55565ae14e845ee49c813de"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T06:33:44",
+   "status": "integrated"
+  },
+  "T-REFA-04": {
+   "attempts": 0,
+   "base": "93623565d15afc067ad2fb49186f834bc95a8e89",
+   "commit": "f06cbf0848f0aaa3c4cf55843b19d42be29ff9e0",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T06:36:06",
+     "base": "93623565d15afc067ad2fb49186f834bc95a8e89",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T06:38:57",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T06:39:09",
+     "commit": "f06cbf0848f0aaa3c4cf55843b19d42be29ff9e0",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T06:39:09",
+   "last_check": {
+    "at": "2026-12-10T06:38:57",
+    "dir": "harness/logs/T-REFA-04/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "af3cab8180a95652ea43b0d37660f6c9c0b49fee"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T06:36:06",
+   "status": "integrated"
+  },
+  "T-REFA-05": {
+   "attempts": 0,
+   "base": "e59485a55113f82d9dd80550d4757a24db3889ba",
+   "commit": "ffeda1e0ca484b524da8b5ed0e69b083c5801c99",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T06:39:10",
+     "base": "e59485a55113f82d9dd80550d4757a24db3889ba",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T06:51:24",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T06:51:33",
+     "commit": "ffeda1e0ca484b524da8b5ed0e69b083c5801c99",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T06:51:33",
+   "last_check": {
+    "at": "2026-12-10T06:51:24",
+    "dir": "harness/logs/T-REFA-05/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "695997c559250293e90315b16c16714de054003c"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T06:39:10",
+   "status": "integrated"
+  },
+  "T-REFA-06": {
+   "attempts": 0,
+   "base": "741f48fc71b5bf3744a8d7b99033364eacc5df8d",
+   "commit": "e3893474fd514cdbc32b02d9d7aa11b27bfd0e88",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T07:10:08",
+     "base": "741f48fc71b5bf3744a8d7b99033364eacc5df8d",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T07:14:03",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T07:14:10",
+     "commit": "e3893474fd514cdbc32b02d9d7aa11b27bfd0e88",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T07:14:10",
+   "last_check": {
+    "at": "2026-12-10T07:14:03",
+    "dir": "harness/logs/T-REFA-06/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "737f6a92e2337c9ae9f76309b56fbd0b323bd1d3"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T07:10:08",
+   "status": "integrated"
+  },
+  "T-REFA-07": {
+   "attempts": 0,
+   "base": "e201dcf9e9ab670f8a87f7fe605c17747652055f",
+   "commit": "2187a986e611c53f58e61dcc4a9f1f60b952c7aa",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T07:19:17",
+     "base": "e201dcf9e9ab670f8a87f7fe605c17747652055f",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T07:23:38",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T07:23:48",
+     "commit": "2187a986e611c53f58e61dcc4a9f1f60b952c7aa",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T07:23:48",
+   "last_check": {
+    "at": "2026-12-10T07:23:38",
+    "dir": "harness/logs/T-REFA-07/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "ab241c489e05a79ec190df090f421311e5c9d509"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T07:19:17",
+   "status": "integrated"
+  },
+  "T-REFA-GATE": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  },
+  "T-REWR-01": {
+   "attempts": 0,
+   "base": "4b74bdd509ac55169c6d3f5c16f2f94aa4aa4168",
+   "commit": "122530dbb5f9c03da307f8323300ba5868726fc6",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T15:39:35",
+     "base": "4b74bdd509ac55169c6d3f5c16f2f94aa4aa4168",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T15:41:38",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T15:42:07",
+     "commit": "122530dbb5f9c03da307f8323300ba5868726fc6",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T15:42:07",
+   "last_check": {
+    "at": "2026-12-10T15:41:38",
+    "dir": "harness/logs/T-REWR-01/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "81db08612fac1095fb48fd2e35f3d2a8b5e82bbb"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T15:39:35",
+   "status": "integrated"
+  },
+  "T-REWR-02": {
+   "attempts": 0,
+   "base": "35c24978d46b58ecaaf69b846243ff785f4a471e",
+   "commit": "bc57daba1a5ecc02d6e33e1afdc0ffa3e820659e",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T15:42:08",
+     "base": "35c24978d46b58ecaaf69b846243ff785f4a471e",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T15:43:27",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T15:43:43",
+     "commit": "bc57daba1a5ecc02d6e33e1afdc0ffa3e820659e",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T15:43:43",
+   "last_check": {
+    "at": "2026-12-10T15:43:27",
+    "dir": "harness/logs/T-REWR-02/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "a69aa497fadea88ffafcd2b9d16b52e8ee8e47ee"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T15:42:08",
+   "status": "integrated"
+  },
+  "T-REWR-03": {
+   "attempts": 0,
+   "base": "0d479fdd30b6b1262091bdc8b04acce768d8c616",
+   "commit": "a8fd688a558d41aa70cb4e4017ca36eb6690d979",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T15:43:44",
+     "base": "0d479fdd30b6b1262091bdc8b04acce768d8c616",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T15:44:39",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T15:45:03",
+     "commit": "a8fd688a558d41aa70cb4e4017ca36eb6690d979",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T15:45:03",
+   "last_check": {
+    "at": "2026-12-10T15:44:39",
+    "dir": "harness/logs/T-REWR-03/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "4a042e0260e74ffaa527e3fb3350253d63e68043"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T15:43:44",
+   "status": "integrated"
+  },
+  "T-REWR-04": {
+   "attempts": 0,
+   "base": "377601dda14c94b06b6995be9867dbddac2b64fa",
+   "commit": "cb88d87e81e1c275637e1fd9b598ccca212152de",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T15:45:04",
+     "base": "377601dda14c94b06b6995be9867dbddac2b64fa",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T15:51:07",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T15:51:23",
+     "commit": "cb88d87e81e1c275637e1fd9b598ccca212152de",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T15:51:23",
+   "last_check": {
+    "at": "2026-12-10T15:51:07",
+    "dir": "harness/logs/T-REWR-04/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "82049879cb2001f931e3a48da032271b292dcd2b"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T15:45:04",
+   "status": "integrated"
+  },
+  "T-REWR-GATE": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  },
+  "T-SEOG-01": {
+   "attempts": 2,
+   "base": "ab56e8eecc8886395b4cca79975a6854eb20d9bb",
+   "commit": "333cc4abfea821e629b964feaa388bc998f9c598",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T19:41:45",
+     "base": "ab56e8eecc8886395b4cca79975a6854eb20d9bb",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T19:46:15",
+     "event": "post",
+     "overall": "red"
+    },
+    {
+     "at": "2026-12-10T19:46:29",
+     "event": "post",
+     "overall": "red"
+    },
+    {
+     "at": "2026-12-10T19:46:49",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T19:46:51",
+     "commit": "333cc4abfea821e629b964feaa388bc998f9c598",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T19:46:51",
+   "last_check": {
+    "at": "2026-12-10T19:46:49",
+    "dir": "harness/logs/T-SEOG-01/3",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "c1b6e7a0c0f7c779be59bbdcb9e0b3f17664fcba"
+   },
+   "posts": 3,
+   "started_at": "2026-12-10T19:41:45",
+   "status": "integrated"
+  },
+  "T-SEOG-02": {
+   "attempts": 0,
+   "base": "b86960e7e1f4f4b2f1e7a470e7035cd793ebc1c7",
+   "commit": "1fcc477a71ba108e7e489a76c83cb82bda52edf5",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T19:47:16",
+     "base": "b86960e7e1f4f4b2f1e7a470e7035cd793ebc1c7",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T19:52:48",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T19:52:50",
+     "commit": "1fcc477a71ba108e7e489a76c83cb82bda52edf5",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T19:52:50",
+   "last_check": {
+    "at": "2026-12-10T19:52:48",
+    "dir": "harness/logs/T-SEOG-02/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "7505af4ccc15324902885a8fb65889b126eb4279"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T19:47:16",
+   "status": "integrated"
+  },
+  "T-SEOG-03": {
+   "attempts": 0,
+   "base": "f084500cb6ad5d0e4ebd692f49905ae208ecb09c",
+   "commit": "79278264ff76388a7984088f838b4c34130df89c",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T19:53:24",
+     "base": "f084500cb6ad5d0e4ebd692f49905ae208ecb09c",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T19:59:29",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T19:59:31",
+     "commit": "79278264ff76388a7984088f838b4c34130df89c",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T19:59:31",
+   "last_check": {
+    "at": "2026-12-10T19:59:29",
+    "dir": "harness/logs/T-SEOG-03/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "fd9cba65f557641cd312945fc683c47cf3a12bbc"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T19:53:24",
+   "status": "integrated"
+  },
+  "T-SEOG-04": {
+   "attempts": 0,
+   "base": "137e6c6529f6277d601f385e6c0778726d4838e3",
+   "commit": "97bc976a602f11818c5751f2e5804e335bdf55fc",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T19:59:47",
+     "base": "137e6c6529f6277d601f385e6c0778726d4838e3",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T20:05:57",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T20:05:58",
+     "commit": "97bc976a602f11818c5751f2e5804e335bdf55fc",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T20:05:58",
+   "last_check": {
+    "at": "2026-12-10T20:05:57",
+    "dir": "harness/logs/T-SEOG-04/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "9a03650c5c0aaf4aee95cba9785810abde048b06"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T19:59:47",
+   "status": "integrated"
+  },
+  "T-SEOG-05": {
+   "attempts": 0,
+   "base": "f7ed689417bd2b75ca5893f038b11bb7a96a6905",
+   "commit": "f9e55e137c35871c06d562db00e02d39b3a6c002",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T20:06:12",
+     "base": "f7ed689417bd2b75ca5893f038b11bb7a96a6905",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T20:12:39",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T20:12:41",
+     "commit": "f9e55e137c35871c06d562db00e02d39b3a6c002",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T20:12:41",
+   "last_check": {
+    "at": "2026-12-10T20:12:39",
+    "dir": "harness/logs/T-SEOG-05/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "d3edfa224b8c9ac0c4361d1572cf02cbe666338c"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T20:06:12",
+   "status": "integrated"
+  },
+  "T-SEOG-06": {
+   "attempts": 0,
+   "base": "2b1c0da4872a611767110e6b99baece8d332e531",
+   "commit": "39eecad2c5dcc52fb18d47f152dd670088709854",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T20:12:54",
+     "base": "2b1c0da4872a611767110e6b99baece8d332e531",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T20:21:00",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T20:21:02",
+     "commit": "39eecad2c5dcc52fb18d47f152dd670088709854",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T20:21:02",
+   "last_check": {
+    "at": "2026-12-10T20:21:00",
+    "dir": "harness/logs/T-SEOG-06/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "b569f54884fe9a513dccba590b5408f814dace3f"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T20:12:54",
+   "status": "integrated"
+  },
+  "T-VOICE-01": {
+   "attempts": 0,
+   "base": "c61d89f1cfbd9a4706cdb8aa5024c7085be6d8e2",
+   "commit": "4d2b7bee96d27f6599e1b8e7387e5ce206f0b1d1",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T16:44:46",
+     "base": "c61d89f1cfbd9a4706cdb8aa5024c7085be6d8e2",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T16:47:11",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T16:47:13",
+     "commit": "4d2b7bee96d27f6599e1b8e7387e5ce206f0b1d1",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T16:47:13",
+   "last_check": {
+    "at": "2026-12-10T16:47:11",
+    "dir": "harness/logs/T-VOICE-01/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "10c27011d6f82df1b00bb4d53390acb1405974e3"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T16:44:46",
+   "status": "integrated"
+  },
+  "T-VOICE-02": {
+   "attempts": 0,
+   "base": "2146c85168b0b6049bcd6fbe14cd29de6e68a5a6",
+   "commit": "58b5bfff24700ef6e7e2681aeb6994d0f57b8429",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T16:50:29",
+     "base": "2146c85168b0b6049bcd6fbe14cd29de6e68a5a6",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T16:52:25",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T16:52:27",
+     "commit": "58b5bfff24700ef6e7e2681aeb6994d0f57b8429",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T16:52:27",
+   "last_check": {
+    "at": "2026-12-10T16:52:25",
+    "dir": "harness/logs/T-VOICE-02/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "35c913f8c5ca21fe5b349e6c3a4bea6f3ebe9374"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T16:50:29",
+   "status": "integrated"
+  },
+  "T-VOICE-03": {
+   "attempts": 1,
+   "base": "f58cfba8b911f8e7ee812b8649d791a804f4d3c8",
+   "commit": "0e2067b7ee5218e496ea31d494a27822d6f9a5e9",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T16:55:13",
+     "base": "f58cfba8b911f8e7ee812b8649d791a804f4d3c8",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T17:03:28",
+     "event": "post",
+     "overall": "red"
+    },
+    {
+     "at": "2026-12-10T17:04:01",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T17:04:03",
+     "commit": "0e2067b7ee5218e496ea31d494a27822d6f9a5e9",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T17:04:03",
+   "last_check": {
+    "at": "2026-12-10T17:04:01",
+    "dir": "harness/logs/T-VOICE-03/2",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "516ab4337ef36732a48b66d7b5d26c4dfb034ba9"
+   },
+   "posts": 2,
+   "started_at": "2026-12-10T16:55:13",
+   "status": "integrated"
+  },
+  "T-VOICE-04": {
+   "attempts": 0,
+   "base": "04bfa551e60d4c969b191011c6c016cd1db542b4",
+   "commit": "facaaf80ac4d1a15d4f5e21d0d75108d52f36689",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T17:04:05",
+     "base": "04bfa551e60d4c969b191011c6c016cd1db542b4",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T17:08:25",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T17:08:27",
+     "commit": "facaaf80ac4d1a15d4f5e21d0d75108d52f36689",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T17:08:27",
+   "last_check": {
+    "at": "2026-12-10T17:08:25",
+    "dir": "harness/logs/T-VOICE-04/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "a269305f3e0de3d1e848ad00e7ef9dbd30658430"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T17:04:05",
+   "status": "integrated"
+  },
+  "T-VOICE-05": {
+   "attempts": 0,
+   "base": "8564702fdd0494e7537a8c1a45ae248c89ed4444",
+   "commit": "6e1c23ab9c8a445ec4a1a65e4e35a0fe84884a08",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T17:08:28",
+     "base": "8564702fdd0494e7537a8c1a45ae248c89ed4444",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T17:14:46",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T17:14:48",
+     "commit": "6e1c23ab9c8a445ec4a1a65e4e35a0fe84884a08",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T17:14:48",
+   "last_check": {
+    "at": "2026-12-10T17:14:46",
+    "dir": "harness/logs/T-VOICE-05/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "e9764ad723a7f1d9d362ae5d1dd335dd2980ccd0"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T17:08:28",
+   "status": "integrated"
+  },
+  "T-VOICE-06": {
+   "attempts": 0,
+   "base": "7dfbfe4683922dab1c19b5521599c515c001e01b",
+   "commit": "3e1988f26e79312800f979e61e65e28d1e81ebfc",
+   "debt": [],
+   "extra_attempts": 0,
+   "green_before": [],
+   "history": [
+    {
+     "at": "2026-12-10T17:14:48",
+     "base": "7dfbfe4683922dab1c19b5521599c515c001e01b",
+     "event": "start"
+    },
+    {
+     "at": "2026-12-10T17:15:33",
+     "event": "post",
+     "overall": "green"
+    },
+    {
+     "at": "2026-12-10T17:15:35",
+     "commit": "3e1988f26e79312800f979e61e65e28d1e81ebfc",
+     "event": "integrate"
+    }
+   ],
+   "integrated_at": "2026-12-10T17:15:35",
+   "last_check": {
+    "at": "2026-12-10T17:15:33",
+    "dir": "harness/logs/T-VOICE-06/1",
+    "errors": [],
+    "overall": "green",
+    "pending": [],
+    "tree_sha": "1e696a4271e1638792a577904bb9ab8f0375bb75"
+   },
+   "posts": 1,
+   "started_at": "2026-12-10T17:14:48",
+   "status": "integrated"
+  },
+  "T-VOICE-GATE": {
+   "attempts": 0,
+   "extra_attempts": 0,
+   "history": [],
+   "posts": 0,
+   "status": "todo"
+  }
+ },
+ "version": 2
+}

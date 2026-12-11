@@ -1,157 +1,102 @@
 ---
 title: "Arrow function trong JavaScript"
-description: "Arrow function trong JavaScript: cú pháp mũi tên, return ngầm, trả về object, và khi nào nên dùng arrow function thay cho function thường."
+description: "Cách dùng arrow function (=>) trong JavaScript: return ngầm, trả về object literal, kết hợp với filter, map, toSorted và lý do không nên dùng cho method của object."
 section: "Hàm"
 order: 16
-tags: ["arrow function", "hàm", "callback"]
-image: /images/docs/javascript/arrow-function.webp
-imageIdea: "Nhân vật anime là cung thủ, kéo cung bắn một mũi tên có đuôi ghi '=>' xuyên qua ba quả táo xếp hàng, mỗi quả ghi một chữ 'map', 'filter', 'find'."
-imagePrompt: "Edit this image: the character is an archer drawing a bow and shooting a glowing arrow shaped like '=>' that pierces three apples lined up, each apple labeled 'map', 'filter' and 'find'. Keep the original art style, 16:9."
+tags: ["javascript", "arrow function", "callback", "this", "es2023"]
 ---
 
-Arrow function là cách viết hàm ngắn hơn, dùng dấu mũi tên `=>`. Bạn sẽ gặp nó khắp nơi trong code JS hiện đại, nhất là khi truyền hàm vào `map`, `filter` hay `addEventListener`.
+Mở bất kỳ repo JavaScript hay TypeScript nào hiện nay, từ React, Node.js tới các tool web nhỏ, anh em sẽ thấy dấu mũi tên `=>` xuất hiện dày đặc. Đó chính là **arrow function**, một cách viết hàm gọn hơn, đặc biệt mượt khi truyền làm callback cho các hàm xử lý mảng hoặc sự kiện.
 
-## Từ function sang arrow function
-
-Cùng một hàm, viết hai kiểu:
+## So nhanh với `function` thường
 
 ```js
-function double(damage) {
-  return damage * 2;
+function double(value) {
+  return value * 2;
 }
 
-const doubleArrow = (damage) => {
-  return damage * 2;
+const doubleArrow = (value) => {
+  return value * 2;
 };
 
 console.log(double(15));      // 30
 console.log(doubleArrow(15)); // 30
 ```
 
-Arrow function không có tên riêng, nên ta gán nó vào một biến `const`. Tham số vẫn nằm trong ngoặc tròn, sau đó là `=>` rồi tới thân hàm.
+Arrow function không tự đứng độc lập có tên như `function double()`, nên nếu muốn gọi lại nhiều lần thì anh em gán nó vào một biến `const`.
 
-## Viết gọn hơn: return ngầm
+## Return ngầm cho hàm một biểu thức
 
-Khi thân hàm chỉ có một biểu thức, bỏ ngoặc nhọn và bỏ luôn chữ `return`. Giá trị của biểu thức tự được trả về.
-
-```js
-const double = (damage) => damage * 2;
-console.log(double(15)); // 30
-```
-
-Có một tham số thì ngoặc tròn cũng bỏ được: `damage => damage * 2`. Loạt bài này vẫn giữ ngoặc cho thống nhất.
-
-Không có tham số thì để cặp ngoặc rỗng:
+Khi thân hàm chỉ tính đúng một biểu thức rồi trả về, các bạn bỏ luôn cặp ngoặc nhọn `{}` và từ khóa `return`:
 
 ```js
-const rollDice = () => Math.floor(Math.random() * 6) + 1;
-console.log(rollDice()); // một số từ 1 tới 6
-```
-
-Hai tham số trở lên thì bắt buộc có ngoặc:
-
-```js
+const double = (value) => value * 2;
 const calcDamage = (attack, defense) => Math.max(0, attack - defense);
-console.log(calcDamage(20, 8)); // 12
+const rollD6 = () => Math.floor(Math.random() * 6) + 1;
+
+console.log(double(12));         // 24
+console.log(calcDamage(20, 6));  // 14
+console.log(rollD6());           // số ngẫu nhiên từ 1 tới 6
 ```
 
-> **Lỗi hay gặp:** có ngoặc nhọn mà quên `return`. `const double = (d) => { d * 2 };` luôn trả về `undefined`. Ngoặc nhọn nghĩa là thân hàm nhiều dòng, và khi đó phải tự ghi `return`.
+Nếu chỉ có đúng một tham số, JS cho phép bỏ luôn ngoặc tròn kiểu `value => value * 2`. Tuy nhiên giữ ngoặc `(value) =>` giúp code đồng nhất, sau này thêm tham số thứ hai hoặc thêm kiểu bên TypeScript đỡ phải gõ lại cặp ngoặc.
 
-## Trả về object
-
-Muốn trả về một object bằng return ngầm, phải bọc object trong ngoặc tròn. Không bọc thì JS tưởng ngoặc nhọn là thân hàm.
+> **Cẩn thận chỗ này:** hễ đã mở ngoặc nhọn `{ ... }` là JS coi đó là thân hàm nhiều dòng, không còn return ngầm nữa. Viết `const double = (n) => { n * 2 };` sẽ luôn trả về `undefined`. Nếu muốn return ngầm một object literal, anh em bắt buộc bọc nó trong ngoặc tròn `({})` để JS không hiểu nhầm `{` là đầu thân hàm:
 
 ```js
-const makeEnemyWrong = (name) => { name: name, hp: 30 };
-// SyntaxError: Unexpected token ':'
-
-const makeEnemy = (name) => ({ name: name, hp: 30 });
-console.log(makeEnemy("Slime")); // { name: 'Slime', hp: 30 }
+const createTag = (label) => ({ label, active: true });
+console.log(createTag("urgent")); // { label: 'urgent', active: true }
 ```
 
-## Chỗ arrow function hợp nhất: truyền vào hàm khác
+## Sân chơi tốt nhất của arrow function: pipeline dữ liệu
 
-Nhiều hàm có sẵn nhận một hàm khác làm tham số, gọi là callback. Viết callback bằng `function` thì dài dòng:
-
-```js
-const hps = [0, 30, 12];
-const alive = hps.filter(function (hp) {
-  return hp > 0;
-});
-```
-
-Arrow function gọn thành một dòng, đọc gần như câu nói: "lọc những hp lớn hơn 0".
+Đây mới là chỗ mũi tên `=>` tỏa sáng thật sự. Khi lọc, biến đổi và sắp xếp dữ liệu cho một bảng dashboard hay danh sách người chơi, viết bằng `function` thường rất rối mắt, còn arrow function đọc trôi chảy từ trên xuống dưới:
 
 ```js
-const alive = hps.filter((hp) => hp > 0);
-console.log(alive); // [ 30, 12 ]
-```
-
-Một ví dụ với mảng quái:
-
-```js
-const enemies = [
-  { name: "Slime", hp: 10 },
-  { name: "Goblin", hp: 0 },
-  { name: "Bat", hp: 25 },
+const players = [
+  { name: "Aki", score: 180, active: true },
+  { name: "Mira", score: 420, active: true },
+  { name: "Ken", score: 95, active: false },
+  { name: "Linh", score: 310, active: true },
 ];
 
-const names = enemies
-  .filter((e) => e.hp > 0)
-  .map((e) => e.name);
+const leaderboard = players
+  .filter((p) => p.active)
+  .toSorted((a, b) => b.score - a.score)
+  .map((p, index) => `#${index + 1} ${p.name} (${p.score})`);
 
-console.log(names); // [ 'Slime', 'Bat' ]
+console.log(leaderboard);
+// [ '#1 Mira (420)', '#2 Linh (310)', '#3 Aki (180)' ]
 ```
 
-Xem thêm `map`, `filter`, `find` ở trang [Mảng](/docs/javascript/mang), và cách truyền arrow function vào `addEventListener` ở trang [Sự kiện](/docs/javascript/su-kien).
+Mẹo ES2023 cho anh em: ở trên Bill dùng `.toSorted(...)` thay vì `.sort(...)`. Khác với `sort` làm thay đổi trực tiếp mảng gốc, `toSorted` trả về một bản sao đã sắp xếp, giúp dữ liệu gốc `players` không bị xáo trộn ngoài ý muốn.
 
-## Khi nào không dùng arrow function
+## Điểm khác biệt cốt lõi: `this`
 
-Arrow function không có `this` của riêng nó. Nó mượn `this` của chỗ bao quanh. Điều này tiện trong nhiều trường hợp, nhưng làm hỏng method trong object:
+Arrow function không tự tạo `this` riêng cho nó, mà mượn luôn `this` từ phạm vi bao quanh nơi nó được định nghĩa.
 
-```js
-const enemy = {
-  type: "Goblin",
-  sayType: () => console.log(this.type),
-};
-
-enemy.sayType(); // undefined
-```
-
-`this` ở đây không phải `enemy`. Với method trong object, dùng cách viết thường:
+Đặc tính này rất lợi khi viết callback bên trong `setTimeout` hoặc các method mảng nằm trong class/object (không còn sợ mất `this` như hồi JS cũ). Nhưng ngược lại, nếu đem arrow function đi làm **method trực tiếp của object**, `this` sẽ không trỏ vào object đó nữa:
 
 ```js
-const enemy = {
-  type: "Goblin",
-  sayType() {
-    console.log(this.type);
+const counter = {
+  value: 10,
+  brokenPrint: () => console.log(this.value),
+  print() {
+    console.log(this.value);
   },
 };
 
-enemy.sayType(); // Goblin
+counter.brokenPrint(); // undefined
+counter.print();       // 10
 ```
 
-Tóm lại cách chọn:
+Vì vậy với method trong object, anh em cứ dùng cú pháp shorthand `print() { ... }` nhé.
 
-- Callback ngắn truyền vào `map`, `filter`, `addEventListener`: arrow function.
-- Hàm một dòng tính toán nhỏ: arrow function.
-- Method trong object: cách viết thường `sayType() { }`.
-- Hàm chính của file, dài, cần tên rõ ràng: `function` (xem trang [Hàm](/docs/javascript/ham)) hay arrow function đều được, chọn một kiểu và giữ nhất quán.
+## Kinh nghiệm chọn kiểu viết hàm trong dự án
 
-## Bài tập
+- **Callback ngắn** cho `map`, `filter`, `find`, `addEventListener`: dùng arrow function.
+- **Hàm helper 1 dòng** kiểu tính toán, format nhanh: dùng arrow function với return ngầm.
+- **Method trong object**: dùng cú pháp rút gọn `methodName() {}`.
+- **Hàm chính, logic dài nhiều bước**: dùng `function` (xem trang [Hàm](/docs/javascript/ham)) hoặc arrow function gán vào `const` đều ổn, chỉ cần cả team thống nhất một phong cách. Lưu ý nhỏ là `function` thường được hoisted (gọi được trước dòng khai báo), còn `const fn = () => {}` thì phải khai báo trước khi gọi.
 
-Có mảng `const loot = [5, 120, 40, 300, 15];` là số vàng rơi ra. Dùng arrow function: lọc các lần rơi từ 40 vàng trở lên, rồi nhân mỗi giá trị với 1.5 (sự kiện x1.5 vàng) và làm tròn xuống.
-
-<details>
-<summary>Xem đáp án</summary>
-
-```js
-const loot = [5, 120, 40, 300, 15];
-const bonusLoot = loot
-  .filter((gold) => gold >= 40)
-  .map((gold) => Math.floor(gold * 1.5));
-
-console.log(bonusLoot); // [ 180, 60, 450 ]
-```
-
-</details>
+Từ phần sau, anh em sẽ rời khỏi console thuần để bắt đầu tương tác trực tiếp với trang web qua [DOM](/docs/javascript/dom) và [Sự kiện](/docs/javascript/su-kien).

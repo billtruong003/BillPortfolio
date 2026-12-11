@@ -36,11 +36,14 @@ export const Portfolio = () => {
         <section id="portfolio" className="py-32 px-6 container mx-auto scroll-mt-20">
             <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-8">
                 <div>
+                    <span className="font-mono text-primary text-xs tracking-[0.4em] uppercase mb-2 block">
+                        03 // Technical Vault
+                    </span>
                     <h2 className="text-4xl md:text-5xl font-bold mb-4 tracking-tight">
-                        Projects & <span className="text-primary">open source</span>
+                        Selected <span className="text-primary">Works</span>
                     </h2>
-                    <p className="text-zinc-400 max-w-md">
-                        Shaders, tools, web apps and small games I built on my own.
+                    <p className="text-zinc-500 max-w-md">
+                        A curation of shaders, tools, web apps, and immersive experiences from the vault.
                     </p>
                 </div>
                 

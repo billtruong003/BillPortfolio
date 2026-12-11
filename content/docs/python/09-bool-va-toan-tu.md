@@ -1,151 +1,145 @@
 ---
-title: "Bool và toán tử trong Python"
-description: "Kiểu bool trong Python, các phép so sánh, toán tử and, or, not và cách Python coi một giá trị bất kỳ là truthy hay falsy."
+title: "Bool và toán tử logic trong Python"
+description: "Hiểu rõ kiểu bool trong Python, toán tử so sánh nối tiếp, and, or, not, cơ chế short-circuit và quy tắc truthy, falsy khi viết điều kiện if."
 section: "Cơ bản"
 order: 9
-tags: ["bool", "so sánh", "and", "or", "truthy"]
-image: /images/docs/python/bool-va-toan-tu.webp
-imageIdea: "Nhân vật anime đứng trước cánh cổng lâu đài có hai ổ khóa, tay cầm chìa khóa ghi 'has_key' và thẻ ghi 'level >= 10', trên cổng khắc chữ 'and'."
-imagePrompt: "Edit this image: the character stands in front of a castle gate with two locks. They hold a key tagged 'has_key' in one hand and a badge reading 'level >= 10' in the other. The word 'and' is carved above the gate. Keep the original art style, 16:9."
+tags: ["bool", "toán tử python", "and or not", "truthy falsy", "so sánh"]
 ---
 
-`bool` là kiểu chỉ có hai giá trị `True` và `False`. Mọi câu hỏi có hoặc không trong game đều ra `bool`: nhân vật còn sống không, có chìa khóa chưa, đủ vàng mua đồ chưa. Những giá trị này là đầu vào cho câu lệnh [if](/docs/python/if-else) và [vòng lặp while](/docs/python/vong-lap-while).
+Mọi quyết định trong code đều quy về đúng hoặc sai: mesh này có đang bị ẩn không, polycount đã vượt ngưỡng chưa, người chơi đã đủ cấp mở cổng hầm ngục chưa. Kết quả của những câu hỏi đó đều thuộc kiểu `bool` (`True` hoặc `False`), đóng vai trò nhiên liệu cho câu lệnh [if else](/docs/python/if-else) và [vòng lặp while](/docs/python/vong-lap-while).
 
 ## Toán tử so sánh
 
 | Toán tử | Ý nghĩa | Ví dụ | Kết quả |
-|---|---|---|---|
-| `==` | bằng | `5 == 5` | `True` |
-| `!=` | khác | `5 != 3` | `True` |
-| `>` | lớn hơn | `10 > 20` | `False` |
-| `<` | nhỏ hơn | `10 < 20` | `True` |
-| `>=` | lớn hơn hoặc bằng | `10 >= 10` | `True` |
-| `<=` | nhỏ hơn hoặc bằng | `0 <= -1` | `False` |
+| --- | --- | --- | --- |
+| `==` | Bằng nhau | `5 == 5` | `True` |
+| `!=` | Khác nhau | `5 != 3` | `True` |
+| `>` | Lớn hơn | `10 > 20` | `False` |
+| `<` | Nhỏ hơn | `10 < 20` | `True` |
+| `>=` | Lớn hơn hoặc bằng | `10 >= 10` | `True` |
+| `<=` | Nhỏ hơn hoặc bằng | `0 <= -1` | `False` |
 
-```python
-hp = 0
-gold = 300
-sword_price = 250
+Nhớ phân biệt `=` (gán giá trị) và `==` (so sánh bằng). Nếu bạn lỡ viết `if hp = 0:`, Python 3.12 sẽ nhắc thẳng luôn bằng `SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?`.
 
-print(hp <= 0)              # True
-print(gold >= sword_price)  # True
-```
-
-> **Lỗi hay gặp:** viết `=` khi muốn so sánh. `if hp = 0:` báo `SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?`. Một dấu bằng là gán, hai dấu bằng là so sánh.
-
-Python cho viết so sánh nối tiếp, đọc giống toán:
+Một đặc sản rất thích của Python so với nhiều ngôn ngữ khác là **so sánh nối tiếp** (chained comparisons), đọc tự nhiên hệt như biểu thức toán:
 
 ```python
 level = 15
-print(10 <= level <= 20)  # True, level nằm trong khoảng 10 tới 20
+print(10 <= level <= 20)  # True (tương đương level >= 10 and level <= 20)
 ```
 
-So sánh chuỗi thì phân biệt hoa thường: `"Aki" == "aki"` ra `False`.
+Khi so sánh hai chuỗi, Python phân biệt chữ hoa và chữ thường (`"Aki" == "aki"` trả về `False`). Nếu muốn so sánh không phân biệt hoa thường (ví dụ kiểm tra đuôi file `.PNG` hay `.png`), cứ chuyển cả hai về `.lower()` trước.
 
-## and, or, not
+## Ghép điều kiện với `and`, `or`, `not`
 
-Ghép nhiều điều kiện lại:
+Thay vì dùng ký hiệu `&&`, `||`, `!` như C# hay JavaScript, Python dùng thẳng từ tiếng Anh:
 
-- `and`: đúng khi **cả hai** đều đúng.
-- `or`: đúng khi **ít nhất một** đúng.
-- `not`: đảo ngược đúng thành sai và sai thành đúng.
+- `and`: chỉ `True` khi **cả hai vế** đều đúng.
+- `or`: `True` khi **ít nhất một vế** đúng.
+- `not`: đảo ngược `True` thành `False` và ngược lại.
 
 ```python
 has_key = True
 level = 12
-
 can_open_gate = has_key and level >= 10
 print(can_open_gate)  # True
 
-is_poisoned = False
-is_burning = True
-takes_damage = is_poisoned or is_burning
-print(takes_damage)  # True
-
-is_alive = True
-print(not is_alive)  # False
+is_hidden = False
+polycount = 8_400
+should_export = not is_hidden and polycount <= 15_000
+print(should_export)  # True
 ```
 
-Người mới hay viết `if is_alive == True:`. Chạy được nhưng thừa. `is_alive` đã là `bool` rồi, viết `if is_alive:` là đủ. Tương tự, `if is_alive == False:` nên viết `if not is_alive:`.
+Một thói quen viết code sạch: vì biến `is_alive` bản thân nó đã là `bool`, hãy viết thẳng `if is_alive:` thay vì `if is_alive == True:`, và `if not is_alive:` thay vì `if is_alive == False:`. Đọc vừa tự nhiên hơn vừa đúng phong cách Pythonic.
 
-## Thứ tự tính
+## Độ ưu tiên và nguyên tắc thêm ngoặc
 
-`not` tính trước, rồi `and`, cuối cùng `or`. Khi trộn cả ba, dùng ngoặc cho rõ:
+Thứ tự ưu tiên khi không có ngoặc là: `not` tính trước, rồi tới `and`, cuối cùng mới tới `or`. Tuy nhiên, đừng bao giờ bắt người đọc code phải ngồi nhớ bảng ưu tiên để đoán ý bạn. Hễ trộn lẫn cả `and` lẫn `or` trong cùng một câu điều kiện, cứ bọc ngoặc tròn vào cho rõ ràng:
 
 ```python
 is_boss = True
 hp = 50
 has_shield = False
 
-# Boss dưới 100 máu, hoặc bất kỳ quái nào không có khiên
+# Rõ ràng ngay từ cái nhìn đầu tiên
 can_stun = (is_boss and hp < 100) or not has_shield
 print(can_stun)  # True
 ```
 
-Không có ngoặc Python vẫn tính đúng, nhưng người đọc code sau sẽ phải dừng lại nghĩ.
+## Đánh giá ngắn mạch (Short-circuit)
 
-## Dừng sớm
+`and` và `or` trong Python rất thông minh: hễ vế trái đã đủ quyết định kết quả cuối cùng, Python sẽ **bỏ qua không chạy vế phải**.
 
-`and` và `or` dừng lại ngay khi đã biết kết quả. Với `and`, vế trái sai thì vế phải không được tính. Điều này giúp tránh lỗi:
+- Với `and`, nếu vế trái là `False` thì chắc chắn cả biểu thức là `False`, vế phải bị bỏ qua.
+- Với `or`, nếu vế trái là `True` thì chắc chắn cả biểu thức là `True`, vế phải bị bỏ qua.
+
+Cơ chế này cực kỳ hữu ích để làm lớp bảo vệ trước những phép toán dễ gây crash:
 
 ```python
 players = 0
 total_score = 0
 
-# players == 0 nên Python không tính total_score / players
+# Vì players > 0 là False, Python không bao giờ chạy phép chia phía sau
 if players > 0 and total_score / players > 100:
-    print("Đội mạnh")
+    print("Đội đạt hạng S")
 ```
 
-Đổi thứ tự hai vế thì dính `ZeroDivisionError`.
-
-## Truthy và falsy
-
-Chỗ hay gây bất ngờ: `if` nhận được mọi giá trị chứ không riêng gì `bool`. Python tự coi mỗi giá trị là "giống đúng" (truthy) hoặc "giống sai" (falsy).
-
-Các giá trị falsy:
-
-- `False`, `None`
-- số `0`, `0.0`
-- chuỗi rỗng `""`
-- list, tuple, set, dict rỗng: `[]`, `()`, `set()`, `{}`
-
-Mọi thứ còn lại là truthy.
+Tương tự khi kiểm tra dữ liệu có thể là `None`:
 
 ```python
-inventory = []
-if inventory:
-    print("Có đồ trong túi")
-else:
-    print("Túi rỗng")  # Túi rỗng
-
-player_name = "Aki"
-if player_name:
-    print(f"Chào {player_name}")  # Chào Aki
+target_name = None
+if target_name is not None and target_name.startswith("Boss"):
+    print("Cảnh báo Boss!")
 ```
 
-`if inventory:` là cách viết quen thuộc của Python để hỏi "list có phần tử nào không", thay cho `if len(inventory) > 0:`.
+Nếu đảo ngược hai vế, chương trình sẽ báo lỗi `ZeroDivisionError` hoặc `AttributeError` ngay lập tức.
 
-Cẩn thận với số 0. Nếu `gold = 0` là một giá trị hợp lệ, thì `if gold:` sẽ coi nó như "không có". Khi muốn phân biệt `0` với `None`, viết rõ `if gold is not None:`.
+## Truthy và Falsy
 
-## Bài tập
+Trong Python, bạn không nhất thiết phải truyền đúng giá trị `bool` vào `if`. Mọi giá trị thuộc bất kỳ kiểu nào đều có thể được đánh giá như đúng (**truthy**) hoặc sai (**falsy**).
 
-Một người chơi được vào hầm ngục nếu: level từ 20 trở lên **và** có vé, **hoặc** là admin. Viết biểu thức với `level = 18`, `has_ticket = True`, `is_admin = False` rồi in kết quả. Đổi `is_admin` thành `True` và in lại.
+Bạn chỉ cần nhớ đúng danh sách các giá trị **falsy** ngắn gọn sau:
+- `False`, `None`
+- Các số bằng không: `0`, `0.0`
+- Chuỗi rỗng `""`
+- Các collection rỗng: `[]`, `()`, `set()`, `{}`
 
-<details>
-<summary>Xem đáp án</summary>
+Tất cả mọi thứ còn lại đều là **truthy**. Nhờ vậy, kiểm tra một danh sách hay chuỗi có dữ liệu hay không trong Python viết cực kỳ gọn:
+
+```python
+missing_files = []
+
+if missing_files:
+    print("Còn thiếu file:", missing_files)
+else:
+    print("Đủ toàn bộ asset, sẵn sàng build!")
+```
+
+Cách viết `if missing_files:` được ưa chuộng hơn `if len(missing_files) > 0:`.
+
+Dù tiện vậy nhưng có một cái bẫy rất hay gặp với **số `0`**: giả sử biến `discount` (mức giảm giá) có thể là `None` (chưa cấu hình) hoặc `0` (giảm 0%). Nếu bạn viết `if discount:`, thì khi `discount = 0` Python sẽ coi nó là falsy y như chưa cấu hình! Trong những trường hợp `0` hoặc `""` là giá trị hợp lệ, anh em nhớ kiểm tra tường minh bằng `if discount is not None:` nhé.
+
+## Thử đoán kết quả
+
+Xem nhanh đoạn code này và đoán kết quả in ra của 3 dòng `print`:
 
 ```python
 level = 18
 has_ticket = True
 is_admin = False
 
-can_enter = (level >= 20 and has_ticket) or is_admin
-print(can_enter)  # False
-
-is_admin = True
-can_enter = (level >= 20 and has_ticket) or is_admin
-print(can_enter)  # True
+print((level >= 20 and has_ticket) or is_admin)
+print(not is_admin and has_ticket)
+print(bool("False"))
 ```
 
+<details>
+<summary>Xem đáp án</summary>
+
+1. `False` (`level >= 20` sai nên cụm trong ngoặc sai, `is_admin` cũng sai).
+2. `True` (`not is_admin` là `True`, `has_ticket` là `True`).
+3. `True` (cú lừa kinh điển: `"False"` là một chuỗi có 5 ký tự, không phải chuỗi rỗng nên nó vẫn là truthy).
+
 </details>
+
+Xong toàn bộ phần cơ bản rồi. Từ bài sau, mình sẽ sang nhóm Collection để xử lý nhiều dữ liệu cùng lúc, bắt đầu với cấu trúc dùng nhiều nhất: [List trong Python](/docs/python/list).

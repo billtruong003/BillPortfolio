@@ -2,9 +2,10 @@
 title: "Dissolve shader cho Unity URP, phần 3: tan đến đâu đẩy mesh đến đó, và hút vật vào một điểm"
 date: "2026-09-27"
 lang: vi
+translationKey: shader-dissolve-vertex-urp
 series: "shader"
 order: 5
-excerpt: "Cho vertex chuyển động theo dissolve: vỏ phồng lên đúng ở mép đang cháy, hoặc cả thân bị kéo dài rồi hút vào một điểm. Vì sao đẩy mesh hay ra gai, vì sao phải đẩy theo normal mượt, và vì sao vertex nên đọc một bản noise mờ hơn pixel."
+excerpt: "Hello mọi người, Bill quay lại với phần 3 của series dissolve đây. Bài này mình cho vertex chuyển động theo mép cắt: vỏ phồng lên ở chỗ đang cháy, hoặc cả thân bị kéo dài rồi hút vào một điểm, kèm cách trị mấy lỗi mọc gai kinh điển."
 coverImage: "/images/lab/shaders/dissolve-vertex-still.webp"
 category: "shader"
 tags: ["Unity", "Unity 6", "URP", "Shader", "HLSL", "Dissolve"]
@@ -14,18 +15,18 @@ featured: false
 
 ![Trái: Burrow tan từ chân lên, mép cháy loe ra như váy. Phải: Burrow bị kéo dài thành phễu rồi hút vào quả cầu xanh](/images/lab/shaders/dissolve-vertex.webp)
 
-Hai phần trước chỉ cắt pixel. Dù tan kiểu gì, bề mặt còn lại vẫn nằm yên đúng chỗ cũ, như một tờ giấy bị đục lỗ. Muốn vật trông như đang cháy, đang sôi hay đang bị hút đi thì chính hình khối phải chuyển động theo mép cắt.
+Hello mọi người, Bill lại lên sóng tiếp phần 3 của series dissolve rồi đây! Ở hai phần trước mình mới chỉ cắt pixel thôi. Dù có thêm hình dạng hay viền cháy cỡ nào, bề mặt còn lại vẫn đứng im re đúng chỗ cũ, nhìn kỹ thì giống tờ giấy bị đục lỗ. Muốn vật thể trông thật sự như đang cháy phồng lên, đang sôi hay bị lực hút kéo đi thì chính hình khối mesh phải chuyển động theo mép cắt luôn mới đã.
 
-Bài này thêm hai kiểu chuyển động cho vertex:
+Trong bài này mình sẽ cùng anh em làm hai kiểu chuyển động cho vertex nhé:
 
-- **Đẩy (push):** vỏ phồng ra ở đúng chỗ đang cháy, rồi xẹp lại khi mép cắt đi qua. Ý tưởng lấy từ bài [Vertical Dissolve của Minions Art](https://www.patreon.com/posts/shader-graph-35698820).
-- **Kéo (pull):** phần đã tan bị kéo dài rồi hút về một điểm, như bị cổng không gian nuốt.
+- **Đẩy (push):** lớp vỏ phồng ra ngay chỗ đang cháy, rồi xẹp lại khi mép cắt đi qua. Ý tưởng này mình lấy cảm hứng từ bài [Vertical Dissolve của Minions Art](https://www.patreon.com/posts/shader-graph-35698820).
+- **Kéo (pull):** phần đã tan bị kéo dài thành luồng rồi hút thẳng vào một điểm, giống hệt kiểu bị cổng không gian nuốt chửng.
 
-Đẩy mesh là phần dễ ra xấu nhất của cả loạt bài. Lần đầu mình viết, cái hộp thử nghiệm mọc đầy gai. Bài này đi qua đúng những lần sai đó.
+Nói thật với anh em là phần đẩy mesh này rất dễ làm ra xấu luôn. Hồi đầu mình tự code, cái khối hộp thử nghiệm mọc tua tủa đầy gai nhìn hết hồn. Nên trong bài này mình giữ lại đúng mấy pha làm lỗi đó để anh em thấy tại sao nó hỏng và cách xử lý từng bước nha.
 
-<div class="lesson-map"><strong>LỘ TRÌNH</strong><div class="lesson-flow"><span>Vertex biết mép cắt</span><span>Đẩy một chiều</span><span>Đẩy thành bướu</span><span>Noise mờ cho vertex</span><span>Normal mượt</span><span>Kéo về một điểm</span></div></div>
+**Tải mã nguồn:** [bill-dissolve-urp.zip](/downloads/shaders/bill-dissolve-urp.zip), vẫn chung gói với [phần 1](/lab/shader-dissolve-urp) và [phần 2](/lab/shader-dissolve-shapes-urp) nhé.
 
-**Tải mã nguồn:** [bill-dissolve-urp.zip](/downloads/shaders/bill-dissolve-urp.zip), cùng gói với [phần 1](/lab/shader-dissolve-urp) và [phần 2](/lab/shader-dissolve-shapes-urp).
+Ok, sẵn sàng rồi thì mình nhảy thẳng vào bước 1 thôi!
 
 ## Bước 1: cho vertex biết mép cắt ở đâu
 
@@ -46,9 +47,9 @@ DissolveVaryings DissolveVertex(DissolveAttributes input)
 }
 ```
 
-Hai dòng cuối là thứ đã chuẩn bị từ phần 1: pixel vẫn đọc noise theo vị trí **gốc** của vertex, không phải vị trí sau khi dời. Nếu pixel đọc theo vị trí đã dời, thì vertex vừa phồng ra, noise tại chỗ đó đổi giá trị, mép cắt nhảy sang chỗ khác, vertex ở chỗ mới lại phồng, và mép cắt cứ đuổi theo chính nó. Đọc theo vị trí gốc thì hoa văn đứng yên trên bề mặt, chỉ hình khối là chuyển động.
+Hai dòng cuối chính là thứ mình đã rào sẵn từ phần 1 nè: pixel vẫn đọc noise theo vị trí **gốc** của vertex, tuyệt đối không dùng vị trí sau khi đã đẩy. Chứ nếu để pixel đọc theo vị trí mới thì vertex vừa phồng ra, noise chỗ đó nhảy giá trị khác, mép cắt dịch sang chỗ mới, vertex chỗ mới lại phồng lên... thế là mép cắt cứ tự rượt đuổi chính nó trông rất kỳ. Đọc theo vị trí gốc thì hoa văn nằm im trên bề mặt, chỉ có hình khối phồng xẹp theo thôi.
 
-`DissolveDisplace` cũng được gọi trong vertex shader của pass bóng, pass depth và pass viền (xem phần 1). Bỏ sót pass nào thì pass đó vẫn thấy hình khối cũ: bóng đổ không phồng, còn viền thì vẽ theo cái vỏ không còn nữa.
+Anh em cũng nhớ gọi `DissolveDisplace` trong vertex shader của cả pass bóng, pass depth và pass viền nhé (xem lại phần 1). Quên pass nào là pass đó vẫn thấy dáng mesh cũ: bóng đổ không chịu phồng theo, còn đường viền thì cứ bám theo cái vỏ cũ ở bên trong.
 
 Kiểu chuyển động chọn trên material, trong mục **Vertex**. Mình dùng chung với hình dạng **Direction** của phần 2 (gắn `DissolveShape` lên vật), vì như bước 4 sẽ giải thích, đẩy mesh cần một hình dạng dẫn đường.
 
@@ -71,11 +72,11 @@ positionOS += normalOS * _PushDistance * w;
 
 `w` bằng 1 ở mép cắt, giảm về 0 khi vertex nằm sâu trong phần còn nguyên quá `_VertexBand`. Dòng giữa là smoothstep viết tay, để chỗ bắt đầu phồng không bị gãy khúc.
 
-Mình thử trên một khối hộp chia 24 ô mỗi mặt, tan theo hướng từ dưới lên, để dễ nhìn hơn trên nhân vật:
+Mình đem thử lên một khối hộp chia 24 ô mỗi mặt, cho tan từ dưới lên cho anh em dễ soi lỗi hơn trên nhân vật nha:
 
 ![Đẩy một chiều: mép cắt của hộp rách thành từng mảnh tam giác nhọn chĩa ra ngoài](/images/lab/dissolve/dissolve-p3-push-onesided.webp)
 
-Mép cắt tua tủa mảnh vụn. Lỗi nằm ở phần đã tan. Với `d` âm, `saturate` kẹp về 0, nên `w` bằng 1: mọi vertex đã bị cắt vẫn bị đẩy ra hết cỡ. Những vertex đó không hiện, vì pixel của chúng đã bị `clip`. Nhưng tam giác nằm vắt qua mép cắt có một đỉnh bị đẩy xa, một đỉnh ở gần, nên phần còn hiện của nó bị kéo xiên thành một mảnh nhọn.
+Đó, anh em thấy chưa, mép cắt mọc tua tủa mảnh vụn như nhím luôn! Lỗi nằm ở phần đã tan. Khi `d` âm thì `saturate` kẹp về 0, thành ra `w` bằng 1: mọi vertex đã bị cắt vẫn bị đẩy văng ra hết cỡ. Bản thân mấy vertex đó không hiện vì pixel đã bị `clip`, nhưng mấy tam giác nằm vắt ngang qua mép cắt có một đỉnh bị đẩy xa tít, một đỉnh đứng gần, nên phần còn sót lại bị kéo xiên xẹo thành từng mảnh nhọn.
 
 ## Bước 3: đẩy thành bướu
 
@@ -89,7 +90,7 @@ Vertex đã tan xa quá `_VertexBand` quay về đúng chỗ cũ, nên tam giác
 
 ![Đẩy thành bướu nhưng noise vẫn nét: bớt mảnh lớn, nhưng mép cắt vẫn lởm chởm những khe nứt nhỏ](/images/lab/dissolve/dissolve-p3-push-bump.webp)
 
-Đỡ hơn, nhưng vẫn rách. Lần này lỗi không nằm ở đường cong mà ở **mật độ**. Hộp chia 24 ô mỗi cạnh, hai vertex cạnh nhau cách nhau khoảng 3 cm. Noise đọc ở mức mip 0 có chi tiết nhỏ hơn thế: hai vertex sát nhau có thể nhận hai giá trị `d` cách xa nhau, một cái bị đẩy 12 cm, cái bên cạnh không nhúc nhích. Mesh không thể hiện một chi tiết nhỏ hơn khoảng cách giữa các vertex của nó, và thứ gì nhỏ hơn thì thành gai.
+Đỡ hẳn rồi, nhưng soi kỹ vẫn thấy bị rách nhẹ nè. Lần này lỗi không nằm ở đường cong nữa mà nằm ở **mật độ lưới**. Khối hộp chia 24 ô mỗi cạnh, hai vertex sát nhau cách khoảng 3 cm. Trong khi noise ở mức mip 0 có chi tiết bé hơn thế nhiều: hai vertex đứng ngay cạnh nhau hoàn toàn có thể bốc trúng hai giá trị `d` lệch hẳn nhau, một cái bị đẩy ra 12 cm còn cái kế bên đứng im. Mesh vốn không thể hiện nổi chi tiết nhỏ hơn khoảng cách giữa các đỉnh của nó, nên hễ nhỏ hơn là nó biến thành gai ngay.
 
 ## Bước 4: vertex đọc noise mờ
 
@@ -140,9 +141,13 @@ Mesh nào có UV3 (model import qua `SmoothNormalBaker` của bài toon) thì d�
 
 Hai dòng cuối đổi hướng sang world, nhân với khoảng cách tính bằng mét, rồi đổi ngược về object space mà không chuẩn hóa (tham số `false`). Nếu cộng thẳng `direction * _PushDistance` trong object space, vật scale 2 lần sẽ phồng gấp đôi, và mesh xuất theo centimet sẽ phồng gấp trăm lần.
 
-Hộp bên phải là cái bẫy còn lại: khối Cube có sẵn của Unity chỉ có 24 vertex, nằm hết ở tám góc. Không có vertex nào ở giữa mặt để phồng. Muốn đẩy mesh thì mesh phải đủ dày ở những chỗ cần phồng. Với nhân vật thì thường đã đủ; với prop ít polygon thì phải chia thêm, hoặc chấp nhận chỉ cắt pixel.
+Cái hộp bên phải là một cái bẫy rất hay gặp khác: cục Cube mặc định của Unity chỉ có vỏn vẹn 24 vertex nằm hết ở tám góc, giữa mặt trống trơn không có vertex nào để mà phồng hết. Nên muốn xài hiệu ứng đẩy mesh thì lưới phải đủ dày ở những chỗ cần biến dạng nha anh em. Nhân vật thường đã đủ lưới sẵn rồi, còn mấy món prop ít polygon thì hoặc chia thêm lưới, hoặc mình chỉ cắt pixel thôi cho lành.
 
 ![Burrow tan từ chân lên, phần thân sát mép cháy loe ra ngoài](/images/lab/dissolve/dissolve-p3-burrow.webp)
+
+Anh em kéo chuột xoay thử quả cầu 3D và chỉnh thanh `_Displace` ngay trên bản render GLSL chạy trực tiếp bên dưới (logic đẩy đỉnh theo normal kèm viền cháy tương đương đoạn HLSL trên):
+
+<div class="glsl-embed" data-demo="lab-dissolve-vertex" data-step="0"></div>
 
 ## Bước 6: kéo về một điểm
 
@@ -167,9 +172,9 @@ block.SetFloat(RadiusId, radius);
 block.SetVector(PullTargetId, center);
 ```
 
-Gán quả cầu phát sáng vào ô `sphereCenter` là xong. Đích di chuyển thì dòng vertex cũng uốn theo.
+Gán quả cầu phát sáng vào ô `sphereCenter` là xong gọn. Quả cầu có bay qua bay lại thì luồng vertex cũng tự uốn lượn theo luôn.
 
-Kéo mesh có một cái bẫy mà cắt pixel không có: **culling**. Unity chỉ vẽ một vật khi hộp bao của nó nằm trong khung hình, và hộp bao đó tính theo mesh gốc. Vertex đã bị kéo lên tận quả cầu thì nằm ngoài hộp bao. Camera quay đi chỉ còn thấy quả cầu, thì cả con Burrow (kể cả dòng vertex đang bay vào cầu) bị bỏ qua không vẽ.
+À nhắc nhẹ anh em một cái bẫy đặc sản của kéo mesh mà cắt pixel không bao giờ dính: **culling**. Unity chỉ vẽ một vật khi hộp bao (bounds) của nó nằm trong khung hình, mà hộp bao đó lại tính theo dáng mesh gốc. Vertex bị kéo dài bay lên tận quả cầu là chui ra ngoài hộp bao rồi. Tới lúc camera quay đi chỉ còn thấy mỗi quả cầu thì nguyên con Burrow (kéo theo cả luồng vertex đang hút vào cầu) biến mất cái bụp luôn đó.
 
 ![Khung vàng là hộp bao của Burrow ở tư thế gốc, thứ Unity dùng để quyết định có vẽ hay không. Dòng vertex bị kéo vươn ra khỏi khung, gần tới quả cầu](/images/lab/dissolve/dissolve-p3-bounds.webp)
 
@@ -185,7 +190,7 @@ Với `MeshRenderer` thường thì đặt `mesh.bounds` lớn hơn, giống cá
 
 ## Bước 7: đừng phồng trước khi bắt đầu
 
-Còn một chỗ sửa nhỏ nhưng dễ bỏ sót. Phần 1 cho ngưỡng bắt đầu từ `-_EdgeWidth` để Amount 0 không có viền sáng. Vertex có dải riêng là `_VertexBand`, thường rộng hơn viền. Nếu ngưỡng chỉ lùi theo viền, thì ở Amount 0 những vertex có `t` gần 0 đã nằm trong dải và bị đẩy, dù chưa có pixel nào bị cắt:
+Còn một chỗ sửa bé xíu nữa nhưng rất dễ quên nè anh em. Ở phần 1 mình cho ngưỡng bắt đầu lùi về `-_EdgeWidth` để Amount 0 không dính viền sáng. Qua đây vertex lại có dải riêng là `_VertexBand`, thường rộng hơn độ dày viền kha khá. Nếu ngưỡng chỉ lùi theo `_EdgeWidth` thì ngay lúc Amount bằng 0, mấy vertex có `t` gần 0 đã lọt vào trong dải và tự phình lên dù chưa có pixel nào bị cắt cả:
 
 ![Cả hai ảnh đều ở Amount 0, dải vertex 0.5. Trái: ngưỡng chỉ lùi theo viền, chân Burrow phình thành một khối và hai tay sưng lên. Phải: ngưỡng lùi theo dải vertex, Burrow nguyên vẹn](/images/lab/dissolve/dissolve-p3-start-compare.webp)
 
@@ -207,25 +212,15 @@ Hàm này được gọi cả ở vertex lẫn pixel, nên keyword `_VERTEX_` ph
 
 ## Tiếp theo
 
-[Phần 4](/lab/shader-dissolve-transition-urp) rời khỏi từng vật riêng lẻ: một mặt nạ dùng chung cho cả cảnh, ghép từ nhiều hình dạng, để làm transition, nhìn xuyên tường khi nhân vật bị che, và X-ray.
+Vậy là mình vừa đi xong phần 3 với hai kiểu biến dạng mesh cực vui mắt rồi đó anh em! Nhớ tải gói ZIP bên dưới về test thử trên nhân vật của mình, chỉnh mức `Vertex Noise Mip` xem nó mượt ra sao nha. Ở [phần 4](/lab/shader-dissolve-transition-urp), bài chốt của series, mình sẽ thoát khỏi từng nhân vật riêng lẻ để làm một mặt nạ dùng chung cho cả cảnh, ghép được nhiều hình dạng cùng lúc để làm transition cho màn chơi, khoét tường khi nhân vật bị che, và làm luôn hiệu ứng X-ray. Hẹn gặp anh em ở phần cuối nhé!
 
 ## File trong bài
 
 Mọi file nằm trong [bill-dissolve-urp.zip](/downloads/shaders/bill-dissolve-urp.zip). Các file liên quan tới phần này:
 
-<div class="lesson-files"><strong>Shader</strong><em>Shaders/Dissolve</em>
-<a href="/downloads/shaders/files/dissolve/BillDissolveCore.hlsl" download>BillDissolveCore.hlsl<small>6 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/BillDissolveForwardPass.hlsl" download>BillDissolveForwardPass.hlsl<small>4 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/BillDissolvePasses.hlsl" download>BillDissolvePasses.hlsl<small>5 KB</small></a>
-</div>
-<div class="lesson-files"><strong>Shader từng bước</strong><em>Shaders/Tutorial/Dissolve</em>
-<a href="/downloads/shaders/files/dissolve/Dissolve_08_PushOneSided.shader" download>Dissolve_08_PushOneSided.shader<small>7 KB</small></a>
-<a href="/downloads/shaders/files/dissolve/Dissolve_11_VertexStartNaive.shader" download>Dissolve_11_VertexStartNaive.shader<small>7 KB</small></a>
-</div>
-<div class="lesson-files"><strong>Script</strong><em>Scripts và Editor</em>
-<a href="/downloads/shaders/files/dissolve/DissolveShape.cs" download>DissolveShape.cs<small>5 KB</small></a>
-<a href="/downloads/shaders/files/toon/SmoothNormalBaker.cs" download>SmoothNormalBaker.cs<small>1 KB</small></a>
-</div>
+- **Shader** (`Shaders/Dissolve`): [BillDissolveCore.hlsl](/downloads/shaders/files/dissolve/BillDissolveCore.hlsl) (6 KB), [BillDissolveForwardPass.hlsl](/downloads/shaders/files/dissolve/BillDissolveForwardPass.hlsl) (4 KB), [BillDissolvePasses.hlsl](/downloads/shaders/files/dissolve/BillDissolvePasses.hlsl) (5 KB)
+- **Shader từng bước** (`Shaders/Tutorial/Dissolve`): [Dissolve_08_PushOneSided.shader](/downloads/shaders/files/dissolve/Dissolve_08_PushOneSided.shader) (7 KB), [Dissolve_11_VertexStartNaive.shader](/downloads/shaders/files/dissolve/Dissolve_11_VertexStartNaive.shader) (7 KB)
+- **Script** (`Scripts` và `Editor`): [DissolveShape.cs](/downloads/shaders/files/dissolve/DissolveShape.cs) (5 KB), [SmoothNormalBaker.cs](/downloads/shaders/files/toon/SmoothNormalBaker.cs) (1 KB)
 
 Material để thử kiểu đẩy: trên `Dissolve_Demo`, chọn **Shape: Direction**, **Vertex Motion: Push**, **Vertex Band** 0.2, **Push Distance** 0.1, **Vertex Noise Mip** 5, rồi gắn `DissolveShape` lên vật.
 

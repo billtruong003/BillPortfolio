@@ -1,29 +1,24 @@
 ---
-title: "Group Anagrams: nhóm các từ cùng bộ chữ cái"
-description: "Gom các từ là anagram của nhau vào cùng một nhóm: từ so từng cặp tới dùng Dictionary với key là chuỗi đã sắp xếp, giải bằng C# và Python."
+title: "Group Anagrams: gom nhóm các chuỗi anagram bằng chữ ký Hash Map"
+description: "Giải bài phỏng vấn Group Anagrams: từ so sánh từng nhóm O(n² · k log k) tới dùng Dictionary với key sắp xếp O(n · k log k) và key đếm ký tự O(n · k) bằng C# và Python."
 section: "Mảng và bảng băm"
 order: 11
 difficulty: "Trung bình"
-tags: ["chuỗi", "hash map", "anagram", "phỏng vấn"]
-image: /images/docs/algorithms/group-anagrams.webp
-imageIdea: "Nhân vật anime là thủ thư trong thư viện phép thuật, đang thả các cuộn giấy ghi 'eat', 'tea', 'tan', 'nat', 'bat' vào ba chiếc giỏ dán nhãn 'aet', 'ant', 'abt', một cuộn đang bay giữa không trung tìm đúng giỏ."
-imagePrompt: "Edit this image: the character is a librarian in a magic library dropping small paper scrolls with words 'eat', 'tea', 'tan', 'nat', 'bat' into three baskets labeled 'aet', 'ant' and 'abt'. One scroll floats mid-air heading to the right basket. Keep the original art style, 16:9."
+tags: ["group anagrams", "chuỗi", "hash map", "anagram", "phỏng vấn"]
 ---
 
-Cho một mảng các từ gồm chữ thường. Gom các từ là anagram của nhau (cùng bộ chữ cái, khác thứ tự) vào chung một nhóm. Thứ tự các nhóm và thứ tự từ trong nhóm không quan trọng.
+Ở bài [Valid Anagram](/docs/algorithms/valid-anagram), anh em đã biết cách kiểm tra xem **hai** chuỗi có phải hoán vị chữ cái của nhau hay không. Giờ ta nâng độ khó lên một bậc: nếu trong tay có cả một từ điển gồm hàng chục nghìn từ (chỉ gồm chữ thường `a` đến `z`), làm sao gom toàn bộ các từ là anagram của nhau vào cùng một rổ?
 
 ```text
 Đầu vào: words = ["eat", "tea", "tan", "ate", "nat", "bat"]
 Đầu ra:  [["eat", "tea", "ate"], ["tan", "nat"], ["bat"]]
 ```
 
-Bài này nối tiếp bài Valid Anagram. Nếu chưa đọc, nên xem bài đó trước.
+Thứ tự các nhóm và thứ tự các từ trong mỗi nhóm không bắt buộc. Trong thực tế làm game xếp chữ, việc gom sẵn từ điển theo kiểu này giúp hệ thống gợi ý phản hồi tức thì: người chơi cầm bộ ô chữ `a, e, t` là lấy ngay ra danh sách `["eat", "tea", "ate"]`.
 
-**Trong game:** trò chơi xếp chữ phát cho người chơi một bộ ô chữ. Để gợi ý nhanh, game gom sẵn cả từ điển thành các nhóm cùng bộ chữ cái. Có bộ ô `a, e, t` là lấy ra ngay nhóm `eat, tea, ate`.
+## Cách vét cạn: đi hỏi từng nhóm một
 
-## Cách thử hết: so với từng nhóm đã có
-
-Với mỗi từ, đi qua các nhóm đã tạo, so từ đó với từ đầu tiên của nhóm. Khớp thì thêm vào, không khớp nhóm nào thì mở nhóm mới.
+Hướng dễ nghĩ nhất là duy trì một danh sách `groups`. Với mỗi từ `w`, ta chạy dọc qua các nhóm đã mở, so xem `w` có là anagram với từ đại diện `g[0]` của nhóm đó không. Khớp thì thả `w` vào; đi hết mà chẳng khớp nhóm nào thì mở nhóm mới.
 
 ```csharp tab
 List<List<string>> GroupAnagrams(string[] words)
@@ -67,15 +62,15 @@ def group_anagrams(words):
     return groups
 ```
 
-Trong Python, `else` gắn với `for` chạy khi vòng lặp đi hết mà không gặp `break`, tức là không tìm được nhóm nào.
+(Lưu ý nhỏ ở bản Python: khối `else:` đi kèm vòng `for` chỉ chạy khi vòng lặp đi trọn hết mà không hề gặp lệnh `break`, tức là chưa tìm thấy nhóm nào khớp với `w`.)
 
-Độ phức tạp: với n từ, mỗi từ dài k, mỗi từ có thể phải so với gần n nhóm, mỗi lần so tốn O(k log k). Tổng cộng **O(n² · k log k)**. Từ điển 100.000 từ là quá chậm.
+Giả sử có `n` từ và độ dài trung bình mỗi từ là `k`. Trong trường hợp xấu nhất khi không từ nào trùng nhóm với từ nào, mỗi từ phải đi so với gần `n` nhóm, và mỗi lần so tốn O(k log k). Tổng độ phức tạp phình lên **O(n² * k log k)**, gặp từ điển vài chục nghìn từ là máy thở không nổi.
 
-## Cách nhanh: Dictionary với key là chuỗi đã sắp xếp
+## Tư duy "chữ ký chung" (Canonical Key) với Hash Map
 
-Nhận xét: mọi từ trong cùng một nhóm, khi sắp xếp chữ cái, cho ra **cùng một chuỗi**. `"eat"`, `"tea"`, `"ate"` đều thành `"aet"`. Chuỗi đó là "chữ ký" của nhóm. Dùng nó làm key của `Dictionary` (C#) hay `dict` (Python), value là danh sách các từ.
+Điểm nghẽn của cách trên nằm ở câu hỏi *"từ này giống với nhóm nào trong số các nhóm đã có?"*. Thay vì đi so tay từng nhóm, ta hãy tính thẳng ra **mã định danh (chữ ký) của nhóm** rồi dùng `Dictionary` / `dict` nhảy thẳng tới đúng ngăn chứa nó trong O(1).
 
-Thay vì hỏi "từ này giống nhóm nào?", ta tính thẳng địa chỉ nhóm của nó rồi bỏ vào.
+Mọi từ là anagram của nhau đều có chung một chữ ký cực kỳ hiển nhiên: **chuỗi thu được sau khi sắp xếp các chữ cái tăng dần**. Ba từ `"eat"`, `"tea"`, `"ate"` khi sắp xếp xong đều biến thành `"aet"`. Ta lấy `"aet"` làm key, còn value là danh sách các từ thuộc nhóm đó.
 
 ```csharp tab
 List<List<string>> GroupAnagrams(string[] words)
@@ -106,31 +101,34 @@ def group_anagrams(words):
     return list(groups.values())
 ```
 
-`setdefault(key, [])` trả về danh sách đang có của key, chưa có thì tạo danh sách rỗng và gắn vào key. Việc này giống đoạn `TryGetValue` bên C#.
+Bên Python, `groups.setdefault(key, [])` làm trọn hai việc: nếu `key` đã có thì trả về list đang lưu, chưa có thì tạo list rỗng gắn vào `key` rồi trả về, rất gọn và tương đương đoạn `TryGetValue` bên C#.
 
-Chạy tay:
+Theo dõi bảng `groups` lớn lên qua từng từ:
 
-| Từ | Key | Bảng sau bước |
+| Từ `w` | Chữ ký `key` | Bảng `groups` sau bước |
 |---|---|---|
-| eat | aet | aet: [eat] |
-| tea | aet | aet: [eat, tea] |
-| tan | ant | aet: [eat, tea], ant: [tan] |
-| ate | aet | aet: [eat, tea, ate], ant: [tan] |
-| nat | ant | aet: [eat, tea, ate], ant: [tan, nat] |
-| bat | abt | thêm abt: [bat] |
+| `"eat"` | `"aet"` | `aet: [eat]` |
+| `"tea"` | `"aet"` | `aet: [eat, tea]` |
+| `"tan"` | `"ant"` | `aet: [eat, tea]`, `ant: [tan]` |
+| `"ate"` | `"aet"` | `aet: [eat, tea, ate]`, `ant: [tan]` |
+| `"nat"` | `"ant"` | `aet: [eat, tea, ate]`, `ant: [tan, nat]` |
+| `"bat"` | `"abt"` | Thêm `abt: [bat]` |
 
-Độ phức tạp: thời gian **O(n · k log k)** vì mỗi từ chỉ sắp xếp một lần và tra bảng một lần. Bộ nhớ **O(n · k)** để lưu mọi từ trong bảng.
+Lúc này mỗi từ chỉ phải sắp xếp chữ cái đúng một lần và tra bảng băm một lần. Thời gian giảm mạnh xuống **O(n * k log k)**, còn bộ nhớ là **O(n * k)** để lưu toàn bộ các từ và khóa.
 
-> **Lỗi hay gặp:** dùng thẳng mảng chữ cái đã sắp xếp làm key. Python báo `TypeError: unhashable type: 'list'` vì `list` không làm key được. C# thì im lặng: `Dictionary<char[], ...>` so key theo tham chiếu, hai mảng cùng nội dung vẫn là hai key khác nhau, nên mỗi từ nằm một nhóm riêng. Luôn đổi về `string` (C#) hoặc `str`, `tuple` (Python) trước khi làm key.
+## Cái bẫy kiểu dữ liệu khi làm key cho Hash Map
 
-## Khi đi phỏng vấn
+> **Lỗi hay gặp:** tiện tay lấy thẳng mảng ký tự đã sắp xếp làm key cho Dictionary mà quên chuyển sang kiểu bất biến. Bên Python, dùng `sorted(w)` (kiểu `list`) làm key sẽ nổ ngay `TypeError: unhashable type: 'list'`. Nhưng bên C# còn nguy hiểm hơn vì **không hề báo lỗi**: `Dictionary<char[], List<string>>` mặc định so sánh key theo **địa chỉ tham chiếu**, nên hai mảng `char[]` đều chứa `['a', 'e', 't']` vẫn bị coi là hai key khác nhau và mỗi từ bị tách thành một nhóm riêng lẻ. Luôn đổi key về `string` (C#) hoặc `str` / `tuple` (Python) trước khi đưa vào bảng băm.
 
-- Nêu cách tạo key thứ hai: đếm số lần xuất hiện của 26 chữ cái. Key tạo trong O(k) thay vì O(k log k), nên cả bài còn O(n · k). Có lợi khi các từ dài.
-- Khuôn "tính một chữ ký chung rồi gom theo Dictionary" dùng lại ở nhiều bài: gom người chơi theo cấp, gom đồ theo loại, tìm các bản đồ có cùng bố cục.
+## Nâng cấp thêm một nấc khi phỏng vấn
 
-## Bài tập
+Sau khi anh em hoàn thiện cách sort key ở trên, người phỏng vấn rất hay hỏi tiếp: *"Làm sao bỏ luôn phần `log k` để đưa thời gian xuống `O(n * k)`?"*
 
-Viết lại `GroupAnagrams` dùng key đếm chữ cái thay vì sắp xếp. Các từ chỉ gồm chữ thường a đến z.
+Câu trả lời nối thẳng về bài Valid Anagram: thay vì sắp xếp từng từ, ta **đếm tần suất 26 chữ cái** trong O(k) rồi biến bộ 26 con số đó thành chữ ký key. Cách này tỏ ra đặc biệt hiệu quả khi các chuỗi đầu vào rất dài. Khuôn mẫu "chuẩn hóa đối tượng về một chữ ký duy nhất rồi gom nhóm bằng Dictionary" này cũng cực kỳ đa dụng trong dự án thực tế: từ gom người chơi theo cụm cấp độ, gom vật phẩm theo thuộc tính, cho tới phát hiện các màn chơi có bố cục trùng nhau.
+
+## Bài tập thực hành: viết lại bản O(n * k)
+
+Áp dụng đúng gợi ý vừa bàn, anh em hãy cài đặt lại `GroupAnagrams` sử dụng chữ ký là **mảng đếm 26 chữ cái** thay vì sắp xếp ký tự. Các từ chỉ gồm chữ thường từ `a` đến `z`.
 
 ```text
 Đầu vào: words = ["eat", "tea", "tan", "ate", "nat", "bat"]
@@ -140,7 +138,7 @@ Viết lại `GroupAnagrams` dùng key đếm chữ cái thay vì sắp xếp. C
 <details>
 <summary>Xem đáp án</summary>
 
-Đếm 26 chữ cái, rồi ghép 26 con số thành một chuỗi có dấu phẩy ngăn cách (C#) hoặc đổi thành `tuple` (Python). Cần dấu phẩy vì nếu ghép liền, số lần 1 rồi 11 và số lần 11 rồi 1 sẽ cùng ra "111". Thời gian O(n · k), bộ nhớ O(n · k).
+Với mỗi từ, đếm số lần xuất hiện vào mảng 26 phần tử. Bên Python chỉ cần ép `tuple(counts)` là dùng làm key được ngay. Bên C#, ghép 26 con số thành chuỗi có dấu phân cách bằng `string.Join(",", counts)`. Đừng bao giờ bỏ dấu phẩy phân cách, vì nếu nối liền không dấu, tần suất `(1, 11)` và `(11, 1)` đều ghép thành chuỗi `"111"` gây đụng độ key sai lệch. Thời gian O(n * k), bộ nhớ O(n * k).
 
 ```csharp tab
 List<List<string>> GroupAnagrams(string[] words)

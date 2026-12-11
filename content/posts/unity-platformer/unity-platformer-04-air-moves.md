@@ -2,6 +2,7 @@
 title: "Platformer #4: Double jump và wall jump, một phím ba kết quả"
 date: "2026-09-28"
 lang: vi
+translationKey: unity-platformer-04-air-moves
 series: "platformer"
 order: 4
 excerpt: "Cùng một phím Space: nhảy từ đất, bật tường, hay nhảy thêm giữa không trung. Thứ tự kiểm tra quyết định cảm giác, và 0.15 giây khoá hướng là thứ giúp nhân vật thật sự bật ra khỏi tường."
@@ -12,23 +13,21 @@ published: true
 featured: false
 ---
 
-Bài 3 cho nhân vật một cú nhảy đầy đủ. Bài này dùng chính phím nhảy đó cho hai việc nữa: nhảy thêm một lần giữa không trung, và bám tường rồi bật ra. Hết bài, nhân vật leo được cái khe rộng 4 ô ở cuối phòng bằng cách bật qua lại giữa hai vách.
+Nhảy từ mặt sàn đã ổn áp rồi, giờ mình nâng cấp phím Space thêm hai chiêu nữa: double jump giữa không trung và trượt/bật tường để leo thử cái khe rộng 4 ô anh em mình dựng sẵn ở cuối phòng từ bài 1 nha.
 
 ![Nhân vật đang trượt dọc vách phải của khe hẹp](/images/posts/unity-platformer/04/shaft-slide.webp)
 
-## Một phím, ba kết quả
+## Thứ tự ưu tiên cho cùng một phím Space
 
-Người chơi chỉ bấm Space. Máy phải tự đoán họ muốn kiểu nhảy nào dựa vào tình huống: vừa rời đất, đang sát tường, hay đang lơ lửng giữa không trung. Mỗi bước vật lý có lệnh nhảy trong buffer, motor kiểm tra lần lượt:
+Mỗi bước `FixedUpdate` khi `bufferCounter > 0`, motor quyết định kiểu nhảy bằng đúng một chuỗi kiểm tra lần lượt:
 
 ![Sơ đồ: có lệnh nhảy thì kiểm coyoteCounter, không được thì kiểm wallCoyoteCounter, không được thì kiểm JumpsThisAirtime nhỏ hơn maxJumps, không được thì giữ lệnh trong buffer](/images/posts/unity-platformer/04/jump-priority.webp)
 
-Thứ tự này là một quyết định về cảm giác, không phải chuyện kỹ thuật. Nhảy từ đất đứng đầu vì đó là cú nhảy người chơi muốn nhất và mạnh nhất. Bật tường đứng trước nhảy trên không: nếu đảo lại, người chơi đang trượt sát tường bấm nhảy sẽ tiêu mất lượt double jump và bay thẳng lên dọc tường, thay vì bật ra như họ muốn.
+Nhảy từ đất (`coyoteCounter > 0`) luôn đứng đầu vì đây là cú nhảy mạnh nhất. Bật tường (`wallCoyoteCounter > 0`) bắt buộc phải nằm trước double jump (`JumpsThisAirtime < maxJumps`): nếu anh em đảo ngược thứ tự này, người chơi đang trượt sát vách bấm Space sẽ bị đốt mất lượt nhảy trên không rồi bay thẳng dọc tường thay vì bật ra. Còn nếu cả ba nhánh đều trượt, lệnh vẫn nằm lại trong buffer tối đa `0.1 s` để kịp bắt lúc chạm đất hoặc chạm vách.
 
-Cuối cùng, nếu không kiểu nào được phép thì lệnh vẫn nằm trong buffer thêm tối đa 0.1 giây. Nhờ vậy người chơi rơi xuống và bấm sớm vẫn được nhảy ngay khi chạm đất, như bài 3.
+## PlayerMotor sau khi mở rộng
 
-## PlayerMotor sau bài này
-
-Phần chạy, nhảy, coyote và buffer giữ nguyên. Phần mới là nhóm `Air jumps`, nhóm `Wall`, hàm `CheckWall`, và `ApplyJump` giờ có ba nhánh.
+Bổ sung nhóm `Air jumps`, nhóm `Wall`, hàm `CheckWall` và ba nhánh trong `ApplyJump`:
 
 ```csharp
 using UnityEngine;
@@ -254,76 +253,51 @@ namespace Platformer.Player
 }
 ```
 
-`LastJump` ghi lại kiểu nhảy vừa xảy ra. Bài này chưa dùng, nhưng bài 6 sẽ đọc nó để chọn animation nhảy thường hay nhảy lộn vòng cho double jump.
-
-Các nhóm mới trong Inspector:
+Property `LastJump` lưu lại kiểu nhảy vừa xảy ra để bài 6 phân biệt animation nhảy thường và cú lộn vòng của double jump.
 
 ![Inspector Player Motor: nhóm Air jumps có Max Jumps 2 và Air Jump Height Scale 0.85; nhóm Wall có Can Wall Jump, Wall Box Size 0.1 x 1.2, Wall Slide Speed 4, Wall Jump Push 10, Wall Jump Lock 0.15, Wall Coyote Time 0.1](/images/posts/unity-platformer/04/motor-inspector-air-wall.webp)
 
 ## Double jump
 
-`maxJumps = 2` nghĩa là một lần chạm đất cho tối đa hai lần nhảy: cú từ đất và một cú trên không. `JumpsThisAirtime` đếm số lần đã nhảy và về 0 khi chạm đất lại.
-
-Cú thứ hai dùng lại công thức của bài 3 nhưng với độ cao nhân `airJumpHeightScale = 0.85`, tức 4.675 unit. Muốn bay lên đúng độ cao `h` từ vị trí hiện tại thì cần vận tốc `√(2gh)`, nên `AirJumpVelocity = √(2 × 68.75 × 5.5 × 0.85) ≈ 25.35`. Motor đặt thẳng `v.y` bằng giá trị này chứ không cộng thêm, nên cú thứ hai luôn cao như nhau dù lúc bấm nhân vật đang lên hay đang rơi.
-
-Mình cho nhảy từ sàn, giữ phím, rồi bấm lần hai đúng lúc cú đầu lên tới đỉnh:
+Với `maxJumps = 2`, mỗi lần rời đất nhân vật có tối đa một cú từ sàn và một cú trên không (`JumpsThisAirtime` reset về `0` khi tiếp đất). Độ cao cú hai nhân `airJumpHeightScale = 0.85` (`4.675 unit`), suy ra vận tốc bật `√(2gh) = √(2 × 68.75 × 5.5 × 0.85) ≈ 25.35`. Motor gán thẳng `v.y` thay vì cộng thêm để cú nhảy hai luôn cao bằng nhau dù người chơi bấm lúc đang lên hay đang rơi. Vì `Consume` đặt lại `jumpCutDone = false`, nhả phím sớm cũng cắt ngắn cú double jump và wall jump tương tự cú nhảy đầu.
 
 ![Đồ thị độ cao: cú đầu lên 5.225, bấm lần hai ở đỉnh, tổng lên 9.63, vẫn thấp hơn bệ 2 cao 10](/images/posts/unity-platformer/04/double-jump-y.webp)
 
-Tổng cộng lên 9.63 unit so với sàn. Cú thứ hai cho thêm 4.41, cũng hụt nửa bước như bài 3. Bệ 2 cao 10 ô so với sàn nên double jump từ sàn vẫn chưa tới, muốn lên bệ 2 thì đứng trên bệ 1 nhảy thường. Double jump trong căn phòng này là để chữa một cú nhảy hụt hoặc với thêm ra xa, không phải để nhảy tắt.
-
-Jump cut của bài 3 áp cho mọi kiểu nhảy, vì `Consume` đặt lại `jumpCutDone = false` mỗi lần nhảy. Nhả phím sớm trong cú thứ hai thì cú thứ hai cũng thấp theo.
+Bấm lần hai đúng đỉnh cú đầu: tổng lên `9.63 unit` (`5.225 + 4.41`, cũng hụt nửa bước như bài 3). Bệ 2 cao 10 ô so với sàn nên double jump không thể nhảy tắt từ sàn lên bệ 2, đúng vai trò dùng để cứu cú nhảy hụt hoặc với xa.
 
 ## Dò tường bằng hai hộp mỏng
 
-`CheckWall` dùng lại đúng cách dò đất của bài 2, chỉ quay sang hai bên: hai hộp mỏng rộng 0.1, đặt sát hai mép collider, cách 0.05. Hộp phải chạm `Ground` thì trả về `1`, hộp trái chạm thì trả về `-1`, không chạm thì `0`. Dấu này cho biết tường ở phía nào, và bật tường sẽ đẩy nhân vật theo dấu ngược lại.
-
-Motor chỉ dò tường khi không đứng trên đất. Đứng sát tường trên mặt sàn thì không có gì để bám.
+`CheckWall` dùng lại đúng kỹ thuật `OverlapBox` của bài 2 nhưng xoay sang hai bên: hai hộp `0.1 × 1.2` đặt cách mép collider `0.05`, chỉ chạy khi `!IsGrounded` và trả về `1` (tường phải), `-1` (tường trái) hoặc `0`.
 
 ![Scene view lúc đang bám tường: hai hộp dò tường màu magenta ngắn hơn collider ở cả hai đầu, hộp dò đất màu vàng dưới chân](/images/posts/unity-platformer/04/wall-probe-gizmo.webp)
 
-Hộp dò tường cao 1.2, ngắn hơn collider 1.7 một đoạn 0.25 ở mỗi đầu. Nếu để cao bằng collider thì đáy hộp nằm ngang chân nhân vật, và nó sẽ chạm vào mép đất ngay dưới chân. Mình thử đặt 1.7 rồi cho nhân vật chạy khỏi mép phải của bệ 1: ngay bước rời mép, hộp dò bên trái chạm góc bệ và báo "có tường bên trái". Lần này vô hại vì coyote của đất được ưu tiên, nhưng đó là một tín hiệu sai có thể biến một cú nhảy thường thành cú bật ngược về phía bệ. Với 1.2 thì không còn tín hiệu đó.
+Hộp cao `1.2` (ngắn hơn collider `1.7` đúng `0.25` mỗi đầu) để tránh bắt nhầm tín hiệu ở mép bệ. Nếu anh em để cao đủ `1.7`, ngay bước chạy rời mép phải bệ 1, đáy hộp trái sẽ quét trúng góc bệ rồi báo có tường bên trái, rất dễ biến cú nhảy thường thành cú bật ngược vào bệ.
 
 ## Trượt tường
 
-Nhân vật chỉ trượt tường khi có đủ ba điều: đang có tường ở một bên, người chơi đang đẩy phím về phía bức tường đó, và nhân vật đang rơi (`v.y ≤ 0`). Khi đó tốc độ rơi bị giới hạn ở `wallSlideSpeed = 4` thay vì 32.
+`IsWallSliding` chỉ bật khi đủ ba điều kiện: có tường bên cạnh, người chơi đang đẩy phím về phía tường đó, và nhân vật đang rơi (`v.y <= 0`). Lúc này vận tốc rơi bị kìm ở `-wallSlideSpeed = -4` thay vì `-32`. Điều kiện `v.y <= 0` kết hợp với vật liệu `PM_NoFriction` từ bài 2 đảm bảo nhân vật nhảy lên sát vách vẫn bay lên bình thường, chỉ bị hãm khi bắt đầu rơi.
 
-Điều kiện đang rơi quan trọng. Nhân vật nhảy lên sát tường thì vẫn bay lên bình thường dọc theo tường, nhờ ma sát bằng 0 từ bài 2. Không có vật liệu đó, ma sát sẽ giữ nhân vật dính trên tường ngay cả khi đang bay lên. Chỉ khi bắt đầu rơi thì nó mới bị kìm lại.
+Đo thực tế khi thả nhân vật vào khe và giữ phím phải: vận tốc rơi giữ nguyên `-4.00` suốt 127 bước vật lý (~2.5 giây) ở `x = 53.385`.
 
-Mình thả nhân vật từ trên cao vào khe và giữ phím phải: vận tốc rơi đứng yên ở đúng −4.00 suốt 127 bước vật lý (khoảng 2.5 giây), x đứng yên ở 53.385, tức mép phải collider sát vách.
+## Wall jump và khoá hướng `0.15 s`
 
-## Wall jump và khoá hướng
+Khi bật tường (bao gồm cả cửa sổ `wallCoyoteTime = 0.1 s` sau khi vừa rời vách), motor đặt `v.y = WallJumpVelocity ≈ 26.09` (90% độ cao cú nhảy chuẩn), `v.x = -lastWallSign × 10` (nhanh hơn tốc độ chạy `9` để tạo lực hất rõ), đảo `FacingSign` ra xa tường và bật `wallLockCounter = 0.15`.
 
-Bấm nhảy khi đang bám tường (hoặc vừa rời tường trong vòng `wallCoyoteTime` 0.1 giây), motor đặt:
-
-- `v.y = WallJumpVelocity`, khoảng 26.09, tức 90% độ cao cú nhảy thường.
-- `v.x = -lastWallSign × 10`, đẩy ra xa tường. 10 nhanh hơn tốc độ chạy 9 một chút, để cú bật có cảm giác bị hất ra chứ không giống một bước đi ngang.
-- `FacingSign` quay mặt ra xa tường.
-- `wallLockCounter = 0.15`.
-
-Dòng cuối là thứ bạn sẽ muốn xoá vì trông thừa. Hãy thử xoá nó trước. Đặt Wall Jump Lock về 0 trong Inspector, vào khe, giữ phím về phía tường và bấm nhảy:
+Anh em thử đặt `Wall Jump Lock = 0`, nhảy vào khe, giữ phím ép vào tường rồi bấm Space xem chuyện gì xảy ra nha:
 
 ![Hai đồ thị: vx sau khi bật tường, bản không khoá bị kéo về ngay từ bước sau, bản khoá giữ -10 trong 8 bước; khoảng cách rời tường, bản không khoá chỉ ra 1.06 rồi quay lại dính tường, bản khoá ra 2.46](/images/posts/unity-platformer/04/walljump-lock.webp)
 
-Không khoá (đường đỏ), người chơi vẫn đang giữ phím phải nên air control kéo `v.x` về phía +9 ngay từ bước sau cú bật. Nhân vật chỉ ra được 1.06 unit rồi quay lại dính vào tường cũ sau 0.4 giây. Người chơi cảm thấy như bấm nhảy mà bị hút lại.
+Khi không khoá (đường đỏ), người chơi vẫn đang giữ phím về phía tường nên air control kéo `v.x` ngược về `+9` ngay bước kế tiếp: nhân vật chỉ tách ra được `1.06 unit` rồi hút dính lại tường cũ sau `0.4 s`. Khi có khoá `0.15 s` (đường xanh), `ApplyRun` và `UpdateFacing` bỏ qua input trong 8 bước, giữ `-10` đẩy nhân vật ra tới `2.46 unit` (gần chạm vách đối diện ở `2.77`), vừa đủ nhịp để người chơi đảo phím sang vách kia.
 
-Có khoá (đường xanh), `ApplyRun` bỏ qua input trong 0.15 giây, nên `v.x` giữ đúng −10 trong 8 bước. Nhân vật ra được 2.46 unit, gần tới vách trái của khe (vách trái nằm ở 2.77). Trong thực tế người chơi sẽ đổi phím sang trái ngay sau khi bật, và cú bật đó đưa nhân vật sang tới vách bên kia.
+## Bật tường giữ lại lượt double jump
 
-0.15 giây là con số chỉnh cảm giác. Dài hơn thì cú bật chắc hơn nhưng người chơi mất quyền điều khiển lâu hơn, ngắn hơn thì ngược lại. `UpdateFacing` cũng bỏ qua input trong khoảng khoá, để hình nhân vật không quay mặt vào tường giữa lúc đang bật ra.
-
-## Bật tường có trả lại double jump không?
-
-Nhánh wall jump đặt `JumpsThisAirtime = 1` chứ không cộng thêm. Nghĩa là sau mỗi lần bật tường, nhân vật vẫn còn một lượt double jump.
-
-Nếu cộng thêm, người chơi leo khe bằng hai lần bật tường sẽ hết sạch lượt nhảy trên không. Mình muốn khe leo được mãi bằng bật tường và vẫn còn một double jump dự phòng khi bật hụt. Game khác có thể chọn khác, ví dụ không có double jump, hay bật tường không trả lại gì. Không có lựa chọn nào đúng tuyệt đối, bạn chỉ cần biết dòng này là chỗ quyết định.
+Nhánh wall jump gán `JumpsThisAirtime = 1` chứ không cộng dồn, nên sau mỗi pha bật tường nhân vật luôn còn một lượt double jump dự phòng. Nhờ vậy người chơi leo khe bao nhiêu nhịp cũng được và vẫn kịp cứu pha bật hụt. Nếu game của các bạn muốn cấm double jump sau khi bật tường thì chỉ cần sửa đúng dòng này là xong.
 
 ## Kiểm tra
 
-- Trên sàn, bấm nhảy hai lần: lần hai bay lên thêm, lần ba không có tác dụng.
-- Nhảy vào khe, giữ phím về phía một vách: nhân vật trượt xuống chậm đều.
-- Đang trượt, bấm nhảy rồi đổi phím sang hướng ngược lại: nhân vật bật sang vách bên kia. Lặp lại để leo lên đỉnh khe.
-- Đặt Wall Jump Lock về 0 rồi thử bật tường mà vẫn giữ phím về phía tường: nhân vật bị kéo lại. Trả về 0.15.
+- Trên sàn bấm Space hai lần: lần hai bay lên thêm, lần ba không tác dụng.
+- Nhảy vào khe cuối phòng, giữ phím ép vào vách: trượt xuống đều ở `-4 unit/s`.
+- Đang trượt bấm Space rồi đảo hướng: bật qua lại leo tới đỉnh khe.
+- Thử đặt `Wall Jump Lock = 0` và bấm bật khi vẫn giữ phím vào tường để thấy lực kéo ngược, sau đó trả lại `0.15`.
 
-## Bài sau
-
-Căn phòng rộng 64 × 36 nhưng camera vẫn đứng yên ở góc dưới trái như bài 0. Bài 5 cho camera đi theo nhân vật, và câu hỏi là khi nào camera nên theo trục dọc, khi nào nên đứng yên.
+Vậy là bộ di chuyển chạy, nhảy, double jump và bật tường đã đủ bộ. Sang bài 5, anh em mình giải phóng cái camera đang đứng im một góc từ bài 0: viết `CameraFollow` có dead zone, look-ahead, khoá trục dọc khi nhảy tại chỗ và clamp sát biên phòng 64 × 36 nhé.

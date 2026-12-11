@@ -1,37 +1,41 @@
 ---
-title: "Climbing Stairs: đếm số cách leo cầu thang"
-description: "Leo n bậc, mỗi lần 1 hoặc 2 bậc, có bao nhiêu cách? Cách tìm công thức truy hồi, dựng bảng dp và rút gọn còn hai biến, giải bằng C# và Python."
+title: "Climbing Stairs: đếm số cách leo cầu thang bằng Quy hoạch động"
+description: "Giải bài toán Climbing Stairs kinh điển: cách tư duy ngược từ bước cuối để tìm công thức truy hồi, dựng bảng dp và xử lý biến thể bậc thang bị gãy bằng C# và Python."
 section: "Quy hoạch động"
 order: 13
 difficulty: "Dễ"
-tags: ["quy hoạch động", "bảng dp", "phỏng vấn"]
-image: /images/docs/algorithms/climbing-stairs.webp
-imageIdea: "Nhân vật anime trong game platformer đang nhảy lên tháp bậc đá, trên mỗi bậc có số đếm cách leo 1, 2, 3, 5, 8 phát sáng, nhân vật giơ tay đếm ngón."
-imagePrompt: "Edit this image: the character is jumping up a stone staircase in a 2D platformer game, each step has a glowing number floating above it reading '1', '2', '3', '5', '8', and the character is counting on their fingers mid-jump. Keep the original art style, 16:9."
+tags: ["quy hoạch động", "climbing stairs", "bảng dp", "phỏng vấn"]
 ---
 
-Cầu thang có `n` bậc. Mỗi lần bạn bước lên 1 bậc hoặc 2 bậc. Hỏi có bao nhiêu cách khác nhau để lên tới đỉnh.
+Hãy tưởng tượng một màn chơi platformer có tháp cầu thang gồm `n` bậc đá. Nhân vật của bạn mỗi lần chỉ có thể nhảy lên `1` bậc hoặc `2` bậc. Game muốn thêm một thành tựu ẩn cho người chơi thử qua tất cả các chuỗi nhảy khác nhau để lên tới đỉnh. Câu hỏi đặt ra: có tổng cộng bao nhiêu cách leo?
 
 ```text
 Đầu vào: n = 3
-Đầu ra:  3   vì có ba cách: 1+1+1, 1+2, 2+1
+Đầu ra:  3   (ba cách: 1+1+1, 1+2, 2+1)
 
 Đầu vào: n = 5
 Đầu ra:  8
 ```
 
-**Trong game:** nhân vật nhảy lên một tháp bậc đá, mỗi cú nhảy 1 hoặc 2 bậc, và game muốn biết có bao nhiêu chuỗi nhảy khác nhau để trao thành tựu "thử hết mọi cách leo".
+## Đừng liệt kê xuôi, hãy nhìn ngược từ đỉnh
 
-## Tìm công thức: nhìn vào bước cuối cùng
+Phản xạ rất tự nhiên khi mới gặp bài này là ngồi nháp từng cách bước từ bậc 0 lên. Với `n = 3` hay `n = 4` thì còn đếm tay được, nhưng lên `n = 20` là rối tung và chắc chắn đếm thiếu.
 
-Người mới hay cố liệt kê hết các cách rồi đếm. Liệt kê thì dễ sót, và số cách tăng rất nhanh. Cách đúng là hỏi: bước cuối cùng lên đỉnh là bước nào?
+Mẹo tư duy quy hoạch động ở đây rất đơn giản: **đứng trên đỉnh bậc `n` và hỏi xem ngay trước khi đặt chân tới đây, mình vừa đứng ở đâu?**
 
-- Nếu bước cuối là 1 bậc, trước đó bạn đứng ở bậc `n - 1`.
-- Nếu bước cuối là 2 bậc, trước đó bạn đứng ở bậc `n - 2`.
+Vì mỗi bước chỉ nhảy được 1 hoặc 2 bậc, nên chỉ có đúng hai khả năng:
+1. Bước cuối là cú nhảy 1 bậc, nghĩa là trước đó bạn đứng ở bậc `n - 1`.
+2. Bước cuối là cú nhảy 2 bậc, nghĩa là trước đó bạn đứng ở bậc `n - 2`.
 
-Vậy `ways(n) = ways(n - 1) + ways(n - 2)`, với `ways(0) = 1` (đứng yên ở chân cầu thang là một cách) và `ways(1) = 1`. Đây chính là dãy Fibonacci lệch đi một vị trí.
+Hai nhóm cách đi này hoàn toàn tách biệt nhau vì bước cuối khác nhau. Do đó, tổng số cách lên bậc `n` đúng bằng tổng số cách lên bậc `n - 1` cộng với số cách lên bậc `n - 2`:
 
-## Cách thử hết: đệ quy thuần
+`ways(n) = ways(n - 1) + ways(n - 2)`
+
+Thêm hai mốc xuất phát: `ways(0) = 1` (đứng yên ở chân cầu thang, không bước gì cũng tính là 1 cách hợp lệ) và `ways(1) = 1`. Nhìn quen không? Đây chính là dãy Fibonacci bị dịch đi đúng một vị trí.
+
+## Từ đệ quy thuần sang bảng DP
+
+Nếu dịch thẳng công thức trên sang đệ quy thuần, bạn sẽ có đoạn code ngắn gọn thế này:
 
 ```csharp tab
 long Ways(int n)
@@ -52,11 +56,9 @@ def ways(n):
 print(ways(5))  # 8
 ```
 
-Đúng, nhưng cùng vấn đề với Fibonacci đệ quy: `ways(3)` bị tính nhiều lần. Thời gian **O(2^n)**, bộ nhớ **O(n)** cho ngăn xếp.
+Cũng giống hệt bài Fibonacci, bản đệ quy này bị tính lặp liên tục, chạy chậm theo cấp số mũ **O(2^n)** và tốn **O(n)** bộ nhớ ngăn xếp.
 
-## Cách tối ưu: bảng dp
-
-Tạo mảng `dp` với `dp[i]` là số cách lên tới bậc `i`. Điền từ bậc thấp lên cao, mỗi ô chỉ cần hai ô ngay trước nó.
+Để khử tính lặp một cách trực quan, ta tạo một mảng `dp` kích thước `n + 1`, trong đó `dp[i]` mang ý nghĩa rất rõ ràng: **số cách khác nhau để đi tới bậc thứ `i`**. Ta điền dần từ bậc `0` lên bậc `n`:
 
 ```csharp tab
 long Ways(int n)
@@ -89,7 +91,7 @@ print(ways(3))  # 3
 print(ways(5))  # 8
 ```
 
-Chạy tay với `n = 5`:
+Kiểm tra từng ô trong bảng với `n = 5`:
 
 | Bậc i | dp[i - 1] | dp[i - 2] | dp[i] |
 |---|---|---|---|
@@ -100,23 +102,31 @@ Chạy tay với `n = 5`:
 | 4 | 3 | 2 | 5 |
 | 5 | 5 | 3 | 8 |
 
-Thời gian **O(n)**, bộ nhớ **O(n)**. Vì mỗi ô chỉ nhìn hai ô trước, có thể bỏ mảng và giữ hai biến như bài Fibonacci để bộ nhớ còn **O(1)**.
+Độ phức tạp của cách bảng `dp` là **O(n)** thời gian và **O(n)** bộ nhớ. Tất nhiên, nếu muốn ép bộ nhớ xuống **O(1)**, bạn hoàn toàn có thể bỏ mảng `dp` đi và giữ hai biến trượt giống hệt bài Fibonacci, vì mỗi bậc `i` chỉ nhìn lại hai bậc ngay trước nó. Tuy vậy, việc viết bản bảng `dp` rõ ràng giúp bạn rất dễ mở rộng khi đề bài thêm ràng buộc mới.
 
-> **Lỗi hay gặp:** khai báo `new long[n]` thay vì `new long[n + 1]`. Bảng cần chỗ cho cả bậc 0 lẫn bậc `n`, thiếu một ô là gặp `IndexOutOfRangeException` ở C# hoặc `IndexError: list index out of range` ở Python khi đọc `dp[n]`.
+## Hai lỗi nhỏ rất hay vấp
 
-> **Lỗi hay gặp:** đặt `ways(0) = 0`. Khi đó mọi kết quả đều sai. Ở chân cầu thang và không bước gì cũng là một cách, nên phải là 1.
+> **Khởi tạo thiếu một ô:** Khai báo `new long[n]` (hoặc `[0] * n`) thay vì `n + 1`. Do mình đánh số từ bậc `0` đến bậc `n` (tổng cộng `n + 1` vị trí), thiếu một ô sẽ lập tức văng `IndexOutOfRangeException` bên C# hoặc `IndexError` bên Python ngay khi chạm `dp[n]`.
 
-## Khi đi phỏng vấn
+> **Đặt nhầm `dp[0] = 0`:** Nhiều bạn nghĩ "chưa bước gì thì phải là 0 cách chứ". Nếu đặt `dp[0] = 0`, kéo theo `dp[2] = dp[1] + dp[0]` bị thiếu mất cú nhảy 2 bậc thẳng từ mặt đất, làm lệch toàn bộ bảng. `dp[0] = 1` là quy ước nền để công thức cộng hoạt động trơn tru.
 
-- Nói to cách nghĩ "nhìn vào bước cuối" trước khi viết code. Đây là mẫu chung cho rất nhiều bài quy hoạch động: kết quả lớn dựng từ vài kết quả nhỏ hơn.
-- Người phỏng vấn hay đổi đề: cho bước 1, 2 hoặc 3 bậc, hoặc có bậc bị gãy. Công thức chỉ đổi ở phần cộng, khung bảng dp giữ nguyên.
+## Cách bài này thường bị biến tấu khi phỏng vấn
 
-## Bài tập
+Khi ngồi phỏng vấn, hiếm khi người hỏi dừng lại ở Climbing Stairs gốc. Họ sẽ lắng nghe xem bạn có diễn đạt mạch lạc ý tưởng "chọn bước cuối cùng" hay không, rồi tung thêm biến thể:
+- Cho phép bước 1, 2 hoặc 3 bậc mỗi lần (chỉ cần cộng thêm `dp[i - 3]` khi `i >= 3`).
+- Mỗi bậc thang có một chi phí mất máu, tìm đường leo tốn ít máu nhất (Min Cost Climbing Stairs).
+- Một vài bậc thang bị gãy, không được giẫm lên.
 
-Một số bậc đã gãy, không được đặt chân lên. Cho `n` và danh sách bậc gãy, đếm số cách lên đỉnh (ví dụ `n = 5`, bậc gãy `[2]` trả về 2: đi 0, 1, 3, 4, 5 hoặc 0, 1, 3, 5).
+Hãy thử ngay biến thể thứ ba dưới đây.
+
+## Bài tập: Cầu thang có bậc bị gãy
+
+Cho tổng số bậc `n` và mảng `broken` chứa chỉ số các bậc đã gãy (nhân vật không được đặt chân lên). Đếm số cách leo lên tới đỉnh `n`. Ví dụ với `n = 5` và `broken = [2]`, kết quả là `2` cách: `0 -> 1 -> 3 -> 4 -> 5` và `0 -> 1 -> 3 -> 5`.
 
 <details>
-<summary>Xem đáp án</summary>
+<summary>Xem đáp án gợi ý</summary>
+
+Với bảng `dp`, bậc nào bị gãy thì số cách đứng tại bậc đó bằng `0` (bỏ qua không tính). Khung vòng lặp gần như giữ nguyên.
 
 ```csharp tab
 long WaysWithBroken(int n, int[] broken)

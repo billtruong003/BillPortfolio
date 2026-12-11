@@ -1,123 +1,129 @@
 ---
 title: "Cú pháp và comment trong JavaScript"
-description: "Câu lệnh trong JavaScript, có nên ghi dấu chấm phẩy không, cách viết comment một dòng và nhiều dòng, và chuyện phân biệt chữ hoa chữ thường."
+description: "Nắm chắc cú pháp cốt lõi của JavaScript: câu lệnh, khối code, cơ chế tự chèn dấu chấm phẩy (ASI), cách viết comment hữu ích và quy tắc phân biệt hoa thường."
 section: "Bắt đầu"
 order: 4
-tags: ["cú pháp", "comment", "dấu chấm phẩy"]
-image: /images/docs/javascript/cu-phap-va-comment.webp
-imageIdea: "Nhân vật anime dán những tờ giấy note màu vàng có ghi '// hồi máu' và '// boss phase 2' lên các dòng code trên một màn hình lớn, như đang đánh dấu bản đồ."
-imagePrompt: "Edit this image: the character sticks yellow sticky notes onto lines of code on a big monitor, the notes read '// heal' and '// boss phase 2', and one small note at the end of a line shows a big semicolon ';'. Keep the original art style, 16:9."
+tags: ["cú pháp javascript", "comment", "dấu chấm phẩy", "camelCase"]
 ---
 
-Cú pháp là luật viết code để máy đọc hiểu được. Luật của JavaScript khá thoáng, và chính vì thoáng nên người mới hay gặp lỗi khó hiểu. Trang này nói về câu lệnh, dấu chấm phẩy, comment và chuyện chữ hoa chữ thường.
+JavaScript có cú pháp khá dễ tính so với nhiều ngôn ngữ biên dịch chặt như C# hay Java. Mới học thì thấy thoải mái, nhưng chính sự dễ tính đó đôi khi lại đẻ ra những lỗi rất khó đoán nếu mình chưa nắm luật chơi của nó. Bài này mình sẽ điểm qua bốn nền tảng cú pháp bạn sẽ đụng mỗi ngày: câu lệnh, dấu chấm phẩy, comment và chữ hoa chữ thường.
 
-## Câu lệnh
+## Câu lệnh và khối code
 
-Một câu lệnh (statement) là một việc cho máy làm. Thường mỗi câu lệnh nằm trên một dòng, và máy chạy từ trên xuống dưới.
+Mỗi dòng việc bạn giao cho máy làm gọi là một **câu lệnh (statement)**. Trừ khi có cấu trúc rẽ nhánh hay vòng lặp, JavaScript chạy tuần tự từng câu lệnh từ trên xuống dưới:
 
 ```js
 let hp = 100;
-hp = hp - 20;
+hp -= 20;
 console.log(hp); // 80
 ```
 
-Nhiều câu lệnh có thể gom trong một khối, bọc bằng ngoặc nhọn `{ }`. Bạn sẽ gặp khối này ở `if`, vòng lặp và hàm.
+Khi cần gom nhiều câu lệnh đi chung với nhau (bên trong `if`, vòng lặp hay hàm), ta bọc chúng trong cặp ngoặc nhọn `{ }`, gọi là một **khối lệnh (block)**:
 
 ```js
 if (hp < 50) {
-  console.log("Máu thấp");
-  console.log("Uống bình máu đi");
+  console.log("Máu xuống thấp rồi");
+  console.log("Cần hồi máu ngay");
 }
 ```
 
-Dấu cách và thụt đầu dòng không ảnh hưởng tới cách chạy. Thụt vào 2 dấu cách là để người đọc thấy dòng nào nằm trong khối nào.
+Khác với Python, JavaScript không dùng khoảng trắng thụt đầu dòng để xác định khối code. Tuy nhiên, anh em vẫn nên thụt lề đều 2 dấu cách (hoặc dùng formatter như Prettier) để nhìn phát biết ngay dòng nào thuộc khối nào.
 
-## Dấu chấm phẩy
+## Có nên viết dấu chấm phẩy `;` không?
 
-JavaScript có cơ chế tự chèn dấu chấm phẩy (Automatic Semicolon Insertion). Bỏ `;` ở cuối dòng thì phần lớn thời gian code vẫn chạy. Vấn đề nằm ở phần nhỏ còn lại.
+JavaScript có một cơ chế tên là **ASI (Automatic Semicolon Insertion)**, tự đoán chỗ kết thúc câu lệnh để chèn ngầm dấu `;` nếu bạn bỏ trống. Thế nên nhiều dự án không ghi chấm phẩy cuối dòng mà code vẫn chạy ngon lành.
+
+Vấn đề là ASI không đoán đúng 100% mọi trường hợp. Ví dụ kinh điển nhất nằm ở từ khóa `return`:
 
 ```js
-function getBonus() {
+function getDiscount() {
   return
     50;
 }
-console.log(getBonus()); // undefined
+
+console.log(getDiscount()); // undefined
 ```
 
-Bạn tưởng hàm trả về `50`. Nhưng JS tự chèn `;` ngay sau `return` vì dòng đó kết thúc, nên hàm trả về `undefined`. Dòng `50;` không bao giờ chạy.
+Nhìn qua tưởng hàm trả về `50`, nhưng vì ngay sau `return` là xuống dòng, JS tự chèn luôn dấu `;` thành `return;`. Kết quả là hàm trả về `undefined`, còn dòng `50;` bên dưới chẳng bao giờ được chạy tới.
 
-Cách đúng: giữ giá trị trả về trên cùng dòng với `return`, và ghi `;` cuối mỗi câu lệnh cho nhất quán. Loạt bài này luôn ghi `;`.
+Để đầu óc đỡ phải nhớ hàng loạt ngoại lệ của ASI, toàn bộ loạt bài này sẽ **luôn ghi dấu `;` cuối mỗi câu lệnh**, và luôn đặt giá trị trả về trên cùng dòng với `return`:
 
 ```js
-function getBonus() {
+function getDiscount() {
   return 50;
 }
-console.log(getBonus()); // 50
+
+console.log(getDiscount()); // 50
 ```
 
-## Comment
+## Viết comment sao cho có ích
 
-Comment là ghi chú cho người đọc, máy bỏ qua. JS có hai kiểu:
+Comment là phần ghi chú dành cho người đọc, bộ máy JavaScript sẽ bỏ qua hoàn toàn khi chạy. JS hỗ trợ hai dạng:
 
 ```js
-// Comment một dòng: từ // tới hết dòng
-let score = 0; // cũng có thể đặt cuối dòng code
+// Comment một dòng: có hiệu lực từ dấu // tới hết dòng
+let retryCount = 0; // có thể đặt ngay cuối dòng lệnh
 
 /*
   Comment nhiều dòng.
-  Hay dùng để tắt tạm một đoạn code khi debug.
+  Tiện khi cần chú thích dài hoặc tạm vô hiệu hóa một đoạn code lúc debug.
 */
 ```
 
-Comment tốt nói vì sao, không lặp lại code nói gì. So hai dòng:
+Chú ý là bạn **không thể lồng comment nhiều dòng vào nhau**. Nếu viết kiểu `/* ngoài /* trong */ phần thừa */`, dấu `*/` đầu tiên đã đóng comment lại rồi, khiến phần phía sau bị máy hiểu nhầm là code và báo ngay `SyntaxError`.
+
+Một kinh nghiệm nhỏ khi đi làm: comment xịn giải thích **tại sao** lại làm vậy, đừng chỉ dịch lại dòng code sang tiếng Việt. So sánh hai cách viết sau:
 
 ```js
-hp = hp - 5; // trừ 5 vào hp
-hp = hp - 5; // chất độc trừ máu mỗi lượt, kể cả khi có khiên
+// Hơi thừa, đọc code là tự hiểu rồi
+price = price * 0.9; // nhân giá với 0.9
+
+// Hữu ích hơn nhiều: ghi lại quy tắc nghiệp vụ
+price = price * 0.9; // giảm 10% cho đơn đầu tiên của tài khoản mới
 ```
 
-Dòng đầu thừa, ai đọc code cũng thấy trừ 5. Dòng sau cho biết một luật của game mà code không tự nói ra.
+## Phân biệt chữ hoa và chữ thường
 
-> **Lỗi hay gặp:** lồng comment nhiều dòng vào nhau: `/* ngoài /* trong */ còn lại */`. Dấu `*/` đầu tiên đã đóng comment, phần `còn lại */` bị coi là code và báo `SyntaxError: Unexpected identifier 'lại'`.
-
-## Phân biệt chữ hoa chữ thường
-
-JavaScript coi `score`, `Score` và `SCORE` là ba tên khác nhau.
+JavaScript phân biệt hoa thường cực kỳ nghiêm ngặt (`case-sensitive`). `score`, `Score` và `SCORE` trong mắt JS là ba cái tên hoàn toàn khác nhau:
 
 ```js
-let score = 10;
+const score = 10;
 console.log(Score); // ReferenceError: Score is not defined
 ```
 
-Tên có sẵn cũng vậy. `console.log` đúng, `Console.log` sai. `document.querySelector` đúng, `document.queryselector` sai và báo `TypeError: document.queryselector is not a function`.
+Chuyện này áp dụng luôn cho các tên dựng sẵn của trình duyệt và ngôn ngữ. `console.log` đúng, `Console.log` lỗi; `document.querySelector` đúng, `document.queryselector` sẽ quăng `TypeError: document.queryselector is not a function`.
 
-Quy ước đặt tên trong JS:
+Cộng đồng JS thống nhất ba quy ước đặt tên rất dễ nhớ:
 
-- Biến và hàm viết `camelCase`: `playerName`, `getDamage`.
-- Class viết `PascalCase`: `Enemy`, `Player`.
-- Hằng số cấu hình đôi khi viết `UPPER_SNAKE_CASE`: `MAX_HP`.
+- **Biến và hàm:** `camelCase` (`userEmail`, `calculateTotal`, `isLoggedIn`).
+- **Class:** `PascalCase` (`CartItem`, `AudioPlayer`).
+- **Hằng số cấu hình cố định:** `UPPER_SNAKE_CASE` (`MAX_RETRY`, `API_TIMEOUT_MS`).
 
-Chi tiết về khai báo biến có ở trang [Biến](/docs/javascript/bien).
+## Soi lỗi nhanh
 
-## Bài tập
-
-Đoạn code dưới có ba lỗi. Tìm và sửa.
+Đoạn code ngắn dưới đây có 3 điểm chưa ổn (gồm lỗi chạy và lỗi thiếu nhất quán). Anh em thử tự tìm trước khi mở đáp án nhé:
 
 ```js
-let playerHp = 100
-playerhp = playerHp - 30;
-Console.log(playerHp);
+let userScore = 100
+userscore = userScore - 30;
+Console.log(userScore);
 ```
 
 <details>
-<summary>Xem đáp án</summary>
+<summary>Xem phân tích và cách sửa</summary>
 
-Dòng 1 thiếu `;` (chạy vẫn được, nhưng nên ghi cho nhất quán). Dòng 2 viết `playerhp` chữ h thường nên tạo ra một biến khác, hoặc báo lỗi trong strict mode. Dòng 3 viết `Console` chữ C hoa.
+1. Dòng 1 thiếu dấu `;` cuối lệnh (không gây lỗi chạy nhưng nên ghi cho đồng bộ).
+2. Dòng 2 viết `userscore` (chữ `s` thường) khác với `userScore`, khiến JS không cập nhật biến cũ (và báo lỗi `ReferenceError` nếu chạy trong strict mode / ES module).
+3. Dòng 3 viết hoa chữ `C` trong `Console.log`.
+
+Bản đã sửa sạch sẽ:
 
 ```js
-let playerHp = 100;
-playerHp = playerHp - 30;
-console.log(playerHp); // 70
+let userScore = 100;
+userScore -= 30;
+console.log(userScore); // 70
 ```
 
 </details>
+
+Nắm được khung cú pháp rồi, giờ mình bước vào phần cốt lõi đầu tiên là [Biến trong JavaScript](/docs/javascript/bien) nhé.

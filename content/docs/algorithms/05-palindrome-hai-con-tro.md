@@ -1,30 +1,27 @@
 ---
-title: "Valid Palindrome: kiểm tra chuỗi đối xứng bằng hai con trỏ"
-description: "Kiểm tra một câu có đọc xuôi ngược như nhau khi bỏ dấu câu và khoảng trắng: từ tạo chuỗi đảo O(n) bộ nhớ tới hai con trỏ O(1), giải bằng C# và Python."
+title: "Valid Palindrome: kiểm tra chuỗi đối xứng bằng kỹ thuật hai con trỏ"
+description: "Giải Valid Palindrome không tốn thêm bộ nhớ O(1) với kỹ thuật hai con trỏ (Two Pointers), phân tích bẫy tràn chỉ số khi bỏ qua dấu câu bằng C# và Python."
 section: "Chuỗi"
 order: 5
 difficulty: "Dễ"
-tags: ["chuỗi", "hai con trỏ", "palindrome", "phỏng vấn"]
-image: /images/docs/algorithms/palindrome-hai-con-tro.webp
-imageIdea: "Nhân vật anime đứng trước chiếc gương ma thuật, giơ tấm bảng tên 'RACECAR', trong gương hiện đúng chữ đó, hai tay nhân vật chỉ vào hai đầu tấm bảng như hai con trỏ."
-imagePrompt: "Edit this image: the character stands in front of a magic mirror holding a name plate that reads 'RACECAR'. The reflection shows the same readable word. The character points at both ends of the plate with two fingers, like two pointers. Keep the original art style, 16:9."
+tags: ["valid palindrome", "chuỗi", "hai con trỏ", "two pointers", "phỏng vấn"]
 ---
 
-Cho một chuỗi. Bỏ hết ký tự không phải chữ cái hay chữ số, coi chữ hoa và chữ thường như nhau. Trả về `true` nếu phần còn lại đọc xuôi và đọc ngược giống nhau (palindrome).
+Giả sử trong game có một danh hiệu ẩn tên là "Gương soi", tự động mở khóa khi người chơi đặt tên nhân vật đọc xuôi hay đọc ngược đều giống hệt nhau (ví dụ `"Race, car"` hay `"A man, a plan, a canal: Panama"`). Tất nhiên tên nhân vật ngoài thực tế hay kèm dấu cách, dấu phẩy hoặc viết hoa tùy hứng, nên ta phải bỏ qua toàn bộ ký tự đặc biệt và không phân biệt hoa thường.
+
+Đó chính là đề bài **Valid Palindrome**: cho chuỗi `s`, chỉ giữ lại chữ cái và chữ số, đưa hết về chữ thường, rồi trả về `true` nếu phần còn lại đối xứng.
 
 ```text
 Đầu vào: s = "A man, a plan, a canal: Panama"
-Đầu ra:  true    vì còn lại "amanaplanacanalpanama"
+Đầu ra:  true    (sau khi lọc còn "amanaplanacanalpanama")
 
 Đầu vào: s = "race a car"
-Đầu ra:  false   vì "raceacar" đọc ngược là "racaecar"
+Đầu ra:  false   ("raceacar" đọc ngược lại thành "racaecar")
 ```
 
-**Trong game:** người chơi đặt tên nhân vật đối xứng thì mở khóa danh hiệu ẩn "Gương soi". Tên có thể có dấu cách và dấu câu, game phải bỏ qua chúng.
+## Cách làm nhanh gọn nhất: lọc sạch rồi lật ngược
 
-## Cách dễ nghĩ: làm sạch rồi đảo ngược
-
-Lọc chuỗi chỉ giữ chữ và số, đổi hết sang chữ thường, rồi so với bản đảo ngược của chính nó.
+Phản xạ đầu tiên của hầu hết mọi người sẽ là dọn sạch chuỗi trước: nhặt những ký tự là chữ hoặc số, đổi sang chữ thường, bỏ vào một danh sách mới rồi so đối xứng (hoặc đảo ngược chuỗi trong Python rồi so `==`).
 
 ```csharp tab
 bool IsPalindrome(string s)
@@ -33,7 +30,7 @@ bool IsPalindrome(string s)
     foreach (char c in s)
         if (char.IsLetterOrDigit(c))
             clean.Add(char.ToLower(c));
-    for (int i = 0; i < clean.Count; i++)
+    for (int i = 0; i < clean.Count / 2; i++)
         if (clean[i] != clean[clean.Count - 1 - i])
             return false;
     return true;
@@ -46,17 +43,19 @@ def is_palindrome(s):
     return clean == clean[::-1]
 ```
 
-Độ phức tạp: thời gian **O(n)**, bộ nhớ **O(n)** cho chuỗi đã làm sạch (bản Python còn tạo thêm bản đảo ngược). Tốc độ đã tốt, nhưng người phỏng vấn sẽ hỏi: "Không tạo chuỗi mới được không?"
+Cách này chạy trong **O(n)** thời gian, nhìn rất thoáng và cực dễ bảo trì. Nếu đang viết code sản phẩm bình thường mà chuỗi đầu vào ngắn, cách này đã hoàn toàn ổn. Nhưng trong phòng phỏng vấn, sau khi thấy giải pháp này, người hỏi gần như luôn đẩy thêm một nấc: *"Tốc độ O(n) ngon rồi, nhưng bạn đang cấp phát thêm O(n) bộ nhớ cho danh sách `clean` (bên Python còn thêm cả bản đảo ngược `clean[::-1]`). Làm sao giải mà chỉ tốn O(1) bộ nhớ phụ?"*
 
-## Cách tối ưu: hai con trỏ
+## Kỹ thuật hai con trỏ (Two Pointers): đọc thẳng trên chuỗi gốc
 
-Đặt một con trỏ `left` ở đầu chuỗi, một con trỏ `right` ở cuối. Con trỏ ở đây chỉ là biến lưu vị trí.
+Thay vì chép chuỗi ra một nơi mới, ta dùng hai biến chỉ số `left` đứng ở đầu chuỗi (`0`) và `right` đứng ở cuối chuỗi (`Length - 1`), rồi cho cả hai bước dần vào giữa để đối chiếu từng cặp ký tự với nhau.
 
-- Nếu `s[left]` không phải chữ hay số, bỏ qua, tăng `left`.
-- Nếu `s[right]` không phải chữ hay số, bỏ qua, giảm `right`.
-- Còn lại thì so hai ký tự (đã đổi sang chữ thường). Khác nhau là trả về `false`, giống nhau thì cả hai con trỏ cùng tiến vào giữa.
+Ở mỗi lượt của vòng lặp `while (left < right)`, chỉ có ba tình huống xảy ra:
 
-Hai con trỏ gặp nhau mà chưa thấy cặp nào lệch thì chuỗi là palindrome.
+- Nếu `s[left]` là dấu câu hay khoảng trắng: bỏ qua nó, nhích `left` lên 1 bước rồi sang lượt mới.
+- Nếu `s[right]` là dấu câu hay khoảng trắng: bỏ qua nó, lùi `right` về 1 bước rồi sang lượt mới.
+- Khi cả hai đều đang trỏ vào chữ cái hoặc chữ số hợp lệ: đổi về chữ thường rồi so sánh. Khác nhau thì trả `false` lập tức; giống nhau thì cả `left` và `right` cùng tiến thêm một bước vào tâm.
+
+Khi `left` chạm hoặc vượt `right` mà chưa bắt gặp cặp nào lệch nhau, ta chắc chắn chuỗi đối xứng.
 
 ```csharp tab
 bool IsPalindrome(string s)
@@ -92,33 +91,35 @@ def is_palindrome(s):
     return True
 ```
 
-Chạy tay với `"Race, car"` (vị trí 0 đến 8: `R a c e , ␣ c a r`):
+Thử soi từng bước với chuỗi `"Race, car"` (chỉ số từ 0 đến 8 gồm `R a c e , [space] c a r`):
 
-| Bước | left | right | So sánh | Việc làm |
+| Bước | `left` | `right` | So sánh | Hành động |
 |---|---|---|---|---|
-| 1 | 0 (R) | 8 (r) | r = r | cả hai tiến vào |
-| 2 | 1 (a) | 7 (a) | a = a | cả hai tiến vào |
-| 3 | 2 (c) | 6 (c) | c = c | cả hai tiến vào |
-| 4 | 3 (e) | 5 (dấu cách) | không so | bỏ qua, right = 4 |
-| 5 | 3 (e) | 4 (,) | không so | bỏ qua, right = 3 |
-| 6 | 3 | 3 | | left không còn nhỏ hơn right, dừng |
+| 1 | `0` (`R`) | `8` (`r`) | `r == r` | Khớp, `left = 1`, `right = 7` |
+| 2 | `1` (`a`) | `7` (`a`) | `a == a` | Khớp, `left = 2`, `right = 6` |
+| 3 | `2` (`c`) | `6` (`c`) | `c == c` | Khớp, `left = 3`, `right = 5` |
+| 4 | `3` (`e`) | `5` (dấu cách) | Bỏ qua | Lùi `right = 4` |
+| 5 | `3` (`e`) | `4` (`,`) | Bỏ qua | Lùi `right = 3` |
+| 6 | `3` | `3` | Dừng | `left < right` sai, trả về `true` |
 
-Kết quả `true`. Độ phức tạp: thời gian **O(n)** vì mỗi ký tự được nhìn nhiều nhất một lần, bộ nhớ **O(1)**.
+Mỗi ký tự trong chuỗi được đi qua tối đa một lần nên thời gian vẫn là **O(n)**, còn bộ nhớ phụ tụt sạch xuống **O(1)** vì ta chỉ giữ đúng hai biến số nguyên `left` và `right`.
 
-> **Lỗi hay gặp:** viết vòng lặp con để nhảy qua dấu câu mà quên điều kiện biên, kiểu `while (!char.IsLetterOrDigit(s[left])) left++;`. Với chuỗi toàn dấu câu như `",,,"`, `left` chạy vượt khỏi chuỗi và C# văng `IndexOutOfRangeException`, Python văng `IndexError: string index out of range`. Nếu dùng vòng lặp con, phải thêm `left < right` vào điều kiện. Bản ở trên dùng `continue` nên không gặp lỗi này.
+## Cẩn thận bẫy tràn chỉ số khi dùng vòng lặp con
 
-## Khi đi phỏng vấn
+> **Lỗi hay gặp:** nhiều bạn không dùng `if ... continue` mà thích viết hai vòng `while` lồng bên trong để nhảy qua toàn bộ dấu câu một lúc, kiểu `while (!char.IsLetterOrDigit(s[left])) left++;`. Nếu gặp chuỗi toàn dấu câu như `",,,"`, `left` sẽ lao thẳng ra ngoài biên mảng và làm chương trình sập với `IndexOutOfRangeException` (C#) hoặc `IndexError` (Python). Nếu viết vòng `while` con, anh em **bắt buộc** phải kẹp thêm điều kiện `left < right` vào trong đó. Cách dùng `continue` ở trên vừa ngắn vừa miễn nhiễm hoàn toàn với lỗi này.
 
-- Hỏi rõ thế nào là "chữ": chỉ a đến z, hay cả chữ có dấu? `char.IsLetterOrDigit` và `str.isalnum` đều nhận chữ Unicode như `ă`, `đ`.
-- Hai con trỏ đi từ hai đầu vào giữa là kỹ thuật dùng lại rất nhiều: đảo ngược mảng, tìm cặp có tổng cho trước trong mảng đã sắp xếp, gộp mảng. Nhắc tới điều đó cho thấy bạn nhìn ra khuôn mẫu.
+## Lưu ý nhỏ trước khi chốt bài
 
-## Bài tập
+- Luôn hỏi lại người phỏng vấn định nghĩa "chữ cái": chỉ tính bảng chữ cái tiếng Anh ASCII hay cả Unicode? Hai hàm `char.IsLetterOrDigit` (C#) và `str.isalnum` (Python) đều tính cả chữ có dấu như `ă`, `đ`. Nếu đề yêu cầu chỉ giữ ASCII, ta cần viết hàm kiểm tra phạm vi `'a'..'z'`, `'A'..'Z'`, `'0'..'9'` riêng.
+- Nhớ giữ lại hình ảnh "hai con trỏ tiến từ hai đầu vào giữa" trong đầu nhé. Đây là một khuôn mẫu cực kỳ đa năng, lát nữa anh em sẽ còn gặp lại nó ở hàng loạt bài mảng đã sắp xếp, đảo ngược chuỗi hay tính lượng nước đọng (Container With Most Water).
 
-Chuỗi chỉ gồm chữ thường. Được xóa **tối đa một** ký tự. Trả về `true` nếu sau đó chuỗi là palindrome.
+## Bài tập nâng cao: được quyền xóa tối đa một ký tự
+
+Cho chuỗi `s` chỉ gồm chữ cái thường. Bạn được phép xóa **nhiều nhất một** ký tự bất kỳ. Hãy kiểm tra xem chuỗi còn lại có thể trở thành palindrome hay không.
 
 ```text
 Đầu vào: s = "abca"
-Đầu ra:  true    vì xóa "c" (hoặc "b") còn "aba"
+Đầu ra:  true    (xóa 'c' hoặc 'b' đều thành chuỗi đối xứng)
 
 Đầu vào: s = "abc"
 Đầu ra:  false
@@ -127,7 +128,7 @@ Chuỗi chỉ gồm chữ thường. Được xóa **tối đa một** ký tự.
 <details>
 <summary>Xem đáp án</summary>
 
-Chạy hai con trỏ như bình thường. Tới cặp đầu tiên bị lệch, thử bỏ ký tự bên trái hoặc bỏ ký tự bên phải, rồi kiểm tra đoạn còn lại có đối xứng không. Thời gian O(n), bộ nhớ O(1).
+Cứ cho hai con trỏ chạy từ hai đầu vào như bình thường. Ngay tại cặp đầu tiên bị lệch (`s[left] != s[right]`), bạn chỉ còn đúng một quyền "cứu vãn": hoặc là bỏ ký tự bên trái để kiểm tra đoạn `[left + 1, right]`, hoặc là bỏ ký tự bên phải để kiểm tra đoạn `[left, right - 1]`. Nếu một trong hai đoạn con đó đối xứng thì trả `true`. Thời gian O(n), bộ nhớ O(1).
 
 ```csharp tab
 bool IsRangePalindrome(string s, int left, int right)

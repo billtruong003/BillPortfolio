@@ -1,136 +1,125 @@
 ---
-title: "Chuỗi trong Python"
-description: "Làm việc với chuỗi str trong Python: f-string, len, upper, lower, split, join, strip và cách cắt một phần chuỗi bằng slicing."
+title: "Chuỗi (String) và f-string trong Python"
+description: "Làm việc với chuỗi str trong Python 3.12: f-string, raw string cho đường dẫn Windows, strip, split, join, removeprefix và cắt chuỗi bằng slicing."
 section: "Cơ bản"
 order: 8
-tags: ["chuỗi", "str", "f-string", "split", "slicing"]
-image: /images/docs/python/chuoi.webp
-imageIdea: "Nhân vật anime cầm kéo cắt một dải ruy băng dài có in chữ 'DRAGONSLAYER', mảnh vừa cắt ra ghi 'DRAGON', bên dưới có tấm bảng '[0:6]'."
-imagePrompt: "Edit this image: the character is cutting a long ribbon with scissors. The ribbon has letters 'DRAGONSLAYER' printed on it, and the cut piece reads 'DRAGON'. A small sign below reads '[0:6]'. Keep the original art style, 16:9."
+tags: ["chuỗi trong python", "str", "f-string", "slicing", "split", "join"]
 ---
 
-Chuỗi (`str`) là dãy ký tự: tên nhân vật, câu thoại, dòng thông báo trên màn hình. Python có sẵn rất nhiều cách xử lý chuỗi. Bài này đi qua những cách dùng hằng ngày.
+Nếu phải chọn một lý do khiến nhiều kỹ sư tool mê Python đến vậy, thì chắc chắn khả năng xử lý chuỗi (`str`) nằm ở tốp đầu. Đổi tên hàng loạt file texture, dọn khoảng trắng trong bảng CSV, tách tên bone trong Blender kiểu `Armature_Left_Hand` sang `left_hand` hay dựng log build sạch sẽ: tất cả đều gói gọn trong vài method có sẵn của `str`.
 
-## Tạo chuỗi
+## Khởi tạo chuỗi và Raw String
 
-Dùng nháy đơn hoặc nháy kép. Chuỗi nhiều dòng dùng ba dấu nháy:
+Bạn có thể bọc chuỗi bằng nháy đơn `'...'` hoặc nháy kép `"..."`. Khi cần viết văn bản nhiều dòng (như template email, mô tả vật phẩm hoặc câu lệnh SQL), dùng bộ ba dấu nháy `"""..."""`:
 
 ```python
 hero = "Aki"
 enemy = 'Goblin'
-intro = """Ngày xửa ngày xưa,
-có một con rồng giữ kho báu."""
-print(intro)
-# Ngày xửa ngày xưa,
-# có một con rồng giữ kho báu.
+quest_note = """Nhiệm vụ: Thu thập 5 viên đá lửa.
+Gợi ý: Đánh quái ở Hang Dung Nham."""
 ```
 
-## f-string
-
-Người mới hay ghép chuỗi bằng dấu `+` và phải `str()` từng số, vừa dài vừa dễ quên dấu cách:
+Một thói quen cực kỳ hữu ích trên Windows là dùng **raw string** (thêm chữ `r` trước dấu nháy). Nếu không có `r`, ký tự `\n` hay `\t` trong đường dẫn Windows sẽ bị Python hiểu nhầm là ký tự xuống dòng hoặc Tab:
 
 ```python
-gold = 250
-print("Bạn có " + str(gold) + " vàng")  # Bạn có 250 vàng
+# Sai: \t trong \textures bị biến thành ký tự Tab!
+bad_path = "D:\assets\textures\hero.png"
+
+# Đúng: raw string giữ nguyên toàn bộ ký tự gạch chéo ngược
+asset_path = r"D:\assets\textures\hero.png"
+print(asset_path)  # D:\assets\textures\hero.png
 ```
 
-Cách gọn là f-string: thêm chữ `f` trước dấu nháy, đặt biến trong `{}`.
+## Định dạng chuỗi với f-string
+
+Thay vì nối chuỗi thủ công bằng dấu `+` và `str()`, Python 3 cho phép đặt chữ `f` trước dấu nháy rồi chèn trực tiếp biến hoặc biểu thức vào trong cặp ngoặc `{}`:
 
 ```python
 hero = "Aki"
-gold = 250
-print(f"{hero} có {gold} vàng")  # Aki có 250 vàng
-```
-
-Trong `{}` viết được cả biểu thức:
-
-```python
 hp = 45
 max_hp = 120
-print(f"Máu: {hp}/{max_hp} ({hp / max_hp * 100:.1f}%)")  # Máu: 45/120 (37.5%)
+score = 1_250_000
+
+print(f"{hero} có máu: {hp}/{max_hp} ({hp / max_hp * 100:.1f}%)")
+# Aki có máu: 45/120 (37.5%)
+
+print(f"Điểm số: {score:,}")
+# Điểm số: 1,250,000
 ```
 
-`:.1f` là định dạng: số thực, 1 chữ số thập phân. Một định dạng khác hay dùng là `:,` để thêm dấu phẩy ngăn hàng nghìn:
+Hai mã định dạng bạn sẽ dùng liên tục:
+- `:.1f` (hoặc `:.2f`): hiển thị số thực với đúng 1 (hoặc 2) chữ số sau dấu phẩy.
+- `:,`: tự thêm dấu phẩy ngăn cách hàng nghìn.
+
+Một tính năng debug cực sướng của Python 3.8+ (nhiều người vẫn chưa biết): thêm dấu `=` ngay sau tên biến trong `{}` để tự in ra cả **tên biến lẫn giá trị**:
 
 ```python
-score = 1250000
-print(f"Điểm: {score:,}")  # Điểm: 1,250,000
+fps = 59.8
+draw_calls = 142
+print(f"{fps=}, {draw_calls=}")  # fps=59.8, draw_calls=142
 ```
 
-> **Lỗi hay gặp:** quên chữ `f`. `print("{hero} có {gold} vàng")` in ra nguyên văn `{hero} có {gold} vàng`, không báo lỗi gì. Thấy dấu ngoặc nhọn hiện lên màn hình thì kiểm tra chữ `f` đầu tiên.
+Nếu một lúc nào đó thấy terminal in ra nguyên chữ `{hero}` thay vì `Aki`, khả năng 99% là bạn quên gõ chữ `f` ở đầu chuỗi.
 
-## Độ dài với len
+## Làm sạch và biến đổi chuỗi
+
+Điểm cốt lõi cần nhớ: chuỗi trong Python là **bất biến (immutable)**. Mọi method biến đổi chuỗi đều trả về một chuỗi mới, chuỗi gốc không hề thay đổi trừ khi bạn gán lại.
 
 ```python
-player_name = "DragonSlayer"
-print(len(player_name))  # 12
-
-if len(player_name) > 10:
-    print("Tên quá dài, tối đa 10 ký tự")
+raw_name = "  aki_knight  "
+print(f"[{raw_name.strip()}]")          # [aki_knight]
+print(f"[{raw_name.upper()}]")          # [  AKI_KNIGHT  ]
+print(f"[{raw_name.strip().title()}]")  # [Aki_Knight]
+print(f"[{raw_name}]")                  # [  aki_knight  ] (chuỗi gốc vẫn nguyên vẹn)
 ```
 
-## Đổi hoa thường và bỏ khoảng trắng
-
-Các method (hàm gắn với một giá trị, gọi bằng dấu chấm) của chuỗi luôn trả về chuỗi **mới**. Chuỗi gốc không đổi.
+Dưới đây là những method mình gọi gần như mỗi ngày khi viết script đổi tên file hoặc phân tích log:
 
 ```python
-name = "  aki  "
-print(f"[{name.upper()}]")          # [  AKI  ]
-print(f"[{name.strip()}]")          # [aki]
-print(f"[{name.strip().title()}]")  # [Aki]
-print(f"[{name}]")                  # [  aki  ], vẫn như cũ
+filename = "TEX_Hero_Albedo_v01.png"
+
+print(len(filename))                             # 23
+print("Hero" in filename)                        # True
+print(filename.lower().endswith(".png"))         # True
+print(filename.replace("_v01", "_final"))        # TEX_Hero_Albedo_final.png
 ```
 
-Dấu `[ ]` trong ví dụ chỉ để bạn nhìn thấy khoảng trắng hai đầu.
-
-Muốn giữ kết quả thì gán lại: `name = name.strip()`.
-
-So sánh lệnh người chơi gõ mà không phân biệt hoa thường:
+Từ Python 3.9 trở đi (nên dùng tốt trên 3.12), chúng ta có thêm hai method rất sạch là `removeprefix()` và `removesuffix()` để cắt bỏ tiền tố hoặc đuôi file mà không lo cắt nhầm như `strip()`:
 
 ```python
-command = "ATTACK"
-if command.lower() == "attack":
-    print("Tấn công!")  # Tấn công!
+bone_name = "DEF_Spine_01.L"
+clean_name = bone_name.removeprefix("DEF_").removesuffix(".L")
+print(clean_name)  # Spine_01
 ```
 
-Hai method tìm kiếm hay dùng:
+## Tách và nối chuỗi với `split()` và `join()`
+
+`split()` tách một chuỗi thành một [list](/docs/python/list). Không truyền tham số gì thì Python tự cắt theo mọi khoảng trắng liên tiếp; truyền ký tự ngăn cách (như `","`) thì cắt đúng theo dấu đó:
 
 ```python
-line = "Boss rơi ra Kiếm lửa"
-print("Kiếm" in line)              # True
-print(line.replace("Kiếm", "Cung"))  # Boss rơi ra Cung lửa
-```
+command = "use   potion   3"
+print(command.split())  # ['use', 'potion', '3']
 
-## Tách và nối với split, join
-
-`split()` cắt chuỗi thành một [list](/docs/python/list). Không truyền gì thì cắt theo khoảng trắng.
-
-```python
-command = "use potion 3"
-parts = command.split()
-print(parts)  # ['use', 'potion', '3']
-```
-
-Truyền ký tự ngăn cách để đọc dữ liệu kiểu CSV:
-
-```python
-save_line = "Aki,12,3400"
-name, level, gold = save_line.split(",")
+csv_row = "Aki,12,3400"
+name, level, gold = csv_row.split(",")
 print(name, level, gold)  # Aki 12 3400
 ```
 
-Lưu ý `level` và `gold` lúc này vẫn là chuỗi. Cần [ép kiểu](/docs/python/ep-kieu) bằng `int()` trước khi tính toán.
+Lưu ý `level` và `gold` sau khi tách vẫn đang là `str`, muốn tính toán phải [ép kiểu](/docs/python/ep-kieu) sang `int`.
 
-`join()` làm ngược lại: nối các chuỗi trong list bằng một chuỗi ngăn cách. Cú pháp hơi ngược: chuỗi ngăn cách đứng trước.
+Ngược lại với `split()` là `join()`: ghép tất cả chuỗi trong một danh sách lại với nhau. Cú pháp của `join()` ban đầu hơi ngược mắt một chút vì **chuỗi ngăn cách đứng ở phía trước**:
 
 ```python
-items = ["Kiếm", "Khiên", "Bình máu"]
-print(", ".join(items))  # Kiếm, Khiên, Bình máu
+tags = ["rpg", "2d", "pixel-art"]
+print(", ".join(tags))  # rpg, 2d, pixel-art
+
+path_parts = ["assets", "characters", "hero.fbx"]
+print("/".join(path_parts))  # assets/characters/hero.fbx
 ```
 
-## Lấy ký tự và cắt chuỗi
+## Truy cập ký tự và cắt chuỗi (Slicing)
 
-Mỗi ký tự có một chỉ số, đếm từ 0. Chỉ số âm đếm từ cuối lên.
+Mỗi ký tự trong chuỗi có một chỉ số (index), đánh số từ `0` từ trái sang phải, và từ `-1` tính ngược từ cuối chuỗi lên:
 
 ```python
 title = "DRAGONSLAYER"
@@ -138,35 +127,31 @@ print(title[0])   # D
 print(title[-1])  # R
 ```
 
-Slicing `[bắt_đầu:kết_thúc]` lấy một đoạn, **không lấy** ký tự ở vị trí kết thúc:
+Cú pháp cắt đoạn `[start:stop:step]` lấy từ vị trí `start` đến **ngay trước** vị trí `stop` (không bao gồm `stop`):
 
 ```python
 title = "DRAGONSLAYER"
-print(title[0:6])  # DRAGON
-print(title[6:])   # SLAYER
-print(title[:3])   # DRA
-print(title[-5:])  # LAYER
-print(title[::-1]) # REYALSNOGARD
+print(title[0:6])   # DRAGON
+print(title[6:])    # SLAYER (từ vị trí 6 tới hết)
+print(title[:3])    # DRA (từ đầu tới trước vị trí 3)
+print(title[-5:])   # LAYER (5 ký tự cuối)
+print(title[::-1])  # REYALSNOGARD (đảo ngược chuỗi)
 ```
 
-Bỏ trống đầu thì hiểu là từ đầu chuỗi, bỏ trống cuối thì tới hết. `[::-1]` đảo ngược chuỗi.
+Do `str` bất biến, bạn không thể sửa trực tiếp một ký tự bằng phép gán:
 
-Chuỗi không sửa từng ký tự được. `title[0] = "d"` báo `TypeError: 'str' object does not support item assignment`. Muốn đổi thì tạo chuỗi mới: `title = "d" + title[1:]`.
+```python
+# title[0] = "d"  # TypeError: 'str' object does not support item assignment
+title = "d" + title[1:]
+print(title)  # dRAGONSLAYER
+```
 
-## Bài tập
-
-Người chơi gõ lệnh `"  BUY sword 2  "`. Hãy bỏ khoảng trắng hai đầu, đổi về chữ thường, tách thành ba phần, rồi in `"Mua 2 x sword"` bằng f-string.
-
-<details>
-<summary>Xem đáp án</summary>
+Một thói quen viết code rất gọn trong Python là nối chuỗi các method với nhau (method chaining), ví dụ xử lý một dòng lệnh người chơi gõ vào:
 
 ```python
 raw = "  BUY sword 2  "
 action, item, amount = raw.strip().lower().split()
-amount = int(amount)
-
-print(action)                    # buy
-print(f"Mua {amount} x {item}")  # Mua 2 x sword
+print(f"Hành động: {action}, món: {item}, số lượng: {int(amount)}")
 ```
 
-</details>
+Tiếp theo, mình sẽ chuyển sang mảnh ghép cuối cùng của phần cơ bản: [Bool và toán tử logic trong Python](/docs/python/bool-va-toan-tu) để chuẩn bị cho các câu lệnh rẽ nhánh.

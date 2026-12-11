@@ -1,113 +1,114 @@
 ---
-title: "Switch trong JavaScript"
-description: "Câu lệnh switch trong JavaScript: so một giá trị với nhiều trường hợp, vì sao quên break làm code chạy lan sang case sau, và khi nào dùng switch thay if."
+title: "Câu lệnh switch trong JavaScript"
+description: "Cách dùng switch trong JavaScript để so sánh một giá trị với nhiều trường hợp, tránh lỗi quên break (fall-through), gộp case và thay thế bằng object lookup gọn hơn."
 section: "Điều khiển luồng"
 order: 13
-tags: ["switch", "case", "break"]
-image: /images/docs/javascript/switch.webp
-imageIdea: "Nhân vật anime đứng trước một bảng điều khiển có nhiều cần gạt ghi 'case \"sword\"', 'case \"bow\"', 'case \"staff\"', một cần gạt thiếu chốt 'break' khiến cả dãy đèn bật sáng loạn xạ."
-imagePrompt: "Edit this image: the character stands at a control panel with several levers labeled 'case \"sword\"', 'case \"bow\"', 'case \"staff\"'; one lever is missing its stopper labeled 'break', causing a whole row of warning lights to flash, the character looks surprised. Keep the original art style, 16:9."
+tags: ["javascript", "switch", "case", "break", "lookup object"]
 ---
 
-`switch` so một giá trị với nhiều trường hợp cố định và chạy đoạn code khớp. Khi bạn thấy mình viết `if (weapon === "sword") ... else if (weapon === "bow") ... else if (weapon === "staff")`, đó là lúc `switch` đọc gọn hơn.
+Nếu anh em thấy mình đang viết một dãy `if / else if` dài ngoằng chỉ để so sánh cùng một biến với hàng loạt giá trị cố định (kiểu như kiểm tra trạng thái đơn hàng, phím bấm hay loại vũ khí), `switch` sẽ giúp code thoáng mắt hơn hẳn.
 
-## Cú pháp switch
+## Cú pháp cơ bản
 
 ```js
-const weapon = "bow";
+const orderStatus = "shipping";
 
-switch (weapon) {
-  case "sword":
-    console.log("Chém: 15 sát thương");
+switch (orderStatus) {
+  case "pending":
+    console.log("Chờ xác nhận");
     break;
-  case "bow":
-    console.log("Bắn: 10 sát thương, tầm xa");
+  case "shipping":
+    console.log("Đang giao hàng");
     break;
-  case "staff":
-    console.log("Phép: 20 sát thương, tốn mana");
+  case "delivered":
+    console.log("Đã giao thành công");
     break;
   default:
-    console.log("Đánh tay không: 3 sát thương");
+    console.log("Trạng thái không xác định");
 }
-// Bắn: 10 sát thương, tầm xa
+// Đang giao hàng
 ```
 
-Cách chạy: JS lấy giá trị trong ngoặc `switch (...)`, so lần lượt với từng `case` bằng `===`. Gặp case khớp thì chạy từ đó xuống, tới `break` thì thoát. Không case nào khớp thì chạy `default`.
+Cách chạy rất thẳng: JavaScript lấy giá trị trong `switch (...)` rồi đem so lần lượt với từng `case` bằng phép so sánh chặt `===`. Hễ khớp nhánh nào, nó chạy từ nhánh đó trở xuống cho tới khi gặp `break` thì thoát khỏi khối `switch`. Nếu không có nhánh nào khớp, `default` sẽ nhận phần xử lý cuối cùng.
 
-`default` không bắt buộc, nhưng nên có. Nó bắt những giá trị bạn không ngờ tới, ví dụ tên vũ khí gõ sai.
+Nhánh `default` tuy không bắt buộc về mặt cú pháp, nhưng trong thực tế anh em nên giữ thói quen luôn viết nó. Lúc API trả về một trạng thái mới mà frontend chưa kịp cập nhật, `default` giúp giao diện vẫn hiển thị tử tế thay vì im lặng không làm gì.
 
-## Quên break
+## Bẫy fall-through khi quên `break`
 
-Đây là lỗi kinh điển của `switch`. Thiếu `break` thì code không dừng ở case khớp, mà chạy tiếp xuống các case bên dưới, bất kể có khớp hay không. Hiện tượng này gọi là fall-through.
+Điểm dễ dính lỗi nhất của `switch` trong JavaScript là hiện tượng **fall-through**: nếu một `case` thiếu `break`, code không dừng lại mà trôi thẳng xuống thực thi luôn các `case` phía dưới, mặc kệ giá trị có khớp hay không.
 
 ```js
-const potion = "small";
-let heal = 0;
+const tier = "bronze";
+let discount = 0;
 
-switch (potion) {
-  case "small":
-    heal = 20;
-  case "medium":
-    heal = 50;
-  case "large":
-    heal = 100;
+switch (tier) {
+  case "bronze":
+    discount = 5;
+  case "silver":
+    discount = 10;
+  case "gold":
+    discount = 20;
 }
 
-console.log(heal); // 100
+console.log(discount); // 20 (sai hoàn toàn!)
 ```
 
-Bình máu nhỏ mà hồi 100 máu. Code khớp `"small"`, gán 20, rồi chạy tiếp gán 50, rồi gán 100. Không có thông báo lỗi nào, bạn chỉ thấy game dễ bất thường.
+Khách hạng đồng mà nhận luôn giảm giá 20% vì code khớp `"bronze"`, gán `5`, rồi trôi xuống gán `10`, rồi đè tiếp thành `20`. Trình duyệt chẳng báo lỗi đỏ nào cả, chỉ có doanh thu trên dashboard tự nhiên hụt đi thôi.
 
-Cách đúng: mỗi case kết thúc bằng `break`.
+Sửa lại bằng cách chốt `break` ở cuối mỗi nhánh:
 
 ```js
-switch (potion) {
-  case "small":
-    heal = 20;
+switch (tier) {
+  case "bronze":
+    discount = 5;
     break;
-  case "medium":
-    heal = 50;
+  case "silver":
+    discount = 10;
     break;
-  case "large":
-    heal = 100;
+  case "gold":
+    discount = 20;
     break;
+  default:
+    discount = 0;
 }
 
-console.log(heal); // 20
+console.log(discount); // 5
 ```
 
-> **Lỗi hay gặp:** quên `break` ở case cuối trước `default`. Case đó khớp xong sẽ chạy luôn code của `default`. Dù case cuối chạy đúng khi đứng một mình, cứ ghi `break` cho mọi case để sau này thêm case mới không bị dính.
+Cẩn thận cả nhánh ngay trước `default` nhé. Nếu quên `break` ở `case "gold"`, nó sẽ chạy đè luôn `discount = 0` trong `default`.
 
-## Gộp nhiều case
+## Tận dụng fall-through để gộp nhiều case
 
-Fall-through cũng có lúc dùng có chủ ý: nhiều giá trị cùng một kết quả. Viết các case liền nhau, không có code ở giữa.
+Fall-through không hẳn lúc nào cũng xấu. Khi nhiều giá trị cần chạy chung một logic, anh em chỉ việc xếp các dòng `case` liền kề nhau mà không viết lệnh ở giữa. Ví dụ rất quen trong game web hoặc tool chỉnh sửa map có hỗ trợ phím tắt:
 
 ```js
 const key = "ArrowUp";
 
 switch (key) {
   case "w":
+  case "W":
   case "ArrowUp":
-    console.log("Đi lên");
+    console.log("Di chuyển lên");
     break;
   case "s":
+  case "S":
   case "ArrowDown":
-    console.log("Đi xuống");
+    console.log("Di chuyển xuống");
     break;
   default:
-    console.log("Phím không dùng");
+    console.log("Phím không hỗ trợ");
 }
-// Đi lên
+// Di chuyển lên
 ```
 
-Phím `w` và mũi tên lên cùng làm một việc. Đây là kiểu bạn sẽ gặp khi xử lý bàn phím ở trang [Sự kiện](/docs/javascript/su-kien).
+Anh em sẽ dùng lại mẫu này rất nhiều khi học tới trang [Sự kiện](/docs/javascript/su-kien).
 
-## return thay cho break
+## Dùng `return` trong hàm để khỏi quên `break`
 
-Trong một [hàm](/docs/javascript/ham), `return` thoát cả hàm nên không cần `break` nữa. Cách này gọn và khó quên hơn.
+Nếu đặt `switch` bên trong một [hàm](/docs/javascript/ham) chỉ để tính ra một giá trị, dùng `return` trực tiếp ở mỗi nhánh vừa ngắn hơn vừa loại bỏ hoàn toàn nguy cơ quên `break`:
 
 ```js
-function getDamage(weapon) {
+function getWeaponDamage(weapon) {
   switch (weapon) {
     case "sword":
       return 15;
@@ -120,58 +121,57 @@ function getDamage(weapon) {
   }
 }
 
-console.log(getDamage("sword")); // 15
-console.log(getDamage("spoon")); // 3
+console.log(getWeaponDamage("staff")); // 20
+console.log(getWeaponDamage("branch")); // 3
 ```
 
-## switch so sánh chặt
+## `switch` so sánh bằng `===`
 
-`switch` dùng `===`, nên số và chuỗi không khớp nhau.
+Vì `switch` dùng so sánh chặt, chuỗi `"2"` và số `2` sẽ không khớp nhau đâu nha. Lỗi này hay xảy ra khi các bạn lấy giá trị từ thẻ `<input>` hoặc `<select>` trên HTML (vốn luôn trả về chuỗi):
 
 ```js
-const level = "2"; // đọc từ ô nhập, là chuỗi
+const selectedLevel = "2";
 
-switch (level) {
+switch (selectedLevel) {
   case 2:
-    console.log("Rừng tối");
+    console.log("Màn Rừng tối");
     break;
   default:
-    console.log("Không có level này");
+    console.log("Không tìm thấy màn chơi");
 }
-// Không có level này
+// Không tìm thấy màn chơi
 ```
 
-Đổi sang số trước bằng `Number(level)` rồi mới `switch`. Xem trang [Số](/docs/javascript/so).
+Trước khi đưa vào `switch`, nhớ ép kiểu rõ ràng bằng `Number(selectedLevel)` (xem lại trang [Số](/docs/javascript/so)) hoặc viết `case "2":` cho khớp kiểu.
 
-## Khi nào dùng switch, khi nào dùng if
+## Thói quen hiện đại: dùng Object lookup thay cho `switch` dài
 
-- So **một** biến với nhiều giá trị cố định (tên vũ khí, phím bấm, trạng thái game): `switch`.
-- Điều kiện là khoảng (`score >= 700`) hoặc kết hợp nhiều biến (`hp < 30 && potions > 0`): [if else](/docs/javascript/if-else).
-
-## Bài tập
-
-Viết hàm `getStateText(state)` nhận trạng thái game: `"menu"` trả về "Bấm Start", `"playing"` và `"paused"` đều trả về "Đang trong trận", `"gameover"` trả về "Thua rồi", còn lại trả về "Không rõ". Dùng `switch` với `return`.
-
-<details>
-<summary>Xem đáp án</summary>
+Trong các dự án JavaScript hiện đại, khi mục đích chỉ đơn giản là ánh xạ từ một key sang một giá trị (nhãn hiển thị, màu badge trên dashboard, hệ số sát thương...), đa số dev sẽ dùng một object tra cứu kết hợp toán tử `??` thay vì viết `switch` nhiều tầng:
 
 ```js
-function getStateText(state) {
-  switch (state) {
-    case "menu":
-      return "Bấm Start";
-    case "playing":
-    case "paused":
-      return "Đang trong trận";
-    case "gameover":
-      return "Thua rồi";
-    default:
-      return "Không rõ";
-  }
+const STATUS_LABELS = {
+  pending: "Chờ xác nhận",
+  shipping: "Đang giao hàng",
+  delivered: "Đã giao thành công",
+  cancelled: "Đã hủy",
+};
+
+function getStatusLabel(status) {
+  return STATUS_LABELS[status] ?? "Trạng thái không xác định";
 }
 
-console.log(getStateText("paused"));   // Đang trong trận
-console.log(getStateText("loading"));  // Không rõ
+console.log(getStatusLabel("shipping")); // Đang giao hàng
+console.log(getStatusLabel("refunded")); // Trạng thái không xác định
 ```
 
-</details>
+Cách này gọn, dễ thêm dữ liệu mới mà không phải động vào logic điều khiển. Nếu key có thể trùng tên thuộc tính mặc định của Object (như `"toString"` hay `"constructor"`), hoặc key không phải chuỗi, anh em chuyển sang dùng `new Map([...])` là an toàn tuyệt đối.
+
+## Chọn nhanh công cụ rẽ nhánh
+
+| Tình huống | Nên chọn |
+| --- | --- |
+| Điều kiện theo khoảng (`score >= 700`) hoặc ghép nhiều biến (`hp < 30 && potions > 0`) | [if else](/docs/javascript/if-else) |
+| So một biến với vài giá trị cố định, mỗi nhánh chạy nhiều câu lệnh khác nhau | `switch` |
+| Ánh xạ thuần 1-1 từ key sang giá trị (label, màu sắc, cấu hình) | Object lookup hoặc `Map` |
+
+Xong phần rẽ nhánh rồi, bước tiếp theo anh em sang trang [Vòng lặp](/docs/javascript/vong-lap) để xử lý danh sách dữ liệu lặp đi lặp lại nhé.

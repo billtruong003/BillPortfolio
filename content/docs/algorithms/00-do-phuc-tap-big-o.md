@@ -1,27 +1,34 @@
 ---
-title: "Độ phức tạp Big-O: đo tốc độ thuật toán"
-description: "Big-O là cách đo thuật toán chậm đi bao nhiêu khi dữ liệu lớn lên. Học O(1), O(n), O(n²), O(log n) và cách đếm vòng lặp, ví dụ bằng C# và Python."
+title: "Độ phức tạp Big-O: cách đọc tốc độ thuật toán từ con số 0"
+description: "Hiểu trực quan độ phức tạp Big-O: O(1), O(n), O(n²), O(log n), cách nhẩm nhanh vòng lặp, đánh đổi bộ nhớ lấy tốc độ và lưu ý khi phỏng vấn bằng C# và Python."
 section: "Nền tảng"
 order: 0
-tags: ["big-o", "độ phức tạp", "phỏng vấn"]
-image: /images/docs/algorithms/do-phuc-tap-big-o.webp
-imageIdea: "Nhân vật anime cầm đồng hồ bấm giờ đứng ở ngã ba: một con đường chật kín quái phải đi qua từng con, con đường kia chỉ có một tấm bảng tra cứu, nhân vật chọn tấm bảng với vẻ mặt đắc ý."
-imagePrompt: "Edit this image: the character holds a stopwatch at a fork in a fantasy road. The left path is crowded with dozens of small monsters in a long line, a sign reads 'O(n)'. The right path has a single glowing lookup board, a sign reads 'O(1)'. The character smugly points to the right path. Keep the original art style, 16:9."
+tags: ["big-o", "độ phức tạp thuật toán", "cấu trúc dữ liệu", "phỏng vấn"]
 ---
 
-Big-O là cách nói thuật toán chậm đi bao nhiêu khi dữ liệu lớn lên. Nó không đo số giây, vì số giây phụ thuộc máy. Nó đo số bước tăng theo `n`, với `n` là kích thước đầu vào: số quái trên bản đồ, số món trong kho, số người trong bảng xếp hạng.
+Hello anh em, lại là Bill đây. Nếu mọi người bắt đầu ôn thuật toán để chuẩn bị phỏng vấn, hoặc đơn giản là muốn viết code game và backend mượt hơn khi dữ liệu phình to, thì **Big-O** là khái niệm đầu tiên anh em nên nắm thật chắc.
 
-## Big-O chỉ quan tâm phần lớn nhất
+Nhiều bạn mới nghe tới "độ phức tạp thuật toán" hay tưởng nó nặng về toán học lắm. Thật ra tư duy đằng sau Big-O rất đời thường: nó chỉ là cách trả lời một câu hỏi duy nhất. Khi đầu vào phình lên gấp 10 lần hay 1.000 lần (số quái trên bản đồ, số vật phẩm trong kho, số người chơi trên bảng xếp hạng), số bước máy phải làm sẽ tăng theo kiểu nào?
 
-Người mới hay cố đếm chính xác từng phép tính: "vòng này chạy 3n + 5 bước". Không cần. Khi `n` lên tới một triệu, số 5 và hệ số 3 gần như không đổi được gì. Big-O giữ lại phần lớn nhất và bỏ hằng số:
+Big-O **không đo bằng giây**, bởi vì cùng một đoạn code mà chạy trên máy xịn sẽ nhanh hơn máy yếu. Thay vào đó, nó đo tốc độ tăng trưởng của số phép tính theo kích thước đầu vào `n`.
 
-- `3n + 5` là **O(n)**
-- `n² + 100n` là **O(n²)**
-- `500` bước cố định là **O(1)**
+## Quy tắc đầu tiên: bỏ râu ria, giữ phần lớn nhất
 
-## O(1): số bước không đổi
+Lúc mới học, anh em hay cố đếm chi li kiểu "hàm này tốn đúng `3n + 5` bước". Khi đi làm hay đứng trước bảng phỏng vấn, không ai đếm như vậy cả. Thử tưởng tượng `n = 1.000.000`: con số `+ 5` lúc này như muối bỏ biển, còn hệ số `3` cũng không thay đổi bản chất đường tăng trưởng.
 
-Lấy máu của con quái thứ 5 trong mảng, hay tra vàng của người chơi theo tên trong bảng băm: dù có 10 hay 10 triệu phần tử thì vẫn chỉ một bước.
+Vì vậy Big-O vứt hết hằng số lẫn các số hạng nhỏ, chỉ giữ lại thành phần tăng nhanh nhất:
+
+- `3n + 5` rút gọn thành **O(n)**
+- `n² + 100n + 20` rút gọn thành **O(n²)**
+- `500` bước cố định (không phụ thuộc `n`) rút gọn thành **O(1)**
+
+## Bốn mốc Big-O anh em sẽ gặp mỗi ngày
+
+Thay vì học thuộc một danh sách dài công thức, mọi người chỉ cần cảm được 4 mức phổ biến nhất dưới đây là đủ xử lý phần lớn bài phỏng vấn cơ bản.
+
+### O(1): một phát ăn ngay
+
+Dù mảng có 10 con quái hay 10 triệu con quái, việc lấy máu của con quái ở vị trí `index`, hoặc tra số vàng của người chơi theo ID trong bảng băm, đều tốn đúng một bước. Thời gian chạy không đổi.
 
 ```csharp tab
 int GetHp(int[] hps, int index)
@@ -35,9 +42,9 @@ def get_hp(hps, index):
     return hps[index]
 ```
 
-## O(n): đi qua mỗi phần tử một lần
+### O(n): đi ngang qua từng phần tử
 
-Tìm con quái yếu nhất thì phải nhìn hết cả đàn. Gấp đôi số quái thì gấp đôi số bước.
+Muốn biết con quái nào đang yếu máu nhất trong đàn, anh em bắt buộc phải nhìn qua từng con ít nhất một lượt. Số quái tăng gấp đôi thì thời gian duyệt tăng gấp đôi.
 
 ```csharp tab
 int MinHp(int[] hps)
@@ -58,9 +65,9 @@ def min_hp(hps):
     return lowest
 ```
 
-## O(n²): mỗi phần tử so với mọi phần tử khác
+### O(n²): vòng lặp lồng vòng lặp
 
-Kiểm tra va chạm giữa mọi cặp quái là hai vòng lặp lồng nhau. Gấp đôi số quái thì số bước gấp bốn.
+Giả sử anh em cần kiểm tra xem có bao nhiêu cặp quái đang đứng gần nhau trong phạm vi `range`. Với mỗi con quái, ta lại quét toàn bộ các con đứng sau nó để tính khoảng cách. Hai vòng lặp lồng vào nhau khiến số bước tăng theo bình phương: tăng số quái gấp đôi là số phép tính đội lên gấp bốn.
 
 ```csharp tab
 int CountClosePairs(int[] xs, int range)
@@ -83,11 +90,11 @@ def count_close_pairs(xs, range_):
     return count
 ```
 
-Vòng trong chạy khoảng n²/2 lần. Bỏ hằng số 1/2, còn O(n²).
+Tinh ý một chút, anh em sẽ thấy vòng trong chỉ chạy khoảng `n² / 2` lần vì `j` bắt đầu từ `i + 1`. Nhưng theo quy tắc bỏ hằng số `1/2`, độ phức tạp vẫn là **O(n²)**.
 
-## O(log n): mỗi bước bỏ đi một nửa
+### O(log n): mỗi nhịp chặt đi một nửa
 
-Đoán số từ 1 đến 1.000.000, mỗi lần được gợi ý "lớn hơn" hay "nhỏ hơn". Đoán ở giữa thì mỗi lần loại được nửa số còn lại, chỉ cần khoảng 20 lần. Đó là ý tưởng của tìm nhị phân, sẽ học ở bài Binary Search.
+Trò đoán số từ 1 tới 1.000.000 là ví dụ dễ hiểu nhất. Sau mỗi lần đoán, bạn chỉ cần nghe gợi ý "lớn hơn" hoặc "nhỏ hơn". Nếu luôn chọn đúng số ở giữa, mỗi lượt bạn gạch bỏ được nguyên một nửa không gian tìm kiếm. Với một triệu con số, anh em chỉ cần chưa tới 20 lượt đoán là ra đáp án. Đó chính là nền tảng của [Binary Search](/docs/algorithms/binary-search).
 
 ```csharp tab
 int CountHalvings(int n)
@@ -111,32 +118,36 @@ def count_halvings(n):
     return steps
 ```
 
-`CountHalvings(1000000)` trả về 19.
+Thử gọi `CountHalvings(1000000)`, hàm chỉ trả về đúng `19`. Nhanh đến mức đáng kinh ngạc.
 
-## Cách đếm vòng lặp
+## Cảm giác thực tế khi `n = 1.000.000`
 
-- Hai vòng lặp **nối tiếp** nhau thì **cộng**: O(n) + O(n) vẫn là O(n).
-- Hai vòng lặp **lồng** nhau thì **nhân**: O(n) × O(n) là O(n²).
-- Vòng lặp mà biến chạy bị chia đôi hoặc nhân đôi mỗi lần là O(log n).
-- Có nhiều phần thì giữ phần lớn nhất: O(n + n²) là O(n²).
+Đọc ký hiệu trừu tượng đôi khi khó thấy độ chênh lệch. Hãy giả sử CPU thực hiện được khoảng 100 triệu phép tính đơn giản mỗi giây, rồi đặt các mốc Big-O cạnh nhau khi `n` đạt một triệu:
 
-## So sánh với n = 1.000.000
-
-Giả sử máy chạy khoảng 100 triệu bước đơn giản mỗi giây:
-
-| Độ phức tạp | Số bước | Thời gian ước chừng |
+| Độ phức tạp | Số bước ước tính | Thời gian cảm nhận |
 |---|---|---|
-| O(1) | 1 | tức thì |
-| O(log n) | khoảng 20 | tức thì |
-| O(n) | 1.000.000 | khoảng 0,01 giây |
-| O(n log n) | khoảng 20.000.000 | khoảng 0,2 giây |
-| O(n²) | 1.000.000.000.000 | gần 3 tiếng |
+| O(1) | 1 | Tức thì |
+| O(log n) | Khoảng 20 | Tức thì |
+| O(n) | 1.000.000 | Khoảng 0,01 giây |
+| O(n log n) | Khoảng 20.000.000 | Khoảng 0,2 giây |
+| O(n²) | 1.000.000.000.000 | Gần 3 tiếng đồng hồ |
 
-Khoảng cách giữa O(n) và O(n²) là cả nghìn lần ở mức dữ liệu này. Vì vậy người phỏng vấn luôn hỏi "nhanh hơn được không?"
+Nhìn dòng cuối cùng là anh em hiểu ngay vì sao người phỏng vấn luôn nhíu mày khi thấy giải pháp O(n²). Ở quy mô dữ liệu lớn, sự khác biệt giữa O(n) và O(n²) không chỉ là nhanh hơn một chút, mà là giữa việc game chạy mượt 60 FPS với việc treo cứng hoàn toàn.
 
-## Trong game: duyệt mọi quái hay tra bảng
+## Cách nhẩm nhanh Big-O từ code
 
-Mỗi khi đạn trúng một con quái, game nhận được ID của nó và cần tìm dữ liệu quái đó. Cách dễ nghĩ nhất là duyệt cả danh sách, O(n) cho mỗi phát bắn. Một khung hình có 200 phát bắn, 5.000 quái thì đã là một triệu bước. Lưu quái vào `Dictionary` theo ID thì mỗi lần tra là O(1).
+Khi đọc lại lời giải của chính mình, mọi người cứ bám bốn mẹo nhỏ này là nhẩm ra ngay:
+
+- Hai vòng lặp chạy **nối tiếp** nhau thì **cộng**: `O(n) + O(n)` vẫn là `O(n)`.
+- Hai vòng lặp **lồng** vào nhau thì **nhân**: `O(n) * O(n)` thành `O(n²)`.
+- Vòng lặp nào chia đôi hoặc nhân đôi biến chạy mỗi lượt sẽ là `O(log n)`.
+- Một hàm có nhiều khúc khác nhau thì giữ khúc nặng nhất: `O(n + n²)` là `O(n²)`.
+
+## Góc nhìn thực tế: đổi bộ nhớ lấy tốc độ
+
+Trong game, mỗi lần viên đạn chạm trúng một mục tiêu, hệ thống nhận được ID của con quái và cần lấy thông tin máu, giáp của nó để trừ sát thương. Nếu lưu quái trong một `List` rồi duyệt từ đầu tới cuối để tìm ID, mỗi viên đạn tốn O(n). Một khung hình mà có 200 viên đạn và 5.000 con quái trên màn hình là đã ngốn một triệu bước duyệt, tụt FPS thấy rõ.
+
+Chỉ cần tổ chức dữ liệu sang `Dictionary` (C#) hoặc `dict` (Python) ánh xạ theo ID, mỗi lần tra cứu lập tức tụt xuống O(1):
 
 ```csharp tab
 var monsters = new Dictionary<int, string> { [7] = "Slime", [42] = "Goblin" };
@@ -148,18 +159,18 @@ monsters = {7: "Slime", 42: "Goblin"}
 print(monsters[42])  # Goblin
 ```
 
-Bộ nhớ cũng có Big-O. Tạo thêm một bảng băm chứa n phần tử là tốn thêm O(n) bộ nhớ. Rất nhiều bài phỏng vấn là đổi bộ nhớ lấy tốc độ như vậy.
+Tất nhiên, không có bữa trưa nào miễn phí. Bộ nhớ (Space Complexity) cũng được đo bằng Big-O. Khi tạo thêm một bảng băm chứa `n` phần tử, anh em đang bỏ ra **O(n) bộ nhớ** để đổi lấy tốc độ tra cứu **O(1)**. Rất nhiều bài thuật toán trong bộ tài liệu này xoay quanh đúng bài toán đánh đổi này.
 
-> **Lỗi hay gặp:** nghĩ `list.Contains(x)` trong C# hay `x in my_list` trong Python là O(1). Với danh sách, cả hai đều phải duyệt từ đầu nên là O(n). Đặt nó trong một vòng lặp là thành O(n²) lúc nào không hay. Chỉ `HashSet`, `Dictionary`, `set`, `dict` mới tra trung bình O(1).
+> **Cái bẫy hay dính nhất:** nhiều bạn cứ đinh ninh `list.Contains(x)` trong C# hay `x in my_list` trong Python chạy trong O(1) vì trông nó chỉ có một dòng. Thực tế, với danh sách tuần tự, máy vẫn phải quét ngầm từ đầu tới cuối, tức là **O(n)**. Nhét dòng đó vào trong một vòng `for` là code âm thầm biến thành **O(n²)** lúc nào không hay. Chỉ có `HashSet`, `Dictionary` (C#) và `set`, `dict` (Python) mới cho tốc độ tra trung bình O(1).
 
-## Khi đi phỏng vấn
+## Thói quen ăn điểm khi đi phỏng vấn
 
-- Viết xong lời giải nào cũng tự nói luôn độ phức tạp thời gian và bộ nhớ, đừng đợi bị hỏi.
-- Nói rõ `n` là gì. Bài có hai đầu vào thì dùng hai chữ, ví dụ O(n + m), không gộp bừa.
+- Vừa viết xong lời giải là chủ động đọc luôn cả **Time Complexity** lẫn **Space Complexity**, đừng chờ interviewer nhắc.
+- Luôn định nghĩa rõ `n` đại diện cho cái gì. Nếu đề có hai đầu vào khác nhau (ví dụ hai mảng có độ dài khác nhau), hãy tách rõ thành `n` và `m` kiểu `O(n + m)` hoặc `O(n * m)` thay vì gộp chung hết vào một chữ `n`.
 
-## Bài tập
+## Tự kiểm tra nhanh
 
-Hàm dưới đây kiểm tra túi đồ có món nào nằm trong danh sách đồ bị cấm không. `bag` có n món, `banned` có m món. Độ phức tạp là bao nhiêu? Viết lại cho nhanh hơn.
+Đoạn code bên dưới kiểm tra xem túi đồ `bag` (`n` món) có chứa món nào nằm trong danh sách đồ cấm `banned` (`m` món) hay không. Anh em thử nhẩm xem độ phức tạp hiện tại là bao nhiêu, rồi sửa lại cho tối ưu hơn nhé.
 
 ```csharp tab
 bool HasBanned(List<int> bag, List<int> banned)
@@ -181,7 +192,9 @@ def has_banned(bag, banned):
 <details>
 <summary>Xem đáp án</summary>
 
-Bản gốc là O(n × m) vì `banned.Contains` duyệt cả danh sách cấm cho mỗi món. Đưa danh sách cấm vào tập hợp băm thì được O(n + m) thời gian, tốn thêm O(m) bộ nhớ.
+Code gốc có độ phức tạp thời gian là **O(n * m)** vì với mỗi món trong `bag`, lệnh `banned.Contains(item)` (hoặc `item in banned`) phải duyệt qua cả danh sách `banned`.
+
+Cách tối ưu là đổ `banned` vào `HashSet` / `set` trước một lần tốn O(m), rồi duyệt `bag` để tra trong O(1). Tổng thời gian giảm còn **O(n + m)**, đánh đổi bằng **O(m)** bộ nhớ phụ.
 
 ```csharp tab
 bool HasBanned(List<int> bag, List<int> banned)

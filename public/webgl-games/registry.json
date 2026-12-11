@@ -3,7 +3,7 @@
     {
       "id": "merge-fruit",
       "title": "Merge Fruit",
-      "description": "A Suika-style merge puzzle I took from prototype to release at Golden Sea Studio.",
+      "description": "Suika-style physics merge puzzle I took from first prototype to mobile release at Golden Sea Studio.",
       "thumbnail": "webgl-games/mushroom-game/mushroom.jpg",
       "tags": [
         "Hyper Casual",
@@ -31,7 +31,7 @@
       },
       "controls": {
         "mouse": [
-          "Left Click/Drag â€” Drop Fruit"
+          "Left Click/Drag — Drop Fruit"
         ],
         "touch": true
       },
@@ -40,7 +40,7 @@
     {
       "id": "food-ping-pong",
       "title": "Drag & Slice: Culinary Journey",
-      "description": "A dynamic fusion of drag-and-shoot action with culinary simulation. Gather ingredients, engage in combat, and master the kitchen.",
+      "description": "Drag-to-slice mobile arcade prototype: launch ingredients across the kitchen, chain ricochets, and clear waves.",
       "thumbnail": "webgl-games/food-ping-pong/thumbnail.png",
       "tags": [
         "Action",
@@ -69,7 +69,7 @@
       },
       "controls": {
         "mouse": [
-          "Drag & Release â€” Shoot/Slice"
+          "Drag & Release — Shoot/Slice"
         ],
         "touch": true
       },
@@ -78,7 +78,7 @@
     {
       "id": "typing-fight",
       "title": "Typing Fight",
-      "description": "An educational combat game where kids practice typing skills to defeat enemies in an epic arena.",
+      "description": "Fast-paced typing combat prototype built for kids — type incoming prompts cleanly before enemies close the gap.",
       "thumbnail": "webgl-games/typing-fight/thumbnail.png",
       "tags": [
         "Educational",
@@ -107,7 +107,7 @@
       },
       "controls": {
         "keyboard": [
-          "A-Z â€” Type words to attack"
+          "A-Z — Type words to attack"
         ],
         "touch": false
       },
@@ -116,7 +116,7 @@
     {
       "id": "brush-hit",
       "title": "Brush Hit (Clone)",
-      "description": "A hyper-casual coloring puzzle game cloned from Voodoo's hit title. Developed as a showcase project for a Gameloft application.",
+      "description": "One-tap coloring puzzle study cloned from Voodoo’s Brush Hit to test hyper-casual game feel for my Gameloft application.",
       "thumbnail": "webgl-games/brush-hit/thumbnail.png",
       "tags": [
         "Hyper Casual",
@@ -146,7 +146,7 @@
       },
       "controls": {
         "mouse": [
-          "Left Click & Drag â€” Swipe to paint"
+          "Left Click & Drag — Swipe to paint"
         ],
         "touch": true
       },
@@ -155,7 +155,7 @@
     {
       "id": "smulie-cat-ninja",
       "title": "Smulie Cat Ninja",
-      "description": "A rhythm-based music game combining fast-paced ninja slicing action with catchy beats. Developed as a technical test for Smulie.",
+      "description": "Rhythm-slicing prototype built as a timed technical test for Smulie — sync swipes to beat markers and hold combo multipliers.",
       "thumbnail": "webgl-games/SmulieCatNinja/thumbnail.png",
       "tags": [
         "Music",
@@ -184,7 +184,7 @@
       },
       "controls": {
         "mouse": [
-          "Click & Drag â€” Slice to the rhythm"
+          "Click & Drag — Slice to the rhythm"
         ],
         "touch": true
       },
@@ -193,7 +193,7 @@
     {
       "id": "zeno",
       "title": "Timeless Soul",
-      "description": "A roguelite horde-survival top-down shooter built for Unity Jam 2025. Play as an immortal Dark Mage cursed to fight across infinite lifetimes â€” each death leaves a Soul Grave that becomes a permanent ally or explosive power-up in the next reincarnation. Features occlusion map baking, vertex animation textures, and kaiju boss fights.",
+      "description": "Unity Jam 2025 top-down roguelite: play an immortal Dark Mage whose every death leaves a Soul Grave ally for the next run. Built with occlusion baking, vertex animation textures (VAT), and kaiju bosses.",
       "thumbnail": "webgl-games/zeno/thumbnail.png",
       "tags": [
         "Roguelite",
@@ -224,11 +224,11 @@
       },
       "controls": {
         "keyboard": [
-          "WASD â€” Move"
+          "WASD — Move"
         ],
         "mouse": [
-          "Left Click â€” Fire piercing magic bolts",
-          "Right Click â€” Dash"
+          "Left Click — Fire piercing magic bolts",
+          "Right Click — Dash"
         ],
         "touch": false
       },
@@ -237,7 +237,7 @@
     {
       "id": "zombie-war",
       "title": "Zombie War",
-      "description": "A stylized top-down zombie survival shooter with campaign progression, modular weapons, hordes, bosses, and WebGL-ready gameplay.",
+      "description": "Stylized top-down survival shooter with modular weapons, wave campaigns, boss encounters, and WebGL-tuned performance.",
       "thumbnail": "webgl-games/zombie-war/thumbnail.webp",
       "tags": [
         "Zombie",
@@ -271,12 +271,12 @@
       },
       "controls": {
         "keyboard": [
-          "WASD â€” Move",
-          "Number keys â€” Switch weapon"
+          "WASD — Move",
+          "Number keys — Switch weapon"
         ],
         "mouse": [
-          "Aim â€” Move pointer",
-          "Left Click â€” Fire"
+          "Aim — Move pointer",
+          "Left Click — Fire"
         ],
         "touch": false
       },
@@ -286,13 +286,13 @@
     {
       "id": "spirit-war",
       "title": "Spirit War",
-      "description": "A strategy action game by Page MÃ¨o Sen. Founded by Hit, with feature development and gameplay systems support by Bill.",
+      "description": "Action-strategy build by Page Mèo Sen (founded by Hit), where I contributed gameplay systems and core combat features.",
       "thumbnail": "webgl-games/spirit-war/thumbnail.png",
       "tags": [
         "Strategy",
         "Action",
         "Collab",
-        "Page MÃ¨o Sen"
+        "Page Mèo Sen"
       ],
       "genre": "strategy",
       "releaseDate": "2026-04-11",
@@ -315,7 +315,7 @@
       },
       "controls": {
         "mouse": [
-          "Left Click â€” Select & Command"
+          "Left Click — Select & Command"
         ],
         "touch": false
       },
@@ -324,7 +324,7 @@
     {
       "id": "shmup",
       "title": "Shoot 'em up (Dev Lab)",
-      "description": "Vertical shooter built step by step in the Dev Lab Unity series: Input System, object pooling, ScriptableObject data, waves, pickups, HLSL sprite flash.",
+      "description": "Playable Unity 6 vertical shooter built lesson by lesson in Dev Lab: Input System, object pooling, ScriptableObject waves, pickups, and HLSL hit-flash.",
       "thumbnail": "webgl-games/shmup/thumbnail.webp",
       "tags": [
         "Unity 6",
@@ -347,15 +347,15 @@
       },
       "controls": {
         "keyboard": [
-          "WASD / Arrow Keys â€” Move",
-          "Space â€” Fire"
+          "WASD / Arrow Keys — Move",
+          "Space — Fire"
         ],
         "gamepad": [
-          "Left Stick â€” Move",
-          "A â€” Fire"
+          "Left Stick — Move",
+          "A — Fire"
         ],
         "mouse": [
-          "Left Click â€” Fire"
+          "Left Click — Fire"
         ],
         "touch": false
       },
@@ -372,7 +372,7 @@
     {
       "id": "platformer",
       "title": "Platformer (Dev Lab)",
-      "description": "Pixel-art platformer built step by step in the Dev Lab Unity series: tilemaps with Rule Tiles, coyote time and jump buffering, a camera rig that shakes without ever showing past the room, ScriptableObject enemies, a stomp-only boss, and a level select.",
+      "description": "Playable Unity 6 pixel-art platformer built in Dev Lab: Rule Tile maps, math-derived jump arcs, coyote time, room-clamped camera shake, ScriptableObject enemies, and a stomp boss.",
       "thumbnail": "webgl-games/platformer/thumbnail.webp",
       "tags": [
         "Unity 6",
@@ -396,17 +396,17 @@
       },
       "controls": {
         "keyboard": [
-          "A/D or Arrow Keys â€” Move",
-          "Space â€” Jump (hold for height, tap for a hop)",
-          "Space in air â€” Double jump",
-          "Space on a wall â€” Wall jump"
+          "A/D or Arrow Keys — Move",
+          "Space — Jump (hold for height, tap for a hop)",
+          "Space in air — Double jump",
+          "Space on a wall — Wall jump"
         ],
         "gamepad": [
-          "Left Stick â€” Move",
-          "A â€” Jump"
+          "Left Stick — Move",
+          "A — Jump"
         ],
         "mouse": [
-          "Left Click â€” Menu buttons"
+          "Left Click — Menu buttons"
         ],
         "touch": false
       },

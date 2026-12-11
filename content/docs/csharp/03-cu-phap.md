@@ -1,32 +1,29 @@
 ---
 title: "Cú pháp C# cơ bản"
-description: "Cú pháp C# cơ bản: chương trình Hello World với top-level statements, dấu chấm phẩy, khối lệnh trong ngoặc nhọn và chuyện phân biệt chữ hoa chữ thường."
+description: "Cấu trúc câu lệnh C#, top-level statements so với Main, dấu chấm phẩy, khối lệnh, phân biệt hoa thường và các mã lỗi biên dịch phổ biến."
 section: "Bắt đầu"
 order: 3
 tags: ["cú pháp", "hello world", "top-level statements"]
-image: /images/docs/csharp/cu-phap.webp
-imageIdea: "Nhân vật anime cầm một con dấu khổng lồ hình dấu chấm phẩy, đóng xuống cuối từng dòng chữ trên cuộn giấy dài như đang duyệt lệnh."
-imagePrompt: "Edit this image: the character holds a giant rubber stamp shaped like a semicolon ';' and stamps it at the end of each line on a long parchment scroll with lines of code such as 'Console.WriteLine(\"Hello\")'. Keep the original art style, 16:9."
 ---
 
-Cú pháp là luật viết code để trình biên dịch hiểu được. C# khá khắt khe: thiếu một dấu chấm phẩy hay gõ sai một chữ hoa là chương trình không chạy. Trang này đi qua những luật bạn gặp ngay từ dòng code đầu tiên.
+Cài xong môi trường rồi thì giờ anh em mình cùng ngó qua cú pháp C# nhé. C# thuộc họ C (khá gần với C++ và Java) và trình biên dịch của nó rất nghiêm ngặt: thiếu một dấu chấm phẩy hay gõ sai một chữ hoa thôi là build dừng ngay trước khi chương trình kịp chạy.
 
-## Hello World
+## Cấu trúc một lệnh cơ bản
 
 ```csharp
 Console.WriteLine("Hello, World!"); // Hello, World!
 ```
 
-Đọc từng phần:
+Bóc tách nhanh từng phần trong dòng trên:
 
-- `Console` là cửa sổ dòng lệnh, nơi chữ được in ra.
-- `.WriteLine` là lệnh "in một dòng rồi xuống dòng".
-- `("Hello, World!")` là thứ cần in. Chữ phải nằm trong dấu nháy kép.
-- `;` đánh dấu hết một lệnh.
+- `Console`: lớp chuẩn quản lý luồng nhập/xuất của cửa sổ dòng lệnh.
+- `.WriteLine(...)`: phương thức in nội dung kèm ký tự xuống dòng.
+- `"Hello, World!"`: chuỗi ký tự (string literal), bắt buộc đặt trong nháy kép.
+- `;`: ký tự kết thúc câu lệnh.
 
-## Top-level statements
+## Top-level statements và phương thức Main
 
-Tài liệu cũ và nhiều video trên mạng viết Hello World dài hơn nhiều:
+Khi đọc tài liệu cũ (trước C# 9) hoặc vào một số codebase enterprise, các bạn sẽ thấy điểm vào chương trình được viết tường minh như thế này:
 
 ```csharp
 class Program
@@ -38,13 +35,13 @@ class Program
 }
 ```
 
-Hai cách cho cùng kết quả. Từ C# 9, bạn được bỏ phần vỏ `class Program` và `Main`, viết lệnh thẳng ra file. Cách viết đó gọi là **top-level statements** (lệnh cấp cao nhất). Trình biên dịch tự bọc vỏ giúp bạn. Loạt bài này dùng cách ngắn.
+Với **top-level statements** (C# 9+), trình biên dịch tự sinh lớp `Program` và hàm `Main` ngầm phía sau giúp mình luôn. Lưu ý là một project chỉ được phép có duy nhất **một** file dùng top-level statements (thường là `Program.cs`).
 
-Một project chỉ được có **một** file chứa top-level statements, thường là `Program.cs`.
+Còn khi sang Unity, anh em sẽ không dùng top-level statements đâu nhé: mọi script gắn lên GameObject đều là một `class` kế thừa `MonoBehaviour` và chạy thông qua các callback như `Awake`, `Start`, `Update`.
 
-## Dấu chấm phẩy
+## Dấu chấm phẩy và khối lệnh
 
-Mỗi lệnh kết thúc bằng `;`. Xuống dòng không có nghĩa là hết lệnh, C# chỉ nhìn dấu chấm phẩy.
+Trình biên dịch C# không dựa vào xuống dòng để tách lệnh mà chỉ nhìn vào dấu `;`. Anh em vẫn có thể viết nhiều lệnh trên một dòng, nhưng cứ giữ mỗi dòng một lệnh để dễ đọc và dễ xem diff trên Git nha:
 
 ```csharp
 int hp = 100;
@@ -53,53 +50,46 @@ Console.WriteLine(hp);   // 100
 Console.WriteLine(mana); // 50
 ```
 
-> **Lỗi hay gặp:** quên dấu `;` ở cuối lệnh. Trình biên dịch báo lỗi CS1002: `; expected`. Nhìn vào số dòng trong thông báo, dấu thiếu thường nằm ở dòng đó hoặc cuối dòng ngay phía trên.
-
-Vì C# không quan tâm xuống dòng, bạn có thể viết hai lệnh trên cùng một dòng. Làm vậy khó đọc, nên tránh:
-
-```csharp
-int gold = 10; gold = gold + 5;
-Console.WriteLine(gold); // 15
-```
-
-## Khối lệnh
-
-Một nhóm lệnh đi chung với nhau được bọc trong cặp ngoặc nhọn `{ }`, gọi là **khối lệnh**. Bạn sẽ thấy khối lệnh sau `if`, vòng lặp, hàm.
+Những lệnh cần chạy chung trong một nhánh điều kiện, vòng lặp hoặc hàm thì gom trong cặp ngoặc nhọn `{ }` (block):
 
 ```csharp
 int hp = 0;
 
 if (hp <= 0)
 {
-    Console.WriteLine("Nhân vật đã gục."); // Nhân vật đã gục.
-    Console.WriteLine("Game Over");        // Game Over
+    Console.WriteLine("Nhân vật đã gục.");
+    Console.WriteLine("Game Over");
 }
 ```
 
-Hai lệnh bên trong ngoặc nhọn chỉ chạy khi điều kiện đúng. Mỗi `{` phải có một `}` đóng lại. Thiếu ngoặc đóng thì lỗi CS1513: `} expected`.
+Thụt lề không ảnh hưởng tới kết quả chạy, nhưng giúp anh em nhìn rõ khối nào đóng mở ở đâu. Trong VS Code, cứ bấm `Shift+Alt+F` (hoặc `Shift+Option+F` trên macOS) để format nhanh toàn file cho sạch mắt.
 
-Thụt lề (dấu cách ở đầu dòng) không ảnh hưởng tới cách chạy, nhưng giúp mắt thấy ngay lệnh nào thuộc khối nào. VS Code tự thụt lề khi bạn bấm `Shift+Alt+F`.
+## Phân biệt chữ hoa, chữ thường
 
-## Phân biệt hoa thường
-
-C# coi `hp` và `Hp` là hai tên khác nhau. `Console` viết đúng là chữ C hoa, `WriteLine` có W và L hoa.
+C# phân biệt hoàn toàn chữ hoa và chữ thường (`case-sensitive`): `score` và `Score` là hai định danh hoàn toàn khác nhau.
 
 ```csharp
 int score = 10;
 Console.WriteLine(score); // 10
-// console.writeline(score);  lỗi CS0103: không tìm thấy tên 'console'
-// Console.WriteLine(Score);  lỗi CS0103: không tìm thấy tên 'Score'
+// console.writeline(score); // Lỗi CS0103: tên 'console' không tồn tại
+// Console.WriteLine(Score); // Lỗi CS0103: tên 'Score' không tồn tại
 ```
 
-Mã lỗi CS0103 nghĩa là "cái tên này không tồn tại". Gặp nó, việc đầu tiên là soát lại chữ hoa chữ thường.
+## Các mã lỗi cú pháp hay gặp nhất
 
-## Comment
+Lúc build gặp lỗi, anh em cứ tập thói quen đọc mã `CSxxxx` và số dòng ngay trong output của compiler trước tiên nhé:
 
-Chữ sau `//` là comment, trình biên dịch bỏ qua. Các ví dụ dùng comment để ghi kết quả in ra. Chi tiết ở trang [output và comment](/docs/csharp/output-va-comment).
+| Mã lỗi | Ý nghĩa | Nguyên nhân thường gặp |
+| --- | --- | --- |
+| `CS1002` | `; expected` | Quên dấu `;` ở cuối dòng báo lỗi hoặc cuối dòng ngay phía trên |
+| `CS1513` | `} expected` | Thiếu ngoặc đóng `}` cho một khối lệnh hoặc hàm |
+| `CS0103` | The name '...' does not exist | Gõ sai chính tả hoặc sai chữ hoa/thường tên biến, tên lớp |
+
+Ghi chú trong mã nguồn (comment) dùng `//` hoặc `/* ... */`, mình sẽ nói kỹ hơn ở trang [Output và comment](/docs/csharp/output-va-comment) nhé.
 
 ## Bài tập
 
-Đoạn code sau có ba lỗi. Tìm và sửa để nó in ra `Level 5`.
+Đoạn code dưới đây đang có 3 lỗi biên dịch. Anh em thử tự sửa lại để chương trình build thành công và in ra `Level 5` nha:
 
 ```csharp
 int level = 5
@@ -109,7 +99,9 @@ console.WriteLine("Level " + Level);
 <details>
 <summary>Xem đáp án</summary>
 
-Thiếu `;` ở dòng đầu, `console` phải viết hoa C, và `Level` phải là `level` cho khớp tên biến.
+1. Thêm `;` ở cuối dòng khai báo `level`.
+2. Đổi `console` thành `Console` (viết hoa `C`).
+3. Đổi `Level` thành `level` cho khớp tên biến đã khai báo.
 
 ```csharp
 int level = 5;

@@ -1,123 +1,94 @@
 ---
 title: "List trong C#"
-description: "List<T> trong C# là danh sách tự co giãn: thêm bằng Add, xoá bằng Remove, đếm bằng Count, kiểm tra bằng Contains, qua ví dụ kho đồ người chơi."
+description: "List<T> trong C#: các thao tác Add, Remove, RemoveAt, Contains, Count và tối ưu bộ nhớ trong Unity bằng capacity cùng tái sử dụng danh sách."
 section: "Collection"
 order: 20
-tags: ["List", "collection", "Add", "Remove", "Count"]
-image: /images/docs/csharp/list.webp
-imageIdea: "Nhân vật anime nhét thêm một món đồ vào chiếc ba lô ma thuật tự dài ra, một cuộn giấy danh sách đồ dài tới tận sàn nhà."
-imagePrompt: "Edit this image: the character happily stuffs a glowing sword into a magical backpack that stretches longer to fit it. A long paper scroll titled 'List<string> inventory' unrolls from the backpack down to the floor. Keep the original art style, 16:9."
+tags: ["List", "collection", "Add", "Remove", "capacity"]
 ---
 
-`List<T>` là một danh sách có thể thêm và bớt phần tử bất cứ lúc nào. `T` là kiểu của phần tử: `List<string>` chứa chuỗi, `List<int>` chứa số nguyên. Kho đồ của người chơi là ví dụ quen thuộc nhất.
+Trong game thực tế, hiếm khi nào số lượng dữ liệu đứng yên một chỗ. Quái spawn thêm, đạn bay rồi biến mất, người chơi nhặt đồ rồi lại bán đi. Lúc đó [mảng](/docs/csharp/mang) cố định sẽ hơi gò bó, và `List<T>` là thứ anh em sẽ đụng tới gần như mỗi ngày.
 
-## Vì sao không dùng mảng cho kho đồ
+Bên dưới `List<T>` thực chất vẫn là một mảng nội bộ tự nhân đôi sức chứa mỗi khi đầy. Nó nằm trong namespace `System.Collections.Generic` (project .NET 8 đã `global using` sẵn, còn trong script Unity thì các bạn nhớ giữ dòng `using System.Collections.Generic;` ở đầu file nha).
 
-[Mảng](/docs/csharp/mang) có số ô cố định từ lúc tạo. Kho đồ thì lúc nhặt thêm, lúc bán bớt. Dùng mảng thì bạn phải tự tạo mảng mới to hơn và chép dữ liệu sang mỗi lần nhặt đồ. `List` làm việc đó giúp bạn.
-
-## Tạo List và thêm phần tử với `Add`
+## Khởi tạo và thao tác cốt lõi
 
 ```csharp
-List<string> inventory = new List<string>();
-
-inventory.Add("Kiếm gỗ");
-inventory.Add("Bình máu");
+List<string> inventory = new List<string> { "Kiếm gỗ", "Bình máu" };
 inventory.Add("Chìa khoá đồng");
+inventory[0] = "Kiếm sắt";
 
 Console.WriteLine(inventory.Count); // 3
-Console.WriteLine(inventory[0]);    // Kiếm gỗ
+Console.WriteLine(inventory[0]);    // Kiếm sắt
 ```
 
-Có thể điền sẵn phần tử ngay khi tạo:
+Nhớ một điểm nhỏ hay gõ nhầm: đếm số phần tử của `List<T>` dùng thuộc tính `Count`, không phải `Length` như mảng (gõ `inventory.Length` là trình biên dịch báo CS1061 ngay).
 
-```csharp
-List<string> inventory = new List<string> { "Kiếm gỗ", "Bình máu" };
-```
+### Bảng tra nhanh các phương thức hay dùng
 
-`List` nằm trong namespace `System.Collections.Generic`. Project .NET 8 đã tự `using` sẵn namespace này, nên bạn không cần viết thêm.
+| Phương thức | Tác dụng | Độ phức tạp | Lưu ý |
+| --- | --- | --- | --- |
+| `Add(item)` | Thêm vào cuối | O(1) trung bình | O(n) khi mảng nội bộ đầy và phải cấp phát lại |
+| `Insert(index, item)` | Chèn tại vị trí bất kỳ | O(n) | Phải dịch toàn bộ phần tử phía sau sang phải |
+| `Remove(item)` | Xoá phần tử đầu tiên khớp giá trị | O(n) | Trả về `bool`; không tìm thấy trả `false`, không ném lỗi |
+| `RemoveAt(index)` | Xoá theo chỉ số | O(n) | Index sai ném `ArgumentOutOfRangeException` |
+| `Contains(item)` | Kiểm tra tồn tại | O(n) | Với `string`, mặc định phân biệt hoa thường |
+| `IndexOf(item)` | Trả về index đầu tiên khớp | O(n) | Không thấy trả `-1` |
+| `Clear()` | Đặt `Count = 0` | O(n) | Giữ nguyên `Capacity` đã cấp phát, không tạo mảng mới |
 
-Đọc và sửa phần tử dùng index giống mảng, bắt đầu từ `0`:
-
-```csharp
-List<string> inventory = new List<string> { "Kiếm gỗ", "Bình máu" };
-inventory[0] = "Kiếm sắt"; // nâng cấp vũ khí
-Console.WriteLine(inventory[0]); // Kiếm sắt
-```
-
-## Đếm bằng `Count`, không phải `Length`
-
-> **Lỗi hay gặp:** viết `inventory.Length`. Trình biên dịch báo CS1061 "'List<string>' does not contain a definition for 'Length'". Mảng dùng `Length`, còn `List` dùng `Count`.
-
-```csharp
-List<string> inventory = new List<string> { "Kiếm gỗ", "Bình máu", "Khiên" };
-const int MaxSlots = 5;
-
-Console.WriteLine($"Túi: {inventory.Count}/{MaxSlots}"); // Túi: 3/5
-```
-
-## Kiểm tra có món đồ hay chưa với `Contains`
-
-Cửa hầm chỉ mở khi người chơi có chìa khoá. `Contains` trả về `true` nếu tìm thấy phần tử.
-
-```csharp
-List<string> inventory = new List<string> { "Kiếm gỗ", "Chìa khoá đồng" };
-
-if (inventory.Contains("Chìa khoá đồng"))
-{
-    Console.WriteLine("Cửa hầm mở ra.");
-}
-// Cửa hầm mở ra.
-```
-
-`Contains` so sánh chuỗi phân biệt hoa thường: `"chìa khoá đồng"` viết thường sẽ không khớp.
-
-## Xoá phần tử với `Remove` và `RemoveAt`
-
-`Remove` xoá phần tử đầu tiên khớp với giá trị bạn đưa vào, và trả về `true` nếu xoá được. `RemoveAt` xoá theo index.
+Xem thử một đoạn kết hợp tìm, chèn và xoá nhé:
 
 ```csharp
 List<string> inventory = new List<string> { "Bình máu", "Kiếm gỗ", "Bình máu" };
 
-bool used = inventory.Remove("Bình máu"); // uống một bình
-Console.WriteLine(used);            // True
-Console.WriteLine(inventory.Count); // 2
-Console.WriteLine(inventory[0]);    // Kiếm gỗ
+bool used = inventory.Remove("Bình máu"); // chỉ xoá bình đầu tiên
+Console.WriteLine($"Đã dùng: {used}, còn: {inventory.Count}"); // Đã dùng: True, còn: 2
 
-inventory.RemoveAt(0);              // vứt kiếm gỗ
-Console.WriteLine(inventory[0]);    // Bình máu
+inventory.Insert(0, "Bản đồ");
+Console.WriteLine(inventory.IndexOf("Kiếm gỗ")); // 1
 
-bool found = inventory.Remove("Rồng");
-Console.WriteLine(found);           // False
+if (inventory.Contains("Kiếm gỗ"))
+{
+    inventory.RemoveAt(1);
+}
+
+Console.WriteLine(string.Join(", ", inventory)); // Bản đồ, Bình máu
 ```
 
-Xoá một thứ không có trong List không gây lỗi, chỉ trả về `false`. Nhưng `RemoveAt` với index không tồn tại sẽ báo `ArgumentOutOfRangeException`.
+Muốn xoá nhiều phần tử thoả điều kiện trong lúc duyệt, anh em dùng `for` chạy ngược (xem lại ở trang [foreach](/docs/csharp/foreach)) hoặc gọi gọn `inventory.RemoveAll(x => x == "Bình máu")`.
 
-Muốn xoá nhiều phần tử trong lúc duyệt, đọc mục cuối của trang [foreach](/docs/csharp/foreach).
+## Hiệu năng `List<T>` trong Unity
 
-## Một số lệnh hay dùng khác
+Có hai thói quen nhỏ mà mình luôn giữ khi viết gameplay trong Unity, giúp giảm kha khá GC allocation:
+
+1. **Cấp sẵn `capacity` khi ước lượng được kích thước:** `new List<int>()` lúc đầu rỗng, rồi cứ đầy lại cấp mảng mới cỡ 4, 8, 16, 32, 64... và chép dữ liệu cũ sang. Nếu biết trước một wave tối đa tầm 64 con quái, cứ truyền sẵn `new List<int>(64)` để đỡ cấp phát rác giữa chừng.
+2. **Tái sử dụng danh sách bằng `Clear()` thay vì `new` mỗi frame:** đừng viết `var nearby = new List<int>();` trong `Update()` nhé. Khai báo một field `List` dùng chung cho class, đầu mỗi frame gọi `nearby.Clear()` rồi nạp lại dữ liệu. `Clear()` vẫn giữ nguyên mảng nội bộ nên không tạo rác cho Garbage Collector.
 
 ```csharp
-List<string> inventory = new List<string> { "Khiên", "Bình máu" };
+// Cấp sẵn sức chứa 32 phần tử
+List<int> activeBullets = new List<int>(32);
+Console.WriteLine($"Count: {activeBullets.Count}, Capacity: {activeBullets.Capacity}");
+// Count: 0, Capacity: 32
 
-inventory.Insert(0, "Bản đồ");            // chèn vào đầu
-Console.WriteLine(inventory[0]);          // Bản đồ
-Console.WriteLine(inventory.IndexOf("Bình máu")); // 2
+activeBullets.Add(10);
+activeBullets.Add(20);
+activeBullets.Clear();
 
-inventory.Clear();                        // bán sạch
-Console.WriteLine(inventory.Count);       // 0
+// Sau Clear(), Count về 0 nhưng Capacity vẫn giữ 32 để tái sử dụng
+Console.WriteLine($"Count: {activeBullets.Count}, Capacity: {activeBullets.Capacity}");
+// Count: 0, Capacity: 32
 ```
 
-`IndexOf` trả về `-1` nếu không tìm thấy.
+Còn nếu danh sách lớn và bạn cần kiểm tra tồn tại liên tục (`Contains` trên hàng trăm phần tử mỗi frame), chuyển sang `HashSet<T>` hoặc [Dictionary](/docs/csharp/dictionary) để tra cứu O(1) thay vì quét tuyến tính O(n) nha.
 
 ## Bài tập
 
-Viết đoạn code nhặt đồ: kho có tối đa 3 ô, đang chứa "Kiếm gỗ" và "Bình máu". Lần lượt nhặt "Khiên" và "Nhẫn bạc". Trước mỗi lần nhặt, nếu kho đã đầy thì in "Kho đầy, bỏ lại {tên đồ}", còn không thì thêm vào. Cuối cùng in số món trong kho.
+Kho đồ có tối đa 3 ô, đang chứa `"Kiếm gỗ"` và `"Bình máu"`. Anh em thử duyệt mảng `{ "Khiên", "Nhẫn bạc" }` để nhặt lần lượt từng món: nếu kho đã đầy thì in `"Kho đầy, bỏ lại {tên}"`, ngược lại thêm vào kho và in `"Nhặt được {tên}"`. Cuối cùng in ra `Count`.
 
 <details>
 <summary>Xem đáp án</summary>
 
 ```csharp
-List<string> inventory = new List<string> { "Kiếm gỗ", "Bình máu" };
+List<string> inventory = new List<string>(3) { "Kiếm gỗ", "Bình máu" };
 const int MaxSlots = 3;
 
 string[] loot = { "Khiên", "Nhẫn bạc" };
@@ -127,12 +98,11 @@ foreach (string item in loot)
     if (inventory.Count >= MaxSlots)
     {
         Console.WriteLine($"Kho đầy, bỏ lại {item}");
+        continue;
     }
-    else
-    {
-        inventory.Add(item);
-        Console.WriteLine($"Nhặt được {item}");
-    }
+
+    inventory.Add(item);
+    Console.WriteLine($"Nhặt được {item}");
 }
 // Nhặt được Khiên
 // Kho đầy, bỏ lại Nhẫn bạc

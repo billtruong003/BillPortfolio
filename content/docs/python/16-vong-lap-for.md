@@ -1,82 +1,67 @@
 ---
 title: "Vòng lặp for trong Python"
-description: "Vòng lặp for trong Python: duyệt từng phần tử của list, dùng range để lặp theo số lần, enumerate để lấy cả chỉ số, và duyệt dictionary."
+description: "Vòng lặp for trong Python 3: duyệt trực tiếp list, chuỗi và dictionary, dùng range(), enumerate(), zip(), xử lý sửa list an toàn và vòng lặp lồng nhau."
 section: "Điều khiển luồng"
 order: 16
-tags: ["for", "range", "enumerate", "vòng lặp"]
-image: /images/docs/python/vong-lap-for.webp
-imageIdea: "Nhân vật anime đi dọc một hàng rương kho báu đánh số 0 tới 4, mở lần lượt từng cái, tay cầm cuốn sổ ghi 'for chest in chests:'."
-imagePrompt: "Edit this image: the character walks along a row of five treasure chests numbered 0 to 4, opening them one by one. They hold a small notebook reading 'for chest in chests:'. Keep the original art style, adventurous mood, 16:9."
+tags: ["for", "range", "enumerate", "zip", "vòng lặp", "python"]
 ---
 
-Vòng lặp `for` đi qua từng phần tử của một dãy, mỗi vòng xử lý một phần tử. Trừ máu cho mọi con quái, in từng món trong kho đồ, cộng điểm của cả đội: đều là việc của `for`.
+Trong mấy loại vòng lặp của Python, `for` là thứ bạn sẽ gõ nhiều nhất mỗi ngày. Đổi tên hàng loạt file texture, cộng tổng sát thương của cả đội, hay kiểm tra từng dòng trong log build: tất cả đều gói gọn trong vài dòng `for`.
 
-## Duyệt list
+Khác với kiểu `for (int i = 0; i < n; i++)` bên C# hay C++, `for` trong Python lấy thẳng từng phần tử ra khỏi dãy, gần giống `foreach` hơn.
 
-Người học C# hay nghĩ `for` phải có biến đếm `i` và điều kiện dừng. `for` trong Python khác: nó lấy thẳng từng phần tử, không cần chỉ số.
+## Duyệt trực tiếp qua phần tử
 
 ```python
-inventory = ["Kiếm", "Khiên", "Bình máu"]
+textures = ["hero_albedo.png", "hero_normal.png", "hero_roughness.png"]
 
-for item in inventory:
-    print("Trong túi có:", item)
-# Trong túi có: Kiếm
-# Trong túi có: Khiên
-# Trong túi có: Bình máu
+for filename in textures:
+    print("Đang xử lý:", filename)
+# Đang xử lý: hero_albedo.png
+# Đang xử lý: hero_normal.png
+# Đang xử lý: hero_roughness.png
 ```
 
-Mỗi vòng, `item` nhận giá trị của phần tử tiếp theo. Tên `item` do bạn đặt, nên chọn tên số ít của tên list: `for enemy in enemies`, `for score in scores`.
+Mỗi lượt, biến `filename` nhận giá trị của phần tử kế tiếp. Mẹo đặt tên cho code dễ đọc: list để số nhiều (`textures`, `enemies`, `scores`) thì biến lặp để số ít tương ứng (`texture`, `enemy`, `score`).
 
-`for` duyệt được cả chuỗi (từng ký tự), [tuple](/docs/python/tuple), [set](/docs/python/set) và [dictionary](/docs/python/dictionary).
+`for` không chỉ chạy trên [list](/docs/python/list), mà chạy được trên mọi đối tượng duyệt được (iterable): chuỗi (từng ký tự), [tuple](/docs/python/tuple), [set](/docs/python/set), [dictionary](/docs/python/dictionary), thậm chí từng dòng của một file text.
 
-## Lặp theo số lần với range
+## Lặp theo số lần với `range()`
 
-`range(n)` tạo dãy số từ 0 tới `n - 1`:
+Khi cần lặp đúng `n` lần hoặc tạo một dãy số nguyên, dùng `range()`:
 
 ```python
 for wave in range(3):
-    print("Đợt quái số", wave)
+    print(f"Đợt quái số {wave}")
 # Đợt quái số 0
 # Đợt quái số 1
 # Đợt quái số 2
 ```
 
-> **Lỗi hay gặp:** tưởng `range(3)` chạy tới 3. Nó dừng trước 3, chỉ có 0, 1, 2. Muốn đếm từ 1 tới 3 thì viết `range(1, 4)`.
+Điểm duy nhất cần nhớ là `range(n)` dừng **trước** `n`, tức là chạy từ `0` đến `n - 1`. Muốn đếm từ `1` đến `3`, bạn truyền đủ đầu và cuối: `range(1, 4)`.
 
-`range` nhận tối đa ba tham số: bắt đầu, kết thúc (không lấy), bước nhảy.
+`range(start, stop, step)` nhận tối đa 3 tham số: điểm bắt đầu, điểm dừng (không lấy), và bước nhảy:
 
 ```python
 print(list(range(1, 6)))       # [1, 2, 3, 4, 5]
 print(list(range(0, 20, 5)))   # [0, 5, 10, 15]
-print(list(range(10, 0, -3)))  # [10, 7, 4, 1]
+print(list(range(3, 0, -1)))   # [3, 2, 1]
 ```
 
-Đếm ngược trước khi trận đấu bắt đầu:
+Nếu bạn chỉ cần lặp đúng 3 lần mà không hề dùng đến biến đếm bên trong vòng, cộng đồng Python hay đặt tên biến là dấu gạch dưới `_` để báo cho người đọc biết mình cố tình bỏ qua giá trị đó:
 
 ```python
-for second in range(3, 0, -1):
-    print(second)
-print("Bắt đầu!")
-# 3
-# 2
-# 1
-# Bắt đầu!
+for _ in range(3):
+    print("Ping server...")
 ```
 
-## Lấy cả chỉ số với enumerate
+## Lấy cả chỉ số với `enumerate()` và ghép dãy với `zip()`
 
-Khi cần cả vị trí lẫn giá trị, người mới hay viết `for i in range(len(list))`:
+Người mới chuyển từ ngôn ngữ khác sang Python hay viết kiểu `for i in range(len(scores)):` để lấy vị trí. Code vẫn chạy, nhưng trông khá cồng kềnh. Python có sẵn `enumerate()` trả ra từng cặp `(chỉ_số, giá_trị)` rất sạch:
 
 ```python
 scores = [1500, 1200, 980]
-for i in range(len(scores)):
-    print(i + 1, scores[i])
-```
 
-Chạy được, nhưng Python có cách gọn hơn là `enumerate`. Nó trả về từng cặp (chỉ số, giá trị):
-
-```python
-scores = [1500, 1200, 980]
 for rank, score in enumerate(scores, start=1):
     print(f"Hạng {rank}: {score} điểm")
 # Hạng 1: 1500 điểm
@@ -84,103 +69,106 @@ for rank, score in enumerate(scores, start=1):
 # Hạng 3: 980 điểm
 ```
 
-`start=1` để đếm từ 1 thay vì 0, hợp với bảng xếp hạng.
+Tham số `start=1` giúp số thứ tự bắt đầu từ 1 luôn, khỏi phải viết `i + 1`.
 
-## Duyệt dictionary
-
-`for` trên dict mặc định lấy các **khóa**. Muốn cả khóa lẫn giá trị thì dùng `items()`:
+Một hàm đi cặp rất hay khác là `zip()`, dùng khi bạn muốn duyệt song song hai danh sách cùng lúc (ví dụ tên vật phẩm và số lượng):
 
 ```python
-stock = {"Bình máu": 5, "Mũi tên": 40}
+items = ["Kiếm sắt", "Bình máu", "Mũi tên"]
+amounts = [1, 5, 40]
 
-for item in stock:
-    print(item)
-# Bình máu
-# Mũi tên
-
-for item, amount in stock.items():
+for item, amount in zip(items, amounts):
     print(f"{item} x{amount}")
+# Kiếm sắt x1
 # Bình máu x5
 # Mũi tên x40
 ```
 
-## break và continue trong for
+## Duyệt dictionary
 
-`break` và `continue` dùng giống như trong [vòng lặp while](/docs/python/vong-lap-while):
+Duyệt thẳng trên `dict` chỉ trả ra các khóa. Muốn có cả khóa lẫn giá trị thì gọi `.items()`:
 
 ```python
-enemies = ["Slime", "Bat", "Dragon", "Goblin"]
+stock = {"Bình máu": 5, "Mũi tên": 40}
 
-for enemy in enemies:
-    if enemy == "Bat":
-        continue          # bỏ qua dơi
-    if enemy == "Dragon":
-        print("Gặp rồng, rút lui!")
-        break             # dừng hẳn
-    print("Hạ", enemy)
-# Hạ Slime
-# Gặp rồng, rút lui!
+for item, amount in stock.items():
+    print(f"{item}: còn {amount}")
+# Bình máu: còn 5
+# Mũi tên: còn 40
 ```
 
-Goblin không bao giờ được xét vì `break` đã thoát vòng lặp.
+## `break` và `continue`
 
-## Sửa list trong khi duyệt
+Giống hệt trong [vòng lặp while](/docs/python/vong-lap-while), `continue` nhảy qua lượt hiện tại còn `break` thoát hẳn vòng lặp:
 
-Muốn giảm máu cho mọi con quái, người mới hay viết:
+```python
+files = ["logo.png", "notes.txt", "corrupted.bin", "hero.png"]
+
+for name in files:
+    if not name.endswith(".png"):
+        if name.endswith(".bin"):
+            print("Gặp file lỗi, dừng pipeline!")
+            break
+        continue
+    print("Nén ảnh:", name)
+# Nén ảnh: logo.png
+# Gặp file lỗi, dừng pipeline!
+```
+
+`hero.png` nằm sau `corrupted.bin` nên không được xử lý vì vòng lặp đã dừng ngay tại `break`.
+
+## Cẩn thận khi sửa list trong lúc duyệt
+
+Một chỗ rất nhiều bạn mới bị hớ: thử trừ máu toàn bộ quái trong list bằng cách sửa biến lặp trực tiếp.
 
 ```python
 enemy_hps = [30, 50, 20]
 for hp in enemy_hps:
     hp -= 10
-print(enemy_hps)  # [30, 50, 20], không đổi gì
+print(enemy_hps)  # [30, 50, 20], list gốc không hề thay đổi!
 ```
 
-`hp` chỉ là bản sao giá trị của từng phần tử, trừ nó không ảnh hưởng tới list. Phải gán lại qua chỉ số:
+Lý do là `hp` chỉ là một biến cục bộ trỏ vào con số lấy ra ở mỗi lượt; gán `hp -= 10` chỉ làm `hp` trỏ sang số mới chứ không đụng gì tới ô bên trong `enemy_hps`.
+
+Để sửa thật, bạn cập nhật qua chỉ số bằng `enumerate()`, hoặc tạo một list mới (cách viết list comprehension ở dưới còn gọn hơn nữa):
 
 ```python
+# Cách 1: sửa trực tiếp qua chỉ số
 enemy_hps = [30, 50, 20]
 for i, hp in enumerate(enemy_hps):
-    enemy_hps[i] = hp - 10
+    enemy_hps[i] = max(0, hp - 10)
 print(enemy_hps)  # [20, 40, 10]
+
+# Cách 2: tạo list mới (list comprehension)
+damaged = [max(0, hp - 10) for hp in [30, 50, 20]]
+print(damaged)    # [20, 40, 10]
 ```
 
 ## Vòng lặp lồng nhau
 
-Duyệt bản đồ dạng lưới (list trong [list](/docs/python/list)) cần hai vòng `for`:
+Khi dữ liệu có hai chiều như bản đồ dạng lưới (list trong list), ta lồng một vòng `for` vào trong vòng `for` khác:
 
 ```python
 dungeon = [
     ["#", "E", "#"],
     [".", "@", "E"],
 ]
-for row_index, row in enumerate(dungeon):
-    for col_index, cell in enumerate(row):
+
+for row_idx, row in enumerate(dungeon):
+    for col_idx, cell in enumerate(row):
         if cell == "E":
-            print(f"Quái ở hàng {row_index}, cột {col_index}")
-# Quái ở hàng 0, cột 1
-# Quái ở hàng 1, cột 2
+            print(f"Quái tại hàng {row_idx}, cột {col_idx}")
+# Quái tại hàng 0, cột 1
+# Quái tại hàng 1, cột 2
 ```
 
-## Bài tập
+## Tóm nhanh công cụ đi kèm `for`
 
-Cho `party = {"Aki": 120, "Rin": 0, "Kai": 75}` là máu của từng người. Dùng `for` để in tên những người còn sống kèm số máu, và đếm xem có bao nhiêu người còn sống.
+| Cần làm gì | Dùng gì |
+| --- | --- |
+| Lặp đúng `n` lần hoặc tạo dãy số | `range(n)` / `range(start, stop, step)` |
+| Cần cả vị trí lẫn giá trị | `enumerate(items, start=0)` |
+| Duyệt song song nhiều list | `zip(list_a, list_b)` |
+| Duyệt khóa và giá trị của dict | `data.items()` |
 
-<details>
-<summary>Xem đáp án</summary>
-
-```python
-party = {"Aki": 120, "Rin": 0, "Kai": 75}
-alive_count = 0
-
-for name, hp in party.items():
-    if hp > 0:
-        print(f"{name}: {hp} máu")
-        alive_count += 1
-
-print("Còn sống:", alive_count)
-# Aki: 120 máu
-# Kai: 75 máu
-# Còn sống: 2
-```
-
-</details>
+Khi thấy mình viết đi viết lại cùng một vòng `for` ở nhiều chỗ trong file, đó là tín hiệu nên gom nó vào một khối tái sử dụng được. Sang bài [Hàm trong Python](/docs/python/ham), anh em sẽ học cách làm gọn code theo hướng đó.

@@ -2,6 +2,7 @@
 title: "Platformer #3: Nhảy cao đúng 5 ô, tính chứ không mò"
 date: "2026-09-28"
 lang: vi
+translationKey: unity-platformer-03-jump
 series: "platformer"
 order: 3
 excerpt: "Muốn nhảy cao 5 ô thì đặt lực bao nhiêu? Bài này suy trọng lực và vận tốc nhảy từ hai con số thiết kế, rồi thêm nhảy thấp khi nhả sớm, coyote time và jump buffer. Mọi con số đều đo lại được."
@@ -12,39 +13,33 @@ published: true
 featured: false
 ---
 
-Nhân vật ở bài 2 đã chạy được. Giờ nó cần nhảy, và câu hỏi đầu tiên ai cũng gặp là: muốn nhảy cao 5 ô thì đặt lực nhảy bao nhiêu? Câu trả lời hay gặp là thử 10, thấp quá thì 15, cao quá thì 12. Làm vậy thì con số cuối cùng chỉ đúng với trọng lực lúc bạn thử, đổi trọng lực là phải mò lại từ đầu.
+Cuối bài 2 nhân vật đã chạy rất mượt nhưng bị chặn đứng ngay trước bậc thang. Giờ đến phần quan trọng nhất của game platformer: nhảy.
 
-Bài này làm ngược lại: bạn quyết định nhảy cao bao nhiêu và mất bao lâu để lên đỉnh, rồi để công thức tính ra trọng lực và vận tốc nhảy. Sau đó thêm ba thứ làm cú nhảy dễ chịu: nhả phím sớm thì nhảy thấp, rời mép rồi mới bấm vẫn nhảy được, và bấm hơi sớm trước khi chạm đất vẫn không mất lệnh.
+Chắc anh em nào làm Unity cũng từng ngồi thử đại lực nhảy `10`, `15`, `12`, rồi cứ đụng vào trọng lực là phải mò lại từ đầu. Bài 3 mình làm ngược lại: chốt trước hai con số thiết kế (độ cao nhảy và thời gian lên đỉnh) rồi để công thức tự tính trọng lực và vận tốc bật. Sau đó mình đắp thêm đủ ba cơ chế làm nên cảm giác nhảy sướng tay: nhả phím sớm để nhảy thấp (jump cut), rời mép vẫn nhảy được (coyote time) và bấm sớm trước khi chạm đất không mất lệnh (jump buffer) nhé.
 
 ## Hai con số thiết kế
 
-Bài 1 đặt bệ 1 cao hơn sàn đúng 5 ô. Mình muốn nhân vật nhảy lên được bệ đó, có dư một chút cho khỏi phải canh từng pixel, nên chọn:
+Bệ 1 ở bài 1 cao hơn sàn đúng 5 ô. Cộng thêm khoảng dư nửa ô để người chơi không phải canh từng pixel, mình chọn:
 
-- `jumpHeight = 5.5`: chân nhấc lên 5.5 unit khi giữ phím suốt cú nhảy.
-- `timeToApex = 0.4`: mất 0.4 giây để lên tới đỉnh.
+- `jumpHeight = 5.5` (unit): độ cao chân nhấc lên khi giữ phím suốt cú nhảy.
+- `timeToApex = 0.4` (giây): thời gian từ lúc bật lên tới đỉnh.
 
-Hai con số này bạn hình dung được ngay: 5.5 ô, gần nửa giây. Còn trọng lực và vận tốc nhảy thì suy ra từ chúng.
-
-Khi bật lên với vận tốc `v` và bị trọng lực `g` kéo xuống đều đặn, vận tốc giảm dần về 0 ở đỉnh. Thời gian lên đỉnh là `t = v / g`, và quãng đi lên là `h = v² / 2g`. Giải hai phương trình này theo `g` và `v`:
+Khi bật lên với vận tốc `v` dưới trọng lực đều `g`, vận tốc về 0 tại đỉnh sau thời gian `t = v / g` với độ cao `h = v² / 2g`. Giải ngược theo `g` và `v`:
 
 ```
 g = 2h / t²   = 2 × 5.5 / 0.4²  = 68.75 unit/s²
 v = g × t     = 68.75 × 0.4     = 27.5 unit/s
 ```
 
-Nếu muốn nhảy lên đỉnh nhanh hơn thì giảm `timeToApex`, công thức tự tăng cả trọng lực lẫn vận tốc để độ cao vẫn là 5.5. Bạn không bao giờ phải chỉnh riêng một con số rồi đi sửa con số kia cho khớp.
+Muốn cú nhảy lên đỉnh nhanh hơn thì chỉ cần giảm `timeToApex`: công thức tự kéo cả trọng lực lẫn vận tốc bật lên để độ cao luôn giữ đúng `5.5`.
 
 ## Motor tự tính trọng lực
 
-Trọng lực 68.75 tương đương `Gravity Scale = 7` trên Rigidbody 2D (vì trọng lực mặc định của Physics 2D là 9.81). Con số 7 đó chẳng nói gì với người đọc code, nên mình không dùng nó. Motor sẽ đặt `Gravity Scale = 0` và tự trừ trọng lực vào vận tốc mỗi bước.
-
-Lý do thứ hai là mình muốn rơi xuống nhanh hơn lúc bay lên (nhân với `fallGravityMultiplier`) và giới hạn tốc độ rơi (`maxFallSpeed`). Nếu để Rigidbody lo trọng lực thì phải đổi Gravity Scale giữa chừng mỗi khi nhân vật bắt đầu rơi. Tự tính trong motor thì cả ba thứ nằm cạnh nhau trong một hàm, đọc là hiểu.
-
-Rigidbody vẫn là `Dynamic`: va chạm với sàn và tường vẫn do physics lo, motor chỉ thay phần trọng lực.
+Trọng lực `68.75` tương đương `Gravity Scale ≈ 7` trên Rigidbody 2D (với mặc định `9.81` của Physics 2D). Mình không dùng `Gravity Scale` mà đặt `body.gravityScale = 0` trong `Awake` rồi tự trừ trọng lực trong motor vì hai lý do: nhìn số `7` trên Inspector không nói lên được ý định thiết kế, và mình còn cần nhân hệ số rơi nhanh hơn lúc bay lên (`fallGravityMultiplier = 1.6`) kèm giới hạn tốc độ rơi (`maxFallSpeed = 32`) nằm gọn trong cùng một hàm. Rigidbody vẫn để `Dynamic` cho physics lo va chạm sàn và tường như bài 2 nha.
 
 ## PlayerMotor với nhảy
 
-Đây là `PlayerMotor.cs` đầy đủ sau bài này. Phần chạy giữ nguyên từ bài 2, chỉ thêm `airControl`. Phần mới là input `Jump`, các số thiết kế, và ba hàm `ApplyJump`, `ApplyGravity` cùng hai bộ đếm coyote và buffer.
+Cập nhật `PlayerMotor.cs` bổ sung `airControl`, input `Jump`, các thông số thiết kế, `ApplyJump`, `ApplyGravity`, cùng hai bộ đếm coyote và buffer:
 
 ```csharp
 using UnityEngine;
@@ -192,101 +187,79 @@ namespace Platformer.Player
 }
 ```
 
-`Gravity` và `JumpVelocity` là property tính từ hai số thiết kế, đúng công thức ở trên. `Awake` đặt `gravityScale = 0` bằng code, nên dù bạn quên sửa ô Gravity Scale 4 từ bài 2 thì Rigidbody cũng không kéo nhân vật hai lần.
+Trong `FixedUpdate`, thứ tự `ApplyRun -> ApplyJump -> ApplyGravity` đảm bảo ngay bước nhân vật vừa bật lên cũng chịu trọng lực của bước đó. Khi đang đứng yên trên đất (`IsGrounded && v.y <= 0f`), `ApplyGravity` ghim `v.y = 0` thay vì trừ tiếp trọng lực, tránh vận tốc âm tích luỹ khiến nhân vật bị giật rơi mạnh lúc bước ra khỏi mép bệ. `airControl = 0.7` giảm gia tốc ngang trên không còn 70% để việc đổi hướng giữa không trung bớt gắt hơn trên đất.
 
-`FixedUpdate` giữ đúng dạng "lấy v, sửa v, ghi v" của bài 2, chỉ chèn thêm hai bước. Thứ tự có nghĩa: chạy trước, rồi nhảy, rồi mới trọng lực, để bước nhân vật vừa bật lên cũng đã chịu trọng lực của bước đó.
-
-`ApplyGravity` không cộng trọng lực khi đang đứng trên đất và không có vận tốc đi lên. Nếu cứ trừ trọng lực mỗi bước khi đứng yên, vận tốc âm sẽ tích luỹ dù sàn chặn lại, và lúc bước ra khỏi mép bệ nhân vật sẽ rơi như bị giật xuống.
-
-`airControl = 0.7` làm tăng tốc và giảm tốc trên không chỉ còn 70%. Bạn vẫn đổi hướng được giữa không trung, nhưng không gắt như trên mặt đất.
-
-Lưu file và quay lại Unity. Component PlayerMotor trên `Player` giữ nguyên Controls và Ground Mask đã gắn ở bài 2, và có thêm các nhóm mới với giá trị mặc định từ code:
+Lưu file rồi kiểm tra các nhóm mới hiện ra trên `PlayerMotor` nhé (Controls và Ground Mask từ bài 2 vẫn giữ nguyên):
 
 ![Inspector Player Motor: nhóm Run có Air Control 0.7, nhóm Jump có Jump Height 5.5, Time To Apex 0.4, Fall Gravity Multiplier 1.6, Jump Cut Multiplier 0.4, Max Fall Speed 32, nhóm Forgiveness có Coyote Time và Jump Buffer Time 0.1](/images/posts/unity-platformer/03/player-motor-inspector.webp)
 
-## Nhảy cao bao nhiêu thật
+## Độ cao nhảy thực tế
 
-Chọn Player trong Scene view. Ngoài hộp dò đất dưới chân, giờ có thêm một vạch màu cyan ở độ cao `jumpHeight` tính từ chân. Đặt nhân vật đứng ngay cạnh bệ 1 và so vạch đó với mặt bệ:
+Trong Scene view, vạch gizmo cyan hiển thị mức `jumpHeight = 5.5` tính từ chân, nằm cao hơn mặt bệ 1 nửa ô:
 
 ![Scene view: nhân vật đứng cạnh bệ 1, vạch cyan nằm cao hơn mặt bệ nửa ô](/images/posts/unity-platformer/03/jump-height-gizmo.webp)
 
-Vạch nằm cao hơn mặt bệ nửa ô, đúng khoảng dư mình chọn. Giờ bấm Play, đứng sát bệ và giữ Space. Ở đỉnh cú nhảy, chân nhân vật phải nằm cao hơn mặt bệ một chút:
+Bấm Play, đứng sát bệ 1 và giữ Space: ở đỉnh cú nhảy, chân nhân vật cao hơn mặt bệ khoảng một phần tư ô:
 
 ![Game view ở đỉnh cú nhảy: chân nhân vật cao hơn mặt bệ 1 khoảng một phần tư ô](/images/posts/unity-platformer/03/apex-next-to-platform.webp)
 
-Mình ghi độ cao mỗi bước vật lý để đo chính xác. Giữ phím suốt cú nhảy thì chân lên cao 5.225 unit chứ không phải 5.5, và cao hơn mặt bệ khoảng 0.225 unit như trong ảnh.
+Đo từng bước vật lý, độ cao thực đạt **5.225 unit** (vượt mặt bệ `0.225`), hụt đúng `0.275` so với `5.5`. Nguyên nhân đến từ cách Physics 2D tích phân rời rạc theo bước `0.02 s`: mỗi bước nó trừ trọng lực vào vận tốc trước rồi mới dùng vận tốc đó để dời vị trí. Ngay bước đầu tiên, nhân vật đã chỉ còn `26.125 unit/s` thay vì `27.5`, hụt chính xác nửa quãng bước đầu: `27.5 × 0.02 / 2 = 0.275` (khớp tới chữ số thập phân thứ ba).
 
-Phần hụt 0.275 không phải lỗi công thức. Physics tính theo từng bước 0.02 giây, và trong mỗi bước nó trừ trọng lực vào vận tốc trước rồi mới dùng vận tốc đó để dời vị trí. Ngay bước đầu tiên, nhân vật đã chỉ còn 26.125 unit/s thay vì 27.5. Cách tính từng bước này luôn hụt đúng một nửa quãng của một bước so với công thức liên tục: 27.5 × 0.02 / 2 = 0.275. Đo ra 5.225, khớp tới chữ số thứ ba.
+Muốn bù đủ `5.5` chỉ cần cộng thêm `0.5 × g × dt` vào vận tốc bật; ở đây mình giữ công thức gốc sạch đẹp và thiết kế bệ dựa theo con số thực `5.225`.
 
-Muốn bù cho đủ 5.5 thì cộng thêm `0.5 × g × dt` vào vận tốc nhảy. Mình không làm, vì 0.275 unit chỉ bằng hơn 4 pixel, và công thức sạch dễ đọc hơn. Việc cần là biết con số thật, để khi thiết kế bệ bạn tính theo 5.225 chứ không phải 5.5.
+Về thời gian, nhân vật lên đỉnh sau `0.38 s` và tiếp đất lúc `0.72 s`: pha rơi chỉ mất `0.34 s` nhờ `fallGravityMultiplier = 1.6`, tạo cảm giác nặng và dứt khoát hơn parabol đối xứng, đồng thời chạm mức trần `32 unit/s` trước khi chạm sàn.
 
-Về thời gian, nhân vật lên tới đỉnh sau 0.38 giây và chạm đất lại sau 0.72 giây. Lúc rơi chỉ mất 0.34 giây dù cùng độ cao, nhờ `fallGravityMultiplier = 1.6`. Cú nhảy lên thong thả hơn lúc rơi xuống, trông nặng và dứt khoát hơn so với một đường parabol đối xứng. Trước khi chạm đất, vận tốc rơi đã chạm mức trần 32 unit/s.
+## Jump cut: nhả sớm thì nhảy thấp
 
-## Nhả sớm thì nhảy thấp
-
-Giữ phím lâu hay chạm nhẹ đều nhảy cao như nhau thì người chơi không điều khiển được độ cao. Hầu hết platformer cho phép nhả phím sớm để nhảy thấp.
-
-Cách làm trong `ApplyJump`: khi phím nhảy không còn được giữ mà nhân vật vẫn đang bay lên, nhân vận tốc đi lên với `jumpCutMultiplier = 0.4`. Nhân vật mất phần lớn đà và bắt đầu rơi sớm.
+Trong `ApplyJump`, khi phím nhảy đã nhả mà nhân vật vẫn đang bay lên, vận tốc `v.y` bị nhân với `jumpCutMultiplier = 0.4`:
 
 ![Đồ thị độ cao theo thời gian: giữ phím lên 5.225, chạm nhẹ 0.08 giây lên 2.40](/images/posts/unity-platformer/03/y-full-vs-tap.webp)
 
-Chạm phím 0.08 giây thì nhân vật lên 2.40 unit, khoảng 46% cú nhảy đầy. Giữ lâu hơn thì cao dần, tới 5.225 khi giữ hết.
+Chạm Space trong `0.08 s` đạt `2.40 unit` (~46% cú nhảy đầy), giữ càng lâu càng cao dần tới `5.225`.
 
-### Cắt đúng một lần
+### Cắt đúng một lần với cờ `jumpCutDone`
 
-Chỗ này có một lỗi rất dễ mắc mà trông lại giống như đang chạy đúng. Nếu viết điều kiện cắt mà không có cờ `jumpCutDone`:
+Chỗ này có một lỗi rất dễ dính mà thoạt nhìn test nhanh vẫn tưởng chạy đúng: quên cờ `jumpCutDone`:
 
 ```csharp
 if (!JumpHeld && v.y > 0f && JumpsThisAirtime > 0)
     v.y *= jumpCutMultiplier;
 ```
 
-thì dòng nhân 0.4 chạy lại ở mọi bước còn đang bay lên, tức là 0.4, rồi 0.4 × 0.4, rồi 0.4 × 0.4 × 0.4. Đây là vận tốc theo thời gian của hai cách, cùng một lần chạm phím 0.08 giây:
+Không có cờ này, phép nhân `0.4` lặp lại ở mọi bước còn đang bay lên (`0.4`, `0.16`, `0.064`...). So sánh đồ thị `vy` cùng một cú chạm `0.08 s`:
 
 ![Hai đồ thị vy theo thời gian: bên trái cắt mỗi bước, vy tụt 22 xuống 7.4 rồi 1.6 và rơi ngay; bên phải cắt một lần, vy tụt về 6.9 rồi giảm đều theo trọng lực](/images/posts/unity-platformer/03/vy-cut-wrong-vs-right.webp)
 
-Bên trái, hai bước sau khi nhả phím vận tốc đã gần bằng 0, cú nhảy chết đứng giữa không trung rồi rơi. Nhân vật chỉ lên 2.10 unit. Bên phải, vận tốc bị cắt một lần rồi giảm đều theo trọng lực, đường bay cong mượt.
+Bên trái, chỉ sau hai bước vận tốc đã gần bằng 0 khiến cú nhảy chết đứng giữa không trung (chỉ lên `2.10 unit`). Bên phải, vận tốc bị cắt đúng một lần về `6.9` rồi giảm đều theo trọng lực cho đường bay cong mượt.
 
-Lý do lỗi này ít ai phát hiện là bản sai vẫn cho kết quả "nhả sớm thì nhảy thấp". Chỉ khi đặt đồ thị vận tốc cạnh nhau mới thấy cú nhảy bị bẻ gãy. Cờ `jumpCutDone` được đặt lại về `false` mỗi lần bật nhảy, nên mỗi cú nhảy được cắt đúng một lần.
+Điều kiện `JumpsThisAirtime > 0` giúp jump cut chỉ tác động lên cú nhảy do chính người chơi bấm: đi bộ ra khỏi mép bệ hay bị hất lên từ lực bên ngoài (như dẫm nảy trên thùng ở bài 9) sẽ không bị cắt mất đà oan. Biến này tự về `0` khi chạm đất và bài 4 mình sẽ dùng tiếp nó để đếm double jump.
 
-`JumpsThisAirtime > 0` trong điều kiện là để chỉ cắt khi nhân vật đang bay lên sau một cú nhảy của chính nó. Nhân vật đi bộ ra khỏi mép bệ thì biến này bằng 0, không có cú nhảy nào để cắt, và mọi vận tốc đi lên khác (ví dụ cú nảy khi dẫm lên thùng ở bài 9) không bị đụng tới. Biến này về 0 mỗi lần chạm đất, và bài 4 sẽ dùng nó để đếm double jump.
+## Coyote time và Jump buffer
 
-## Coyote time: rời mép rồi vẫn nhảy được
+Hai món "gia vị" nhỏ nhưng khác biệt cực lớn về cảm giác điều khiển: thiếu nó là người chơi cứ thấy nút Space như bị lag hoặc nuốt phím dù code không hề sai.
 
-Người chơi chạy tới mép bệ và bấm nhảy đúng lúc, nhưng "đúng lúc" với mắt người thường trễ hơn vài phần trăm giây so với lúc hộp dò đất thực sự rời mép. Không có gì bù thì họ rơi xuống và thấy game nuốt phím.
+| Cơ chế | Vấn đề xử lý | Cách hoạt động |
+|---|---|---|
+| Coyote time (`0.1 s`) | Người chơi thường bấm nhảy trễ vài phần trăm giây sau khi chân đã rời mép bệ | `coyoteCounter` nạp đầy khi `IsGrounded` và đếm ngược khi trên không; cho nhảy khi `> 0` rồi xoá về `0` ngay sau khi bật |
+| Jump buffer (`0.1 s`) | Người chơi đang rơi bấm nhảy hơi sớm trước khi chân kịp chạm sàn | `bufferCounter` giữ lệnh bấm trong `0.1 s`; ngay bước nào đủ điều kiện nhảy là bật lên lập tức |
 
-Coyote time (theo tên chú chó sói trong phim hoạt hình chạy ra khỏi vách đá rồi mới rơi) cho phép nhảy trong một khoảng ngắn sau khi rời đất. `coyoteCounter` được đặt bằng `coyoteTime` mỗi bước còn đứng trên đất, rồi giảm dần khi đã rời đất. Lệnh nhảy chỉ cần `coyoteCounter > 0` chứ không cần `IsGrounded`. Nhảy xong thì đặt `coyoteCounter = 0` để một lần chạm đất chỉ cho một cú nhảy.
+Jump buffer đồng thời đóng vai trò cầu nối giữa hai nhịp `Update` và `FixedUpdate`: nếu `Update` chỉ đặt một cờ rồi xoá ở frame sau, lần bấm rơi vào frame không có bước physics sẽ bị nuốt mất. Giữ `bufferCounter` sống `0.1 s` đảm bảo luôn có ít nhất một bước `FixedUpdate` bắt được lệnh.
 
-## Jump buffer: bấm hơi sớm vẫn không mất lệnh
+Lưu ý nhỏ: vì `coyoteCounter` bị trừ ngay ở bước đầu tiên rời đất, `coyoteTime = 0.1` cho cửa sổ thực là 4 bước vật lý (`0.08 s`). Muốn đủ tròn `0.1 s` thì đặt `0.12`.
 
-Ngược lại với coyote: người chơi đang rơi và bấm nhảy trước khi chân chạm đất một chút. Nếu chỉ xét phím đúng lúc bấm thì lúc đó chưa chạm đất, lệnh bị bỏ.
+### Đo coyote và buffer trên mép bệ 1
 
-`bufferCounter` giữ lệnh nhảy trong `jumpBufferTime` giây sau khi bấm. Bước nào vừa có lệnh còn hạn vừa được phép nhảy thì bật lên, dù lúc bấm chưa chạm đất.
-
-Buffer còn một vai trò nữa ít được nhắc tới. Bấm phím được đọc trong `Update`, còn nhảy thì thực hiện trong `FixedUpdate`, và như bài 2 đã nói, có những frame không có bước vật lý nào. Nếu `Update` chỉ đặt một cờ "vừa bấm" rồi frame sau xoá đi thì lần bấm rơi vào frame đó sẽ mất. `bufferCounter` sống 0.1 giây, đủ dài để luôn có ít nhất một bước vật lý nhìn thấy nó. Nên buffer vừa để tha thứ cho người chơi, vừa là cầu nối giữa hai nhịp `Update` và `FixedUpdate`.
-
-## Đo coyote và buffer
-
-Mình cho nhân vật chạy sang phải trên bệ 1 và rời mép, rồi bấm nhảy ở ba thời điểm khác nhau sau khi rời mép:
+Cho nhân vật chạy qua mép phải bệ 1 rồi bấm nhảy ở ba mốc sau khi rời mép:
 
 ![Ba đường bay rời mép phải của bệ 1: bấm sau 0.06 giây thì nhảy lên và đáp lên bệ 2; bấm sau 0.14 giây thì rơi thẳng xuống sàn; bấm sau 0.24 giây thì rơi xuống rồi bật lên ngay khi chạm sàn](/images/posts/unity-platformer/03/coyote-buffer-paths.webp)
 
-- **0.06 giây** (đường xanh ngọc): nhân vật đã bắt đầu rơi, vận tốc −3.6, nhưng vẫn trong cửa sổ coyote nên bật lên 26 unit/s. Cú nhảy này đủ đưa nó lên mép trái của bệ 2.
-- **0.14 giây** (đường đỏ, trùng đường tím tới lúc chạm sàn): ngoài cửa sổ coyote nên không nhảy. Nó rơi xuống sàn sau 0.3 giây, lúc đó lệnh đã quá 0.1 giây nên buffer cũng hết hạn, nhân vật chạy tiếp trên sàn.
-- **0.24 giây** (đường tím): cũng ngoài cửa sổ coyote, nhưng lúc bấm chỉ còn 0.08 giây nữa là chạm sàn. Buffer giữ lệnh, và ngay bước chân chạm sàn nhân vật bật lên đủ 5.225 unit.
-
-Một chi tiết nhỏ: bộ đếm coyote bị trừ ngay trong bước đầu tiên rời đất, nên với `coyoteTime = 0.1` cửa sổ thật là 4 bước vật lý, khoảng 0.08 giây. Nếu bạn muốn cửa sổ đủ 0.1 giây thì đặt 0.12. Mình giữ 0.1 vì 0.08 giây đã đủ rộng.
+Ở mốc `0.06 s` (xanh ngọc), nhân vật đã rơi tới `vy = -3.6` nhưng vẫn còn trong cửa sổ coyote nên bật lên `26 unit/s` và đáp vừa kịp mép trái bệ 2. Ở mốc `0.14 s` (đỏ), cửa sổ coyote đã hết; `0.3 s` sau mới chạm sàn thì buffer cũng hết hạn nên nhân vật chạy tiếp trên sàn. Ở mốc `0.24 s` (tím), dù hết coyote nhưng chỉ còn `0.08 s` tới sàn nên buffer giữ lệnh và bật đủ `5.225 unit` ngay bước chạm đất.
 
 ## Kiểm tra
 
-Bấm Play và thử bằng tay:
+- Đứng sát bệ 1 giữ Space: chân vượt nhẹ mặt bệ, đẩy sang phải là đáp lên bệ.
+- Chạm Space thật nhanh: nhảy khoảng nửa độ cao với đường bay cong đều.
+- Chạy qua mép bệ rồi bấm Space ngay vẫn nhảy được; bấm Space sát lúc tiếp đất thì bật lên liền.
+- Bậc thang ở `x = 30` nhảy qua được dễ dàng.
 
-- Đứng sát bệ 1, giữ Space: chân lên cao hơn mặt bệ một chút, đẩy sang phải là đáp lên bệ.
-- Chạm Space thật nhanh: nhân vật nhảy khoảng một nửa độ cao, đường bay vẫn cong đều chứ không khựng giữa chừng.
-- Chạy ra khỏi mép bệ rồi bấm nhảy ngay: vẫn nhảy được.
-- Nhảy xuống từ bệ và bấm Space ngay trước khi chạm sàn: nhân vật bật lên liền, không phải bấm lại.
-- Bậc thang ở x = 30 giờ nhảy qua được.
-
-## Bài sau
-
-Một cú nhảy đã có đủ độ cao, cảm giác và sự tha thứ. Bài 4 dùng chính nút nhảy đó cho hai việc nữa: nhảy thêm một lần giữa không trung, và bật ra khỏi tường trong cái khe hẹp ở cuối phòng.
+Xong phần nhảy cơ bản mà sướng tay rồi đó anh em. Hẹn mọi người ở bài 4, mình sẽ tận dụng chính phím Space này cho cả double jump lẫn wall jump, giải quyết thứ tự ưu tiên và cú khoá hướng `0.15 s` khi bật tường nhé.

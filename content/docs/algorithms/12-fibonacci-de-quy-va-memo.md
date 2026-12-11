@@ -1,27 +1,24 @@
 ---
-title: "Fibonacci: đệ quy, ghi nhớ và vòng lặp"
-description: "Tính số Fibonacci thứ n theo ba cách: đệ quy thuần O(2^n), đệ quy có ghi nhớ (memo) và vòng lặp O(n). Bài mở đầu cho quy hoạch động, giải bằng C# và Python."
+title: "Fibonacci: đệ quy, ghi nhớ (memo) và vòng lặp"
+description: "Học quy hoạch động từ bài toán Fibonacci kinh điển: phân tích cây đệ quy O(2^n), tối ưu bằng memoization (top-down) và vòng lặp O(1) bộ nhớ (bottom-up) với C# và Python."
 section: "Quy hoạch động"
 order: 12
 difficulty: "Dễ"
-tags: ["quy hoạch động", "đệ quy", "memo", "phỏng vấn"]
-image: /images/docs/algorithms/fibonacci-de-quy-va-memo.webp
-imageIdea: "Nhân vật anime chăm trại thỏ trong game nông trại, chuồng thỏ đông dần theo từng tháng, tay cầm cuốn sổ ghi dãy 1, 1, 2, 3, 5, 8 với vẻ mặt hoảng hốt."
-imagePrompt: "Edit this image: the character is a farmer in a cozy farming game, surrounded by more and more rabbits spilling out of a wooden hutch, holding a notebook with the numbers '1, 1, 2, 3, 5, 8' written on it and looking panicked. Keep the original art style, 16:9."
+tags: ["quy hoạch động", "fibonacci", "đệ quy", "memoization", "phỏng vấn"]
 ---
 
-Dãy Fibonacci bắt đầu bằng 0 và 1, mỗi số sau bằng tổng hai số liền trước. Viết hàm trả về số thứ `n` của dãy. Bài này dễ, nhưng người phỏng vấn dùng nó để xem bạn có nhận ra việc tính lặp lại hay không.
+Nếu bạn từng đi phỏng vấn lập trình, chắc hẳn sẽ hơi bất ngờ khi thấy người phỏng vấn hỏi bài Fibonacci. Đề bài nghe rất quen từ thời sinh viên: dãy bắt đầu bằng `0` và `1`, mỗi số phía sau bằng tổng hai số liền trước, hãy viết hàm trả về số thứ `n`.
 
 ```text
 Đầu vào: n = 10
-Đầu ra:  55   vì dãy là 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55
+Đầu ra:  55   (dãy: 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55)
 ```
 
-**Trong game:** bảng kinh nghiệm lên cấp tăng theo Fibonacci, level `n` cần `F(n)` lần lượng XP gốc, nên game phải tính nhanh `F(n)` cho mọi level.
+Thực ra, người hỏi không kiểm tra xem bạn có biết công thức hay không. Họ dùng bài này như một tấm phim chụp X-quang để xem bạn có nhận ra điểm nghẽn "tính đi tính lại cùng một bài toán con" hay không. Trong game cũng hay gặp bài toán tương tự: chẳng hạn bảng điểm kinh nghiệm (XP) lên cấp tăng theo Fibonacci, level `n` cần `F(n)` lần lượng XP gốc, nên hệ thống cần tính nhanh `F(n)` mà không làm khựng khung hình.
 
-## Cách thử hết: đệ quy thuần
+## Bắt đầu từ đệ quy thuần và cái bẫy O(2^n)
 
-Viết thẳng theo định nghĩa: `F(n) = F(n - 1) + F(n - 2)`. Code rất ngắn và đúng.
+Cách tự nhiên nhất là dịch thẳng định nghĩa toán học `F(n) = F(n - 1) + F(n - 2)` sang code. Nhìn rất gọn và dễ đọc:
 
 ```csharp tab
 long Fib(int n)
@@ -42,19 +39,32 @@ def fib(n):
 print(fib(10))  # 55
 ```
 
-Vấn đề nằm ở chỗ tính đi tính lại. Gọi `Fib(5)` thì `Fib(3)` bị tính 2 lần, `Fib(2)` bị tính 3 lần. Mỗi lần gọi lại tách thành hai lần gọi nữa, nên số lần gọi gần như gấp đôi mỗi khi `n` tăng 1. Với `n = 40` là hơn 300 triệu lần gọi.
+Chạy với `n = 10` thì ra kết quả trong chớp mắt. Nhưng thử đẩy lên `n = 45`, máy bạn bắt đầu quay quạt vù vù. Để thấy rõ lý do, mình vẽ thử cây lời gọi của `Fib(5)` lên bảng trắng:
 
-Độ phức tạp: thời gian **O(2^n)**, bộ nhớ **O(n)** cho ngăn xếp đệ quy.
+```text
+                Fib(5)
+               /      \
+          Fib(4)      Fib(3)
+          /    \      /    \
+      Fib(3)  Fib(2) Fib(2) Fib(1)
+      /    \
+  Fib(2)  Fib(1)
+```
 
-## Cách tốt hơn: ghi nhớ kết quả (memo)
+Nhìn vào cây là thấy ngay chuyện gì đang xảy ra: `Fib(3)` bị tính lại 2 lần, `Fib(2)` bị tính tới 3 lần. Cứ tăng `n` thêm 1 đơn vị, số lời gọi hàm gần như nhân đôi. Đến `n = 40`, hàm phải chạy hơn 300 triệu lượt gọi.
 
-Nếu `F(3)` đã tính rồi thì lưu lại, lần sau lấy ra dùng. Kỹ thuật này gọi là memo (memoization, ghi nhớ): trước khi tính, xem trong bảng đã có chưa.
+Về độ phức tạp, cách này tốn thời gian **O(2^n)** và bộ nhớ **O(n)** cho ngăn xếp (call stack) của đệ quy.
+
+## Nâng cấp 1: Đệ quy có ghi nhớ (Memoization)
+
+Ý tưởng ở đây cực kỳ đời thường: cái gì đã tính rồi thì ghi vào sổ tay, lần sau gặp lại chỉ việc mở sổ ra đọc chứ đừng tính lại từ đầu. Kỹ thuật này gọi là **memoization** (ghi nhớ), hay còn gọi là hướng tiếp cận từ trên xuống (top-down).
 
 ```csharp tab
 long Fib(int n, Dictionary<int, long> memo)
 {
     if (n <= 1) return n;
     if (memo.TryGetValue(n, out long cached)) return cached;
+
     long result = Fib(n - 1, memo) + Fib(n - 2, memo);
     memo[n] = result;
     return result;
@@ -69,19 +79,22 @@ def fib(n, memo):
         return n
     if n in memo:
         return memo[n]
+
     memo[n] = fib(n - 1, memo) + fib(n - 2, memo)
     return memo[n]
 
 print(fib(50, {}))  # 12586269025
 ```
 
-Mỗi giá trị từ 2 tới `n` chỉ tính đúng một lần. Thời gian **O(n)**, bộ nhớ **O(n)** cho bảng và ngăn xếp. Trong Python có thể thay cả bảng bằng `@functools.cache` đặt trên hàm.
+Nhờ có bảng `memo`, mỗi giá trị từ `2` đến `n` chỉ bị tính đúng một lần duy nhất. Thời gian tụt thẳng từ **O(2^n)** xuống **O(n)**, bộ nhớ vẫn là **O(n)** cho cả bảng lưu kết quả lẫn ngăn xếp đệ quy. Trong Python, nếu muốn viết ngắn gọn khi làm thực tế, bạn có thể gắn decorator `@functools.cache` ngay trên đầu hàm `fib(n)` thay cho việc tự truyền `memo`.
 
-> **Lỗi hay gặp:** gọi bản memo với `n = 5000` trong Python sẽ gặp `RecursionError: maximum recursion depth exceeded`, vì Python mặc định chỉ cho đệ quy sâu khoảng 1000 tầng. Memo sửa được chuyện tính lặp, không sửa được chuyện đệ quy quá sâu.
+> **Điểm cần cẩn thận:** Memo giải quyết được chuyện tính trùng lặp, nhưng không giải quyết được độ sâu của đệ quy. Nếu bạn gọi bản memo với `n = 5000` trong Python, chương trình vẫn báo `RecursionError: maximum recursion depth exceeded` vì Python giới hạn mặc định khoảng 1000 tầng đệ quy.
 
-## Cách gọn nhất: vòng lặp từ dưới lên
+## Nâng cấp 2: Vòng lặp từ dưới lên (Bottom-Up)
 
-Thay vì đi từ `n` xuống, đi từ 0 lên. Mỗi bước chỉ cần hai số cuối, nên giữ hai biến là đủ.
+Muốn vừa nhanh, vừa không sợ tràn ngăn xếp, lại tiết kiệm bộ nhớ hết mức, ta đảo góc nhìn: thay vì đi từ `n` xuống `0`, mình tính dần từ `0` lên `n`.
+
+Quan sát kỹ một chút, để tính số tiếp theo bạn chỉ cần giữ đúng hai số ngay trước nó. Vậy không cần cả mảng dài `n` phần tử, chỉ cần hai biến `a` và `b` cuốn chiếu lên là xong.
 
 ```csharp tab
 long Fib(int n)
@@ -105,11 +118,11 @@ def fib(n):
 print(fib(10))  # 55
 ```
 
-Chạy tay với `n = 6`:
+Mình chạy tay thử với `n = 6` để kiểm tra từng nhịp cập nhật:
 
 | Sau vòng thứ | a | b |
 |---|---|---|
-| 0 (ban đầu) | 0 | 1 |
+| 0 (khởi tạo) | 0 | 1 |
 | 1 | 1 | 1 |
 | 2 | 1 | 2 |
 | 3 | 2 | 3 |
@@ -117,21 +130,21 @@ Chạy tay với `n = 6`:
 | 5 | 5 | 8 |
 | 6 | 8 | 13 |
 
-Kết quả `a = 8`. Thời gian **O(n)**, bộ nhớ **O(1)**. Cách đi từ bài toán nhỏ lên bài toán lớn này là ý chính của quy hoạch động.
+Kết quả trả về `a = 8`. Độ phức tạp bây giờ cực đẹp: thời gian **O(n)** và bộ nhớ chỉ còn **O(1)**. Tư duy giải từ bài toán con nhỏ nhất rồi ghép dần lên bài toán lớn này chính là linh hồn của quy hoạch động (Dynamic Programming).
 
-> **Lỗi hay gặp:** dùng `int` trong C#. `F(47) = 2971215073` đã vượt `int.MaxValue`, kết quả bị tràn thành số âm mà không báo lỗi gì. Dùng `long` thì chạy được tới `F(92)`. Python không bị vì số nguyên không giới hạn.
+> **Cạm bẫy kiểu dữ liệu trong C#:** Đừng dùng `int` cho bài này nếu `n` có thể lớn. Chỉ tới `F(47) = 2971215073` là đã vượt ngưỡng `int.MaxValue`, giá trị bị tràn sang số âm mà chương trình chẳng hề báo lỗi. Dùng `long` giúp bạn chạy an toàn tới `F(92)`. Python không gặp chuyện này vì kiểu `int` tự mở rộng kích thước theo độ lớn của số.
 
-## Khi đi phỏng vấn
+## Góc phỏng vấn: Nói gì để ghi điểm?
 
-- Viết bản đệ quy thuần trước, rồi tự chỉ ra chỗ tính lặp bằng cách vẽ cây lời gọi của `F(5)`. Đó là lý do để chuyển sang memo.
-- Nói rõ hai hướng: memo là từ trên xuống (top-down), vòng lặp là từ dưới lên (bottom-up). Hỏi thêm `n` lớn cỡ nào để chọn kiểu số và tránh tràn.
+- Đừng nhảy thẳng vào vòng lặp 4 dòng rồi im lặng. Cứ bắt đầu bằng bản đệ quy, tự vẽ nhanh cây lời gọi của `Fib(5)` để chỉ ra nhánh bị tính lặp, rồi mới đề xuất memo và cuối cùng tối ưu sang vòng lặp. Cách dẫn dắt mạch lạc như vậy luôn tạo ấn tượng rất tốt.
+- Chủ động phân biệt hai thuật ngữ **top-down** (đệ quy + memo) và **bottom-up** (vòng lặp), đồng thời hỏi lại giới hạn của `n` để chọn kiểu số (`long`, `BigInteger` hay lấy dư theo modulo).
 
-## Bài tập
+## Thử tay với biến thể: Tribonacci
 
-Dãy Tribonacci: `T(0) = 0`, `T(1) = 1`, `T(2) = 1`, mỗi số sau bằng tổng **ba** số liền trước. Viết hàm tính `T(n)` bằng vòng lặp (ví dụ `T(4) = 4` vì dãy là 0, 1, 1, 2, 4).
+Dãy Tribonacci có ba giá trị khởi đầu: `T(0) = 0`, `T(1) = 1`, `T(2) = 1`. Từ đó về sau, mỗi số bằng tổng **ba** số liền trước. Bạn hãy viết hàm tính `T(n)` bằng vòng lặp O(1) bộ nhớ (ví dụ `T(4) = 4` vì dãy là `0, 1, 1, 2, 4`).
 
 <details>
-<summary>Xem đáp án</summary>
+<summary>Xem đáp án gợi ý</summary>
 
 ```csharp tab
 long Trib(int n)

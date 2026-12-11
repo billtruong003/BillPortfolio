@@ -16,27 +16,30 @@ export const Experience = () => {
             <div className="container mx-auto max-w-5xl">
                 <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
                     <h2 className="text-3xl font-bold flex items-center gap-4">
-                        <span className="text-zinc-100">Experience</span>
+                        <span className="text-primary font-mono">01.</span>
+                        <span className="text-zinc-100">Experience Logs</span>
                     </h2>
 
                     <div className="flex p-1 bg-white/5 border border-white/10 rounded-lg backdrop-blur-md">
                         <button
+                            type="button"
                             onClick={() => setMode("dev")}
                             className={cn(
-                                "flex items-center gap-2 px-4 py-2 rounded-md text-sm font-mono transition-all",
-                                mode === "dev" ? "bg-primary text-black font-bold shadow-[0_0_15px_rgba(255,184,77,0.4)]" : "text-zinc-400 hover:text-white"
+                                "flex items-center gap-2 px-4 py-2 rounded-md text-xs font-mono uppercase tracking-wider transition-all",
+                                mode === "dev" ? "bg-primary text-black font-bold shadow-[0_0_15px_rgba(255,184,77,0.35)]" : "text-zinc-400 hover:text-white"
                             )}
                         >
-                            <Code2 size={16} /> Development
+                            <Code2 size={15} /> DEV_OPS
                         </button>
                         <button
+                            type="button"
                             onClick={() => setMode("teaching")}
                             className={cn(
-                                "flex items-center gap-2 px-4 py-2 rounded-md text-sm font-mono transition-all",
-                                mode === "teaching" ? "bg-primary text-black font-bold shadow-[0_0_15px_rgba(255,184,77,0.4)]" : "text-zinc-400 hover:text-white"
+                                "flex items-center gap-2 px-4 py-2 rounded-md text-xs font-mono uppercase tracking-wider transition-all",
+                                mode === "teaching" ? "bg-primary text-black font-bold shadow-[0_0_15px_rgba(255,184,77,0.35)]" : "text-zinc-400 hover:text-white"
                             )}
                         >
-                            <GraduationCap size={16} /> Teaching
+                            <GraduationCap size={15} /> INSTRUCTION
                         </button>
                     </div>
                 </div>

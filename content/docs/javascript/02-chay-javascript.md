@@ -1,149 +1,122 @@
 ---
-title: "Cách chạy JavaScript"
-description: "Bốn cách chạy JavaScript: thẻ script trong HTML, file .js riêng, Console của trình duyệt và Node.js 20 trong cửa sổ dòng lệnh."
+title: "Cách chạy JavaScript trên trình duyệt và Node.js"
+description: "Hướng dẫn 4 cách chạy JavaScript phổ biến nhất: DevTools Console, thẻ script trong HTML, tách file .js dùng defer và chạy qua dòng lệnh với Node.js."
 section: "Bắt đầu"
 order: 2
-tags: ["script", "console", "node", "chạy code"]
-image: /images/docs/javascript/chay-javascript.webp
-imageIdea: "Nhân vật anime bấm phím F12 thật to trên bàn phím, cửa sổ Console bật ra như một cánh cửa bí mật trong game."
-imagePrompt: "Edit this image: the character dramatically presses a giant F12 key on a keyboard, and a glowing developer console window pops out like a secret door with the text 'Console' on top. Keep the original art style, 16:9."
+tags: ["chạy javascript", "script", "defer", "console", "nodejs"]
 ---
 
-Viết JavaScript xong thì phải có chỗ chạy nó. Trang này đi qua bốn cách hay dùng nhất, từ nhanh nhất (gõ thẳng vào Console) tới cách dùng cho dự án thật (file `.js` riêng).
+Viết code xong thì phải có chỗ bấm chạy và xem kết quả ngay mới vào đầu được. Với JavaScript, anh em có bốn cách chạy quen thuộc nhất, đi từ kiểu thử nhanh một dòng trên trình duyệt cho tới cách tổ chức file gọn gàng cho dự án thật.
 
-## Gõ thẳng vào Console của trình duyệt
+## 1. Thử nhanh bằng Console của trình duyệt
 
-Muốn thử một dòng code thì không cần tạo file. Mở trình duyệt, bấm **F12** (hoặc Ctrl+Shift+J trên Chrome), chọn tab **Console**, gõ code rồi bấm Enter.
+Khi chỉ muốn kiểm tra một biểu thức hay test nhanh một hàm có sẵn, bạn không cần tạo file gì cả. Mở Chrome, Edge hoặc Firefox, nhấn **F12** (hoặc `Ctrl + Shift + J` trên Windows, `Cmd + Option + J` trên macOS) để bật thẳng tab **Console**, gõ code rồi bấm Enter:
 
 ```js
 let score = 0;
-score = score + 10;
+score += 10;
 console.log(score); // 10
 ```
 
-Console hợp để thử nhanh. Nhưng tải lại trang là mất sạch, nên đừng viết cả game trong đó.
+Nếu muốn gõ nhiều dòng trong Console mà chưa chạy ngay, giữ `Shift + Enter` để xuống dòng.
 
-> **Lỗi hay gặp:** dán code vào Console lần hai thì bị `SyntaxError: Identifier 'score' has already been declared`. Biến `let` đã tồn tại từ lần dán trước. Tải lại trang (F5) rồi dán lại.
+Một điểm nhỏ hay làm người mới giật mình: nếu bạn dán lại đúng đoạn `let score = 0;` lần thứ hai trên cùng tab đó, Console sẽ báo `SyntaxError: Identifier 'score' has already been declared` vì biến `score` đã tồn tại trong phiên làm việc hiện tại. Chỉ cần bấm `F5` tải lại trang là sạch sẽ như mới.
 
-## Thẻ `<script>` trong HTML
+## 2. Viết trực tiếp trong thẻ `<script>` của HTML
 
-Muốn code chạy mỗi khi mở trang thì đặt nó trong thẻ `<script>`. Tạo file `index.html`:
+Console tiện để nháp, nhưng tải lại trang là bay màu hết. Muốn lưu code lại để chạy mỗi lần mở web, cách đơn giản nhất là đặt trong thẻ `<script>` của một file `index.html`:
 
 ```html
 <!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <title>Mini game</title>
+  <title>Bảng điểm mini</title>
 </head>
 <body>
-  <h1>Điểm: <span id="score">0</span></h1>
+  <h1>Điểm hiện tại: <span id="score">0</span></h1>
 
   <script>
-    const scoreText = document.querySelector("#score");
-    scoreText.textContent = 50;
+    const scoreEl = document.querySelector("#score");
+    scoreEl.textContent = "50";
   </script>
 </body>
 </html>
 ```
 
-Mở file bằng trình duyệt, dòng chữ sẽ là "Điểm: 50".
+Mở file `index.html` này bằng trình duyệt, dòng chữ trên màn hình sẽ đổi thành `Điểm hiện tại: 50`.
 
-Để ý chỗ đặt thẻ `<script>`: nằm cuối `<body>`, sau thẻ `<span>`. Nếu đặt nó trong `<head>`, code chạy trước khi trình duyệt dựng xong trang, `querySelector` không tìm thấy gì và trả về `null`. Dòng sau sẽ báo `TypeError: Cannot set properties of null`.
+Anh em để ý vị trí thẻ `<script>`: nó nằm ở cuối `<body>`, ngay sau thẻ `<span id="score">`. Trình duyệt đọc HTML từ trên xuống dưới. Nếu bạn nhét thẻ `<script>` đó lên `<head>`, đoạn code sẽ chạy trước khi thẻ `<span>` kịp sinh ra, khiến `querySelector` trả về `null` và dòng gán `textContent` lập tức quăng lỗi `TypeError: Cannot set properties of null`.
 
-## File .js riêng
+## 3. Tách riêng file `.js` và gắn bằng `defer`
 
-Code dài lên thì nhét hết vào HTML rất khó đọc. Cách làm quen thuộc là tách ra file riêng, ví dụ `game.js`:
-
-```js
-// game.js
-const scoreText = document.querySelector("#score");
-scoreText.textContent = 50;
-console.log("Game đã tải xong");
-```
-
-Rồi trong HTML chỉ cần trỏ tới file đó:
-
-```html
-<body>
-  <h1>Điểm: <span id="score">0</span></h1>
-  <script src="game.js"></script>
-</body>
-```
-
-Thẻ `<script src="...">` phải để trống bên trong. Code viết giữa cặp thẻ có `src` sẽ bị bỏ qua.
-
-Nếu muốn đặt thẻ trong `<head>` cho gọn, thêm chữ `defer`. Trình duyệt sẽ tải file song song và đợi trang dựng xong mới chạy:
-
-```html
-<head>
-  <script src="game.js" defer></script>
-</head>
-```
-
-## Chạy bằng Node.js
-
-Với code không đụng tới trang web (tính toán, xử lý dữ liệu), bạn chạy thẳng trong cửa sổ dòng lệnh bằng Node. Cài Node 20 hoặc mới hơn từ trang nodejs.org, rồi gõ trong terminal để kiểm tra:
-
-```bash
-node -v
-```
-
-Terminal in ra phiên bản dạng `v20.x.x` là được.
-
-Tạo file `damage.js`:
+Nhét vài dòng vào HTML thì ổn, nhưng code dài cỡ vài chục dòng trở lên mà vẫn trộn chung với thẻ HTML thì đọc rất nhức mắt. Cách làm chuẩn trong dự án web là tách riêng file JavaScript, chẳng hạn `app.js`:
 
 ```js
-const baseDamage = 12;
-const critMultiplier = 2;
-console.log("Sát thương chí mạng:", baseDamage * critMultiplier);
+// app.js
+const scoreEl = document.querySelector("#score");
+scoreEl.textContent = "50";
+console.log("Đã khởi tạo giao diện xong");
 ```
 
-Chạy file bằng lệnh:
-
-```bash
-node damage.js
-```
-
-Kết quả hiện ngay trong terminal:
-
-```text
-Sát thương chí mạng: 24
-```
-
-Node không có `document`, vì không có trang web nào cả. Viết `document.querySelector` trong file chạy bằng Node sẽ gặp `ReferenceError: document is not defined`.
-
-## Nên dùng cách nào
-
-- Thử một dòng: Console.
-- Làm game trên web: file `.js` riêng, gắn bằng `<script src>`.
-- Tool, bài tập tính toán: Node.
-
-Các trang sau dùng `console.log` để in kết quả, chạy được ở cả Console lẫn Node. Chi tiết về cách in có ở trang [Output](/docs/javascript/output).
-
-## Bài tập
-
-Tạo file `index.html` có thẻ `<p id="hp">100</p>` và một file `game.js` đổi chữ trong thẻ đó thành `75`. Gắn file bằng `defer` trong `<head>`.
-
-<details>
-<summary>Xem đáp án</summary>
+Sau đó kéo file đó vào HTML bằng thuộc tính `src`, và đặt ngay trong `<head>` kèm từ khóa **`defer`**:
 
 ```html
 <!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <script src="game.js" defer></script>
+  <title>Bảng điểm mini</title>
+  <script src="app.js" defer></script>
 </head>
 <body>
-  <p id="hp">100</p>
+  <h1>Điểm hiện tại: <span id="score">0</span></h1>
 </body>
 </html>
 ```
 
-```js
-// game.js
-document.querySelector("#hp").textContent = 75;
+Thuộc tính `defer` báo cho trình duyệt cứ tải file `app.js` song song trong lúc đọc HTML, nhưng đợi dựng xong toàn bộ cây DOM mới thực thi code. Nhờ vậy vừa nhanh, vừa không bao giờ dính lỗi chưa tìm thấy thẻ HTML.
+
+Một lưu ý nhỏ: khi thẻ `<script>` đã có thuộc tính `src`, hãy để phần giữa cặp thẻ trống hoàn toàn. Mọi dòng code viết chen vào giữa `<script src="app.js">...</script>` đều bị trình duyệt bỏ qua. (Sau này khi chia nhiều file dùng `import`/`export`, mọi người sẽ chuyển sang `<script type="module" src="app.js"></script>`, nó cũng tự có hành vi giống `defer` luôn.)
+
+## 4. Chạy thẳng trên terminal bằng Node.js
+
+Với các đoạn code thuần logic, tính toán, xử lý chuỗi hay làm bài tập mà chưa đụng tới giao diện HTML, chạy bằng **Node.js** cực kỳ nhanh gọn.
+
+Bạn tải bản LTS (Node 20 hoặc mới hơn) tại trang chủ `nodejs.org`, cài xong thì mở terminal kiểm tra:
+
+```bash
+node -v
 ```
 
-</details>
+Nếu terminal trả về kiểu `v20.x.x` hoặc `v22.x.x` là máy đã nhận Node.
+
+Tạo thử một file tên `calc.js`:
+
+```js
+const baseDamage = 12;
+const critMultiplier = 2;
+console.log(`Sát thương chí mạng: ${baseDamage * critMultiplier}`);
+```
+
+Rồi chạy trong terminal:
+
+```bash
+node calc.js
+```
+
+Kết quả hiện ra ngay tại chỗ:
+
+```text
+Sát thương chí mạng: 24
+```
+
+Nhớ rằng Node.js chạy ngoài trình duyệt nên không có trang web nào cả. Nếu bạn gọi `document.querySelector` trong file chạy bằng Node, nó sẽ báo `ReferenceError: document is not defined`.
+
+## Chọn cách nào cho tiện
+
+- **Thử nhanh một hai dòng cú pháp:** mở DevTools Console.
+- **Làm web, UI hoặc mini game trình duyệt:** tách file `.js` riêng, gắn trong `<head>` bằng `defer`.
+- **Học logic cơ bản, viết script hoặc tool CLI:** chạy bằng Node.js.
+
+Các bài tiếp theo chủ yếu in kết quả qua `console.log` để anh em chạy đâu cũng được, cả Console lẫn Node. Tiếp theo mình xem kỹ hơn các cách xuất kết quả trong [Output trong JavaScript](/docs/javascript/output) nha.

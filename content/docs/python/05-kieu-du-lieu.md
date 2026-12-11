@@ -1,39 +1,36 @@
 ---
 title: "Kiểu dữ liệu trong Python"
-description: "Các kiểu dữ liệu cơ bản trong Python: int, float, str, bool, None, và cách dùng type() để biết một giá trị thuộc kiểu gì."
+description: "Tổng quan 5 kiểu dữ liệu cơ bản trong Python: int, float, str, bool, NoneType và cách kiểm tra kiểu chính xác bằng type() và isinstance()."
 section: "Cơ bản"
 order: 5
-tags: ["kiểu dữ liệu", "int", "str", "bool", "None", "type"]
-image: /images/docs/python/kieu-du-lieu.webp
-imageIdea: "Nhân vật anime đứng trước năm ô kệ phân loại vật phẩm, mỗi ô dán nhãn int, float, str, bool, None; ô None trống trơn và nhân vật gãi đầu nhìn nó."
-imagePrompt: "Edit this image: the character stands in front of a sorting shelf with five compartments labeled 'int', 'float', 'str', 'bool', 'None'. Coins in int, a measuring cup in float, a scroll in str, a light switch in bool, and the None box is empty while the character scratches their head. Keep the original art style, 16:9."
+tags: ["kiểu dữ liệu python", "int", "float", "str", "bool", "None", "type"]
 ---
 
-Mỗi giá trị trong Python đều thuộc một kiểu dữ liệu. Kiểu quyết định bạn làm được gì với giá trị đó: số thì cộng trừ được, chuỗi thì ghép được, còn đem số cộng với chuỗi thì Python báo lỗi.
+Mặc dù Python không bắt bạn ghi tên kiểu dữ liệu trước biến, bản thân mọi giá trị trong Python vẫn mang một kiểu rất chặt chẽ. Kiểu dữ liệu quyết định bạn được làm gì với giá trị đó: hai con số thì cộng trừ được, hai chuỗi thì ghép lại được, nhưng thử đem số cộng thẳng với chuỗi là Python chặn ngay.
 
-## Năm kiểu cơ bản
+## Năm kiểu dữ liệu nền tảng
+
+Hầu hết dữ liệu đơn lẻ trong các script hằng ngày đều rơi vào 5 kiểu sau:
 
 | Kiểu | Ý nghĩa | Ví dụ |
-|---|---|---|
-| `int` | số nguyên | `100`, `-5`, `0` |
-| `float` | số thực, có phần thập phân | `5.5`, `0.25`, `3.0` |
-| `str` | chuỗi ký tự | `"Aki"`, `'Slime'` |
-| `bool` | đúng hoặc sai | `True`, `False` |
-| `NoneType` | không có giá trị | `None` |
+| --- | --- | --- |
+| `int` | Số nguyên (không có phần thập phân) | `100`, `-5`, `0` |
+| `float` | Số thực (có dấu chấm thập phân) | `5.5`, `0.25`, `3.0` |
+| `str` | Chuỗi ký tự | `"Aki"`, `'hero_albedo.png'` |
+| `bool` | Giá trị logic đúng hoặc sai | `True`, `False` |
+| `NoneType` | Biểu thị trạng thái chưa có giá trị | `None` |
 
 ```python
-gold = 250             # int
-crit_rate = 0.15       # float
-hero_name = "Aki"      # str
-is_boss = False        # bool
-equipped_weapon = None # chưa trang bị gì
+gold = 250               # int
+crit_rate = 0.15         # float
+hero_name = "Aki"        # str
+is_boss = False          # bool
+equipped_weapon = None   # NoneType
 ```
 
-Python tự biết kiểu từ giá trị bạn gán, bạn không phải viết ra.
+## Kiểm tra kiểu bằng `type()` và `isinstance()`
 
-## Xem kiểu bằng type()
-
-Không chắc một biến đang giữ kiểu gì thì hỏi `type()`:
+Lúc debug một script đọc dữ liệu từ file CSV hay JSON, bạn rất hay gặp cảnh tưởng một biến là số nhưng thực ra nó lại đang là chuỗi. Gọi `type()` sẽ cho biết chính xác kiểu hiện tại:
 
 ```python
 print(type(250))       # <class 'int'>
@@ -43,106 +40,101 @@ print(type(False))     # <class 'bool'>
 print(type(None))      # <class 'NoneType'>
 ```
 
-`type()` hữu ích nhất khi đang tìm lỗi. Ví dụ bạn tưởng biến là số mà nó lại là chuỗi, `type()` cho biết ngay.
-
-## int và float
-
-Chỗ người mới hay nhầm: `3` và `3.0` trông giống nhau nhưng khác kiểu.
+Khi cần viết điều kiện kiểm tra kiểu ngay trong code (ví dụ kiểm tra xem dữ liệu đầu vào có đúng là số hay không), cách viết chuẩn trong Python là dùng `isinstance()` thay vì so sánh `type(x) == int`:
 
 ```python
-print(type(3))    # <class 'int'>
-print(type(3.0))  # <class 'float'>
-print(3 == 3.0)   # True
+damage = 45
+print(isinstance(damage, int))           # True
+print(isinstance(damage, (int, float)))  # True (chấp nhận cả int lẫn float)
 ```
 
-So sánh thì bằng nhau, nhưng kiểu thì khác. Phép chia `/` luôn trả về `float` kể cả khi chia hết:
+`isinstance()` linh hoạt hơn vì kiểm tra được nhiều kiểu cùng lúc và hoạt động đúng với kế thừa khi bạn làm việc với class sau này.
+
+## `int` và `float`
+
+Nhìn qua thì `3` và `3.0` có giá trị bằng nhau, nhưng trong bộ nhớ chúng thuộc hai kiểu khác nhau:
+
+```python
+print(3 == 3.0)   # True
+print(type(3))    # <class 'int'>
+print(type(3.0))  # <class 'float'>
+```
+
+Một điểm đáng chú ý là phép chia `/` trong Python **luôn trả về `float`**, ngay cả khi chia hết:
 
 ```python
 total_gold = 300
 players = 3
 share = total_gold / players
-print(share)        # 100.0
-print(type(share))  # <class 'float'>
+print(share, type(share))  # 100.0 <class 'float'>
 ```
 
-`int` trong Python không có giới hạn độ lớn, khác với C#. Điểm số tới hàng tỷ tỷ cũng không bị tràn. Bài [Số trong Python](/docs/python/so) nói kỹ hơn về phép toán.
+Một ưu điểm cực hay của `int` trong Python so với C# là **không bị giới hạn kích thước cố định** (như `int` 32-bit hay `long` 64-bit). Dù bạn tính điểm game idle lên tới hàng chục chữ số, `int` trong Python vẫn tự mở rộng bộ nhớ mà không lo tràn số. Mình sẽ nói kỹ hơn về phép toán ở bài [Số trong Python](/docs/python/so).
 
-## str
+## `str` (Chuỗi ký tự)
 
-Chuỗi đặt trong nháy đơn hoặc nháy kép, hai cách như nhau:
+Chuỗi được bọc trong dấu nháy đơn `'...'` hoặc nháy kép `"..."`, hai cách hoàn toàn tương đương. Mẹo nhỏ là khi bên trong câu có chứa nháy đơn thì bọc bên ngoài bằng nháy kép cho đỡ phải thoát ký tự, và ngược lại:
 
 ```python
-title = "Hiệp sĩ"
-item = 'Bình máu'
+dialog = "Boss nói: 'Ngươi chưa đủ cấp để qua ải này'"
+print(dialog)
 ```
 
-Dùng nháy kép khi trong chuỗi có nháy đơn, và ngược lại:
+Cẩn thận với những con số nằm trong dấu nháy: `"100"` là `str`, không phải số nguyên `100`. Nếu bạn thử nối chuỗi với số bằng dấu `+`:
 
 ```python
-line = "Boss nói: 'Ngươi không qua được đâu'"
-print(line)  # Boss nói: 'Ngươi không qua được đâu'
+print("Vàng: " + 250)
+# TypeError: can only concatenate str (not "int") to str
 ```
 
-Số nằm trong nháy là chuỗi, không phải số: `"100"` là `str`, không cộng với `100` được.
+Python không tự động ép số thành chuỗi như JavaScript hay C#. Để in ra an toàn, bạn truyền nhiều tham số cho `print("Vàng:", 250)`, chuyển bằng `str(250)`, hoặc dùng f-string `f"Vàng: {250}"` (rất gọn, mình sẽ đi sâu ở bài [Chuỗi trong Python](/docs/python/chuoi)).
 
-> **Lỗi hay gặp:** cộng chuỗi với số.
-> ```python
-> print("Vàng: " + 250)
-> # TypeError: can only concatenate str (not "int") to str
-> ```
-> Dùng dấu phẩy `print("Vàng:", 250)`, hoặc đổi số sang chuỗi `"Vàng: " + str(250)`. Bài [Ép kiểu](/docs/python/ep-kieu) và [Chuỗi](/docs/python/chuoi) có cách gọn hơn.
+## `bool` (Logic đúng sai)
 
-## bool
+Kiểu `bool` chỉ gồm đúng hai giá trị `True` và `False`, bắt buộc viết hoa chữ cái đầu. Nếu quen tay viết `true` kiểu C#/JS, Python sẽ báo `NameError`.
 
-`bool` chỉ có hai giá trị: `True` và `False`, viết hoa chữ đầu. Viết `true` thường sẽ báo `NameError`.
+Mọi biểu thức so sánh đều trả về kiểu `bool`:
 
 ```python
-is_alive = True
-has_key = False
-print(is_alive)  # True
+polycount = 18_500
+is_over_budget = polycount > 15_000
+print(is_over_budget, type(is_over_budget))  # True <class 'bool'>
 ```
 
-Kết quả của phép so sánh là `bool`:
+## `None`
+
+`None` đại diện cho sự "vắng mặt của giá trị". Anh em đừng nhầm `None` với `0` hay chuỗi rỗng `""`: một nhân vật có `gold = 0` nghĩa là họ đang hết tiền, còn `target = None` nghĩa là nhân vật chưa khóa mục tiêu nào cả.
+
+Khi kiểm tra một biến có phải `None` hay không, quy chuẩn của Python là dùng `is None` và `is not None` thay vì `== None`:
 
 ```python
-hp = 0
-print(hp <= 0)        # True
-print(type(hp <= 0))  # <class 'bool'>
+target = None
+
+if target is None:
+    print("Chưa chọn mục tiêu")
 ```
 
-Bài [Bool và toán tử](/docs/python/bool-va-toan-tu) dùng kiểu này nhiều.
+## Tự kiểm tra nhanh
 
-## None
-
-`None` nghĩa là "chưa có gì". Nó khác `0` và khác chuỗi rỗng `""`: `0` vàng vẫn là có số vàng, còn `None` là chưa biết hoặc chưa gán.
+Không cần chạy máy, anh em thử đoán kiểu dữ liệu của 5 biểu thức sau xem có dính bẫy nào không nhé:
 
 ```python
-target = None       # chưa khóa mục tiêu nào
-print(target)       # None
-print(target is None)  # True
+a = 10 / 2
+b = "0"
+c = False
+d = None
+e = 5.0
 ```
-
-Kiểm tra `None` thì dùng `is None`, không dùng `== None`. Cả hai đều chạy, nhưng `is None` là cách viết chuẩn của Python.
-
-## Bài tập
-
-Tạo bốn biến cho một món đồ: tên "Khiên sắt", giá 120, độ bền 0.85, có thể bán hay không (có). Thêm biến `owner` chưa có chủ. In kiểu của từng biến.
 
 <details>
 <summary>Xem đáp án</summary>
 
-```python
-item_name = "Khiên sắt"
-price = 120
-durability = 0.85
-can_sell = True
-owner = None
-
-print(type(item_name))   # <class 'str'>
-print(type(price))       # <class 'int'>
-print(type(durability))  # <class 'float'>
-print(type(can_sell))    # <class 'bool'>
-print(type(owner))       # <class 'NoneType'>
-```
+- `a` là `float` (`5.0`), vì phép chia `/` luôn cho kết quả `float`.
+- `b` là `str`, bất cứ thứ gì đặt trong dấu nháy đều là chuỗi.
+- `c` là `bool`.
+- `d` là `NoneType`.
+- `e` là `float`, vì có dấu chấm thập phân.
 
 </details>
+
+Bài tiếp theo, mình sẽ đi sâu vào các phép toán và vài cái bẫy kinh điển của [Số trong Python](/docs/python/so).

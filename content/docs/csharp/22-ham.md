@@ -1,96 +1,73 @@
 ---
 title: "Hàm (method) trong C#"
-description: "Hàm trong C# là gì, cách khai báo và gọi hàm, trả kết quả bằng return, hàm void, và vì sao hàm viết ở top-level statements là local function."
+description: "Hàm trong C#: khai báo void và kiểu trả về, return sớm, expression-bodied method, lỗi CS0161 và khác biệt giữa local function top-level với method trong class Unity."
 section: "Hàm"
 order: 22
 tags: ["hàm", "method", "return", "void"]
-image: /images/docs/csharp/ham.webp
-imageIdea: "Nhân vật anime bấm một nút đỏ to ghi 'CastFireball()' trên bảng điều khiển, cả đống cầu lửa bay ra đúng một kiểu mỗi lần bấm."
-imagePrompt: "Edit this image: the character presses a big red arcade button labeled 'CastFireball()' on a control panel. Each press launches an identical small fireball out of a cannon. Keep the original art style, 16:9."
 ---
 
-Hàm (trong C# gọi là method) là một đoạn code có tên, viết một lần và gọi lại bao nhiêu lần tùy ý. Khi bạn thấy mình copy cùng mấy dòng code sang nhiều chỗ, đó là lúc gom chúng vào một hàm.
+Đến phần Hàm rồi nhé các bạn. Khi logic trong file bắt đầu dài ra, gom từng nhóm công việc vào hàm (method) riêng là cách nhanh nhất để tái sử dụng code và giữ luồng chính dễ đọc. Trong C#, tên hàm viết theo chuẩn `PascalCase` và thường bắt đầu bằng động từ cho rõ hành động (`CalculateDamage`, `ApplyHeal`, `IsLowHp`).
 
-## Vì sao cần hàm
+## Hàm `void` và hàm trả về giá trị
 
-Giả sử mỗi lần người chơi lên cấp, game in ba dòng thông báo. Có 4 chỗ trong game gây lên cấp, và bạn copy ba dòng đó sang cả 4 chỗ. Sau này muốn đổi câu chữ, bạn phải sửa 4 lần và rất dễ sót một chỗ. Hàm gom ba dòng về một nơi: sửa một chỗ, mọi nơi gọi hàm đều đổi theo.
-
-## Khai báo và gọi hàm
-
-Một hàm gồm kiểu trả về, tên, cặp ngoặc tròn và thân hàm trong ngoặc nhọn.
+- Dùng `void` khi hàm chỉ làm một việc (in log, phát âm thanh, cập nhật biến trạng thái) rồi xong, không cần trả kết quả gì ra ngoài.
+- Khai báo kiểu cụ thể (`int`, `bool`, `string`...) khi hàm tính toán và gửi kết quả về qua `return`.
 
 ```csharp
 ShowLevelUp();
-ShowLevelUp();
+
+int bonus = GetDailyBonus(streakDays: 3);
+Console.WriteLine($"Nhận {bonus} vàng"); // Nhận 250 vàng
 
 void ShowLevelUp()
 {
-    Console.WriteLine("*** LÊN CẤP ***");
-    Console.WriteLine("Máu tối đa +10");
-    Console.WriteLine("Sức tấn công +2");
+    Console.WriteLine("LÊN CẤP: Máu +10, Tấn công +2");
 }
-// *** LÊN CẤP ***
-// Máu tối đa +10
-// Sức tấn công +2
-// *** LÊN CẤP ***
-// Máu tối đa +10
-// Sức tấn công +2
-```
 
-- `void`: hàm này làm việc xong là thôi, không trả về giá trị nào.
-- `ShowLevelUp`: tên hàm, quy ước viết `PascalCase`, thường là động từ.
-- `ShowLevelUp();`: gọi hàm. Thiếu cặp ngoặc `()` thì hàm không chạy.
-
-## Trả kết quả bằng `return`
-
-Nhiều hàm cần tính ra một giá trị rồi đưa lại cho chỗ gọi. Khi đó thay `void` bằng kiểu của kết quả, và dùng `return` để trả nó về.
-
-```csharp
-int bonus = GetDailyBonus();
-Console.WriteLine($"Nhận {bonus} vàng"); // Nhận 150 vàng
-
-int GetDailyBonus()
+int GetDailyBonus(int streakDays)
 {
     int baseGold = 100;
-    int streakBonus = 50;
-    return baseGold + streakBonus;
+    return baseGold + streakDays * 50;
 }
 ```
 
-`return` làm hai việc: đưa giá trị ra ngoài và kết thúc hàm ngay lập tức. Code nằm sau `return` trong cùng nhánh sẽ không chạy.
+Chi tiết về truyền dữ liệu, giá trị mặc định, `ref` và `out` anh em xem tiếp ở trang [tham số](/docs/csharp/tham-so) nha.
 
-Hàm thường nhận thêm dữ liệu đầu vào qua tham số. Trang [tham số](/docs/csharp/tham-so) nói kỹ, ở đây chỉ xem một ví dụ:
+## Thoát sớm với `return`
+
+`return` dừng hàm ngay lập tức và trả quyền điều khiển về chỗ gọi. Với hàm `void`, bạn có thể viết `return;` (không kèm giá trị) ở đầu hàm làm guard clause để chặn mấy trạng thái không hợp lệ ngay từ cửa, tránh lồng quá nhiều tầng `if`/`else`:
 
 ```csharp
-Console.WriteLine(IsLowHp(15)); // True
-Console.WriteLine(IsLowHp(80)); // False
+ApplyHeal(currentHp: 0, amount: 30);  // không hồi máu cho mục tiêu đã gục
+ApplyHeal(currentHp: 45, amount: 30); // Hồi lên 75 máu
 
-bool IsLowHp(int hp)
+void ApplyHeal(int currentHp, int amount)
 {
-    return hp < 20;
+    if (currentHp <= 0 || amount <= 0)
+    {
+        return;
+    }
+
+    int nextHp = Math.Min(100, currentHp + amount);
+    Console.WriteLine($"Hồi lên {nextHp} máu");
 }
 ```
 
-## Mọi nhánh đều phải return
+## Expression-bodied method (`=>`)
 
-> **Lỗi hay gặp:** hàm có kiểu trả về nhưng có nhánh không gặp `return`. Trình biên dịch báo CS0161 "not all code paths return a value".
+Mấy hàm ngắn ngủn chỉ có đúng một biểu thức trả về hoặc một lệnh đơn, C# cho viết gọn bằng `=>` thay vì phải mở ngoặc `{ return ...; }`:
 
 ```csharp
-string GetRank(int score)
-{
-    if (score >= 1000)
-    {
-        return "Vàng";
-    }
-    else if (score >= 500)
-    {
-        return "Bạc";
-    }
-    // lỗi CS0161: điểm dưới 500 thì trả về gì?
-}
+Console.WriteLine(IsLowHp(15));        // True
+Console.WriteLine(GetCritDamage(20));  // 40
+
+bool IsLowHp(int hp) => hp < 20;
+int GetCritDamage(int baseDamage) => baseDamage * 2;
 ```
 
-Sửa bằng cách thêm một `return` cuối cùng cho trường hợp còn lại:
+## Mọi nhánh đều phải trả về giá trị (CS0161)
+
+Nếu hàm khai báo kiểu trả về khác `void`, trình biên dịch bắt buộc mọi đường đi có thể xảy ra bên trong đều phải kết thúc bằng `return` (hoặc `throw`). Bỏ sót nhánh cuối là dính ngay lỗi CS0161 (`not all code paths return a value`):
 
 ```csharp
 Console.WriteLine(GetRank(620)); // Bạc
@@ -98,54 +75,21 @@ Console.WriteLine(GetRank(90));  // Đồng
 
 string GetRank(int score)
 {
-    if (score >= 1000)
-    {
-        return "Vàng";
-    }
-    else if (score >= 500)
-    {
-        return "Bạc";
-    }
-    return "Đồng";
+    if (score >= 1000) return "Vàng";
+    if (score >= 500) return "Bạc";
+    return "Đồng"; // bắt buộc có đường về cho các trường hợp còn lại
 }
 ```
 
-Hàm `void` cũng dùng được `return;` (không kèm giá trị) để thoát sớm, ví dụ khi nhân vật đã chết thì không xử lý tiếp.
+## Local function ở top-level so với Method trong class Unity
 
-## Ghi chú: hàm trong top-level statements là local function
+Các ví dụ độc lập trong bộ tài liệu này viết theo kiểu top-level statements của .NET 8 (đặt thẳng trong `Program.cs`, không cần khai báo `class`). Lúc đó, mọi hàm bạn viết thực chất là **local function** nằm trong hàm `Main` ẩn của chương trình.
 
-Các ví dụ trên viết theo kiểu top-level statements: code nằm thẳng trong file `Program.cs`, không có `class Program`. Khi đó mỗi hàm bạn khai báo thật ra là một **local function** (hàm cục bộ), nằm bên trong hàm `Main` mà C# tự tạo ngầm.
+| Đặc điểm | Local function (top-level `Program.cs`) | Method trong `class` / `MonoBehaviour` (Unity) |
+| --- | --- | --- |
+| Access modifier (`public`, `private`) | Không dùng được | Dùng để kiểm soát phạm vi truy cập |
+| Nạp chồng cùng tên ([overload](/docs/csharp/nap-chong-ham)) | Không hỗ trợ | Hỗ trợ đầy đủ |
+| Thứ tự gọi trong file | Gọi trước hoặc sau dòng khai báo đều được | Gọi lẫn nhau tự do trong class |
+| Gắn sự kiện Unity (`Update`, `OnClick`) | Không áp dụng | `public void` gắn được trực tiếp trên Unity Inspector |
 
-Hệ quả thực tế:
-
-- Gọi hàm trước dòng khai báo vẫn được, như các ví dụ trên.
-- Không đặt `public`, `private` hay `static` trước hàm được.
-- Không viết hai hàm cùng tên khác tham số được. Trang [nạp chồng hàm](/docs/csharp/nap-chong-ham) chỉ cách xử lý.
-
-Trong Unity, bạn viết hàm bên trong một class kế thừa `MonoBehaviour`, như `void Update()`. Đó là method của class. Cách khai báo, gọi và `return` giống hệt, chỉ khác chỗ đặt. Class được giới thiệu ở trang [class và object](/docs/csharp/class-va-object).
-
-## Bài tập
-
-Viết hàm `CalculateXp` không có tham số, bên trong có số quái đã hạ là 12 và mỗi con cho 25 điểm kinh nghiệm, trả về tổng XP. Viết thêm hàm `void PrintXp()` gọi `CalculateXp` và in ra "Nhận được {xp} XP". Gọi `PrintXp` một lần.
-
-<details>
-<summary>Xem đáp án</summary>
-
-```csharp
-PrintXp(); // Nhận được 300 XP
-
-int CalculateXp()
-{
-    int enemiesDefeated = 12;
-    int xpPerEnemy = 25;
-    return enemiesDefeated * xpPerEnemy;
-}
-
-void PrintXp()
-{
-    int xp = CalculateXp();
-    Console.WriteLine($"Nhận được {xp} XP");
-}
-```
-
-</details>
+Cú pháp thân hàm, tham số và `return` giữa hai chỗ giống hệt nhau. Sang trang [class và object](/docs/csharp/class-va-object), anh em chỉ cần đặt hàm vào trong thân class rồi thêm access modifier phù hợp là dùng y chang trong Unity.

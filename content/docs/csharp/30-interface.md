@@ -1,39 +1,42 @@
 ---
 title: "Interface trong C#"
-description: "Interface trong C# là bản cam kết một class làm được việc gì. Học qua ví dụ IDamageable, cách một class có nhiều interface và dùng is để kiểm tra."
+description: "Định nghĩa hợp đồng hành vi bằng interface trong C#, cài đặt nhiều interface trên một class và mẫu IDamageable / IInteractable thực chiến trong Unity."
 section: "Hướng đối tượng"
 order: 30
-tags: ["interface", "IDamageable", "OOP", "is"]
-image: /images/docs/csharp/interface.webp
-imageIdea: "Nhân vật anime cầm kiếm gỗ đi quanh sân tập, gõ thử vào một con slime, một thùng gỗ và một hình nộm; cả ba đều đeo chung một tấm huy hiệu 'IDamageable'."
-imagePrompt: "Edit this image: the character holds a wooden practice sword in a training yard, tapping a slime, a wooden crate and a straw training dummy. All three wear the same round badge that reads 'IDamageable'. Keep the original art style, 16:9."
+tags: ["interface", "IDamageable", "IInteractable", "OOP", "is"]
 ---
 
-Interface là một danh sách những gì một class cam kết làm được, nhưng không nói làm như thế nào. `IDamageable` nói "thứ này nhận sát thương được". Quái, thùng gỗ, cửa phá được đều có thể ký cam kết đó, dù chúng chẳng liên quan gì nhau.
+Nếu hỏi trong mấy công cụ OOP của C#, thứ nào mình dùng nhiều nhất khi viết gameplay Unity thì chắc chắn là **interface** đó anh em.
 
-## Vấn đề: kế thừa không đủ
+Interface định nghĩa một hợp đồng hành vi: nó liệt kê những method hay property mà một class cam kết phải có, còn cài đặt bên trong thế nào thì tùy từng class tự lo. Khác với [kế thừa](/docs/csharp/ke-thua) (mô tả quan hệ "là một"), interface mô tả khả năng ("làm được gì"). Con slime, cái thùng gỗ với cánh cửa sắt chẳng có họ hàng gì với nhau, nhưng cả ba đều cài `IDamageable` được để kiếm hay đạn cứ thế gây sát thương chung một kiểu.
 
-Thanh kiếm của người chơi chém trúng quái thì quái mất máu, chém trúng thùng gỗ thì thùng vỡ. Thử dùng [kế thừa](/docs/csharp/ke-thua): cho `WoodenCrate` kế thừa `Enemy` để có `TakeDamage`? Thùng gỗ không phải quái, nó sẽ dính theo cả `Attack` và những thứ vô lý khác. Còn nếu viết code kiếm kiểu "nếu là Enemy thì..., nếu là Crate thì..." thì mỗi thứ phá được mới là một nhánh `if` mới.
+## Khai báo và cài đặt nhiều interface
 
-Interface giải quyết đúng chỗ này: kiếm chỉ cần biết mục tiêu "nhận sát thương được", không cần biết nó là gì.
-
-## Khai báo và cài đặt interface
-
-Tên interface theo quy ước bắt đầu bằng chữ `I`. Bên trong chỉ ghi chữ ký method, không có thân hàm.
+Theo quy ước của .NET, tên interface bắt đầu bằng chữ `I`. Một class chỉ kế thừa được một class cha, nhưng cài đặt bao nhiêu interface cũng được, ngăn cách bằng dấu phẩy. Nếu có cả class cha, class cha luôn đứng đầu tiên (ví dụ `class Boss : Enemy, IDamageable, IInteractable`).
 
 ```csharp
-IDamageable[] targets = { new Slime(), new WoodenCrate() };
+IDamageable[] targets = [new Slime(), new Chest()];
 
 foreach (IDamageable target in targets)
 {
     target.TakeDamage(15);
 }
 // Slime còn 15 máu
-// Thùng gỗ vỡ tung, rơi ra 1 bình máu
+// Rương rung lắc nhưng không vỡ
+
+if (targets[1] is IInteractable interactable)
+{
+    interactable.Interact(); // Mở rương: nhận 200 vàng
+}
 
 interface IDamageable
 {
     void TakeDamage(int amount);
+}
+
+interface IInteractable
+{
+    void Interact();
 }
 
 class Slime : IDamageable
@@ -47,47 +50,11 @@ class Slime : IDamageable
     }
 }
 
-class WoodenCrate : IDamageable
-{
-    public void TakeDamage(int amount)
-    {
-        Console.WriteLine("Thùng gỗ vỡ tung, rơi ra 1 bình máu");
-    }
-}
-```
-
-`class Slime : IDamageable` nghĩa là Slime cam kết có method `TakeDamage(int)`. Mảng `IDamageable[]` chứa được cả Slime lẫn thùng gỗ. Vòng lặp gọi `TakeDamage` mà không cần biết mỗi phần tử là gì.
-
-> **Lỗi hay gặp:** khai báo `: IDamageable` mà quên viết method, hoặc viết sai tham số. C# báo CS0535 "'WoodenCrate' does not implement interface member 'IDamageable.TakeDamage(int)'". Method cài đặt cũng phải là `public`, nếu không sẽ gặp CS0737.
-
-Interface không tạo object được: `new IDamageable()` báo lỗi CS0144. Nó chỉ là cam kết, không phải thứ có thật.
-
-## Một class nhiều interface
-
-Class chỉ kế thừa được một class cha, nhưng cài đặt được bao nhiêu interface tùy ý. Viết cách nhau bằng dấu phẩy.
-
-```csharp
-Chest chest = new Chest();
-chest.TakeDamage(5);
-chest.Interact();
-// Rương bị đập, không hề hấn gì
-// Mở rương: nhận 200 vàng
-
-interface IDamageable
-{
-    void TakeDamage(int amount);
-}
-
-interface IInteractable
-{
-    void Interact();
-}
-
 class Chest : IDamageable, IInteractable
 {
     public void TakeDamage(int amount)
     {
-        Console.WriteLine("Rương bị đập, không hề hấn gì");
+        Console.WriteLine("Rương rung lắc nhưng không vỡ");
     }
 
     public void Interact()
@@ -97,62 +64,60 @@ class Chest : IDamageable, IInteractable
 }
 ```
 
-Nếu có cả class cha, class cha đứng đầu tiên, interface theo sau: `class Boss : Enemy, IDamageable`.
+Mấy quy tắc cơ bản các bạn nhớ nhanh nhé:
 
-## Kiểm tra một thứ có interface hay không
+- Không khởi tạo trực tiếp interface bằng `new IDamageable()` được (báo lỗi CS0144).
+- Class đã nhận cài đặt interface thì phải viết đủ mọi thành viên của nó kèm modifier `public`; thiếu hàm báo CS0535, thiếu `public` báo CS0737.
+- Toán tử `is` (`if (obj is IInteractable interactable)`) vừa kiểm tra đối tượng có hỗ trợ interface hay không, vừa ép kiểu an toàn gọn trong đúng một dòng.
 
-Trong game, bạn thường cầm một object mà không biết nó làm được gì. Toán tử `is` kiểm tra và ép kiểu trong một bước.
+## Mẫu `IDamageable` và `IInteractable` trong Unity
+
+Đây là một trong những kỹ thuật tách phụ thuộc cực kỳ sướng tay trong Unity. Viên đạn hay hitbox kiếm không cần viết một chuỗi `GetComponent<Slime>()`, `GetComponent<Boss>()`, `GetComponent<WoodenCrate>()` nối dài bằng `if`/`else`. Nó chỉ cần hỏi collider vừa chạm trúng có cài `IDamageable` hay không là xong:
 
 ```csharp
-object[] thingsInRange = { new Chest(), "Bức tường", new Chest() };
+using UnityEngine;
 
-int opened = 0;
-foreach (object thing in thingsInRange)
+public interface IDamageable
 {
-    if (thing is IInteractable interactable)
-    {
-        interactable.Interact();
-        opened++;
-    }
-}
-// Mở rương!
-// Mở rương!
-
-Console.WriteLine(opened); // 2
-
-interface IInteractable
-{
-    void Interact();
+    void TakeDamage(int amount);
 }
 
-class Chest : IInteractable
+public interface IInteractable
 {
-    public void Interact()
+    string Prompt { get; }
+    void Interact(GameObject interactor);
+}
+
+public class Projectile : MonoBehaviour
+{
+    [SerializeField] private int damage = 20;
+
+    private void OnTriggerEnter(Collider other)
     {
-        Console.WriteLine("Mở rương!");
+        if (other.TryGetComponent(out IDamageable target))
+        {
+            target.TakeDamage(damage);
+            Destroy(gameObject);
+        }
     }
 }
 ```
 
-Chuỗi `"Bức tường"` không có `IInteractable` nên bị bỏ qua.
-
-## Trong Unity
-
-Đây là cách rất hay dùng trong Unity: khi đạn chạm vào collider, gọi `other.GetComponent<IDamageable>()`. Nếu kết quả khác `null` thì gây sát thương, không cần biết đó là quái, người chơi hay thùng gỗ. Thêm một thứ phá được mới chỉ cần cho script của nó cài `IDamageable`, code của đạn không phải sửa.
+Y hệt vậy, một script `PlayerInteractor` bắn raycast trước mặt nhân vật rồi gọi `hit.collider.TryGetComponent(out IInteractable interactable)` sẽ tự động nói chuyện được với NPC, mở rương đồ, mở cửa hay gạt công tắc mà không bao giờ phải quay lại sửa code của người chơi mỗi khi game thêm vật thể tương tác mới.
 
 ## Bài tập
 
-Viết interface `IHealable` có method `Heal(int amount)`. Cho class `Hero` (có `hp` bắt đầu 40, tối đa 100) và class `Plant` (in "Cây mọc thêm {amount} lá") cài đặt nó. Tạo mảng `IHealable[]` chứa cả hai, gọi `Heal(30)` cho từng phần tử.
+Anh em viết thử interface `IHealable` có method `Heal(int amount)`. Cho class `Hero` (máu bắt đầu `40`, tối đa `100`) và class `Plant` (in `"Cây mọc thêm {amount} lá"`) cài đặt interface này. Tạo mảng `IHealable[]` chứa cả hai rồi gọi `Heal(30)` trong vòng lặp nhé.
 
 <details>
 <summary>Xem đáp án</summary>
 
 ```csharp
-IHealable[] healables = { new Hero(), new Plant() };
+IHealable[] healables = [new Hero(), new Plant()];
 
-foreach (IHealable h in healables)
+foreach (IHealable target in healables)
 {
-    h.Heal(30);
+    target.Heal(30);
 }
 // Hero hồi máu, hiện có 70
 // Cây mọc thêm 30 lá

@@ -1,12 +1,12 @@
 ---
-title: "Shmup #9: Hành trình một pickup và thời hạn của buff"
+title: "Shmup #9: Hệ thống Pickup, khiên và thời hạn buff"
 date: "2026-09-22"
 updated: "2026-09-14"
 lang: vi
 translationKey: unity-shmup-09-pickups-shield
 series: "shmup"
 order: 9
-excerpt: "Làm một món hồi máu hoạt động trước, sau đó thêm khiên, bắn nhanh, luật nhặt trùng và hai bước xác suất rơi đồ."
+excerpt: "Xây dựng PickupData, PlayerPowerups, luật làm mới buff khi nhặt trùng và tách hai bước xác suất rơi đồ bằng PickupTable."
 coverImage: "/images/posts/unity-shmup/09/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,25 +14,21 @@ published: true
 featured: false
 ---
 
-<div class="lesson-flow"><span>Địch chết</span><span>Có rơi?</span><span>Chọn loại</span><span>Spawn</span><span>Nhặt</span><span>Áp dụng / hết hạn</span></div>
+Chào anh em, game đã chơi trọn vòng từ đầu tới Game Over rồi! Hôm nay mình thêm chút gia vị cho gameplay: hệ thống Pickup gồm hồi máu, khiên và bắn liên thanh nha.
 
-## Chốt tác dụng trước khi viết random
+## Chốt luật cho ba loại pickup
 
-Địch chết thì biến mất, hết chuyện. Bài này cho địch rơi đồ khi chết. Phần khó không phải phần random, mà là xử lý lúc người chơi nhặt trùng một món trong khi hiệu lực cũ còn chưa hết hạn.
+Lưu scene bài 8 thành `SEU_09_Pickups` nhé. Trước khi làm xác suất rơi đồ, chốt rõ luật từng món, đặc biệt là lúc nhặt trùng khi buff cũ chưa hết hạn:
 
-Lưu scene thành `SEU_09_Pickups`. Ba loại đồ, và ta chốt tác dụng của chúng trước khi viết một dòng xác suất nào:
-
-| Loại | Tác dụng | Nhặt lại | Kết thúc |
+| Loại | Tác dụng | Nhặt trùng | Kết thúc |
 |---|---|---|---|
-| ExtraLife | Hồi 1 HP, tối đa Max | Hồi thêm nếu còn thiếu | Ngay lập tức |
-| Shield | Bỏ qua sát thương trong 6 giây | Làm mới 6 giây từ lúc nhặt | Tắt miễn thương và hình khiên |
-| RapidFire | Dùng Weapon_Rapid trong 6 giây | Làm mới thời hạn | Trở lại Weapon_Laser |
+| `ExtraLife` | Hồi 1 HP (không vượt Max) | Hồi thêm nếu còn thiếu | Ngay lập tức |
+| `Shield` | Bỏ qua sát thương trong 6 giây | Làm mới lại 6 giây | Tắt miễn thương và sprite khiên |
+| `RapidFire` | Chuyển sang `Weapon_Rapid` trong 6 giây | Làm mới thời hạn | Trả về `Weapon_Laser` |
 
-`ExtraLife` ở đây là hồi máu chứ không phải thêm một mạng dự phòng, dù tên gọi dễ làm nghĩ khác. Nhặt lúc máu đầy thì vẫn mất món đồ mà không vượt được Max.
+Lưu ý nhỏ: `ExtraLife` ở đây là hồi máu (đang đầy máu mà nhặt thì vẫn tiêu thụ món đồ luôn); sau Game Over sẽ không nhặt thêm được nữa; và hễ tàu chết thì toàn bộ buff đang chạy cũng phải dọn sạch sẽ.
 
-Hai mốc nữa cần chốt luôn: sau khi Game Over thì không nhận đồ mới, và mọi buff đang chạy bị dọn sạch lúc tàu chết.
-
-## Bắt đầu bằng một món hồi máu đặt tay
+## Tạo PickupData và PlayerPowerups
 
 **Assets/_ShootEmUp/Scripts/Data/PickupData.cs**
 
@@ -64,13 +60,13 @@ namespace ShootEmUp.Data
 }
 ```
 
-Trong `ScriptableObjects/Pickups`, tạo ba asset theo bảng trên: `Pickup_ExtraLife` (Kind ExtraLife, Fall Speed 2), `Pickup_Shield` và `Pickup_RapidFire` (Duration 6).
+Trong `ScriptableObjects/Pickups`, tạo ba asset: `Pickup_ExtraLife` (`Fall Speed = 2`), `Pickup_Shield` (`Duration = 6`) và `Pickup_RapidFire` (`Duration = 6`):
 
 ![PickupData asset trong Inspector](/images/posts/unity-shmup/09/pickup_01_pickupdata.webp)
 
-Tạo thêm `Weapon_Rapid` với Shots Per Second 15, Projectile Speed 14, Damage 1, rồi kéo nó vào ô Weapon Override của `Pickup_RapidFire`.
+Tạo thêm `Weapon_Rapid` (`Shots Per Second = 15`, `Projectile Speed = 14`, `Damage = 1`) rồi kéo vào ô `Weapon Override` của `Pickup_RapidFire`.
 
-Thay `PlayerShooting` bằng bản bài 9 trong gói source. Nó bổ sung `OverrideWeapon` và `ClearOverride`: khi có override thì dùng súng tạm, không thì dùng súng gốc. Cách này quan trọng hơn vẻ ngoài của nó — đừng sửa thẳng field trên `Weapon_Laser` để làm hiệu ứng bắn nhanh, vì asset là cấu hình dùng chung chứ không phải trạng thái của tàu. Sửa asset lúc chạy thì sau khi Stop, con số vẫn ở lại.
+Cập nhật `PlayerShooting.cs` theo bản bài 9 (có thêm `OverrideWeapon` và `ClearOverride`). Mình chọn cách tráo tạm sang asset `Weapon_Rapid` chứ tuyệt đối không sửa trực tiếp thông số trong `Weapon_Laser`, tránh cái bẫy sửa ScriptableObject trong Play Mode bị lưu dính luôn như bài 6 đã nhắc nha.
 
 **Assets/_ShootEmUp/Scripts/Player/PlayerPowerups.cs**
 
@@ -163,15 +159,15 @@ namespace ShootEmUp.Player
 }
 ```
 
-`ClearEffects` được gọi ở ba chỗ: lúc bật component, lúc tắt, và lúc tàu chết. Ba mốc dọn này quan trọng ngang với lúc nhặt. Thiếu chúng thì người chơi chết trong lúc đang có khiên, restart xong vẫn bất tử cho tới khi coroutine cũ chạy hết.
+Mình gọi `ClearEffects` ở cả ba mốc (`OnEnable`, `OnDisable`, `Died`) cho chắc ăn, đảm bảo không có coroutine hay trạng thái bất tử nào sống dai sót lại sau khi chết hay Restart.
+
+Gắn `PlayerPowerups` lên `Player`. Tạo thêm object con tên **Shield** (sprite khiên, Sorting Layer `Player`, Order `1`, nhớ **tắt sẵn** nhé), rồi kéo nó vào ô `Shield Visual`:
 
 ![PlayerPowerups trên tàu](/images/posts/unity-shmup/09/pickup_07_player-powerups.webp)
 
-Tạo một object con của `Player` tên **Shield** với sprite khiên, Sorting Layer Player Order 1, và tắt sẵn. Kéo nó vào ô Shield Visual.
-
 ![Shield là object con đang tắt](/images/posts/unity-shmup/09/pickup_08_shield-child.webp)
 
-## Pickup chỉ vận chuyển dữ liệu tới người nhận
+## Prefab Pickup và kiểm tra thủ công
 
 **Assets/_ShootEmUp/Scripts/Pickups/Pickup.cs**
 
@@ -241,37 +237,39 @@ namespace ShootEmUp.Pickups
 }
 ```
 
-Nó rơi xuống, gửi `data` khi chạm `PlayerPowerups`, rồi tự trả về pool. Cờ `consumed` là luật y hệt `DamageOnContact` ở bài 5, đặt trước khi gọi `Collect` để một món không bị thu hai lần trong cùng một bước physics. Món trôi quá đáy màn hình cũng tự dọn mà không áp dụng tác dụng nào.
+Giống bên `DamageOnContact`, dòng `consumed = true` phải đặt trước khi gọi `Collect` để tránh ăn nhặt một món hai lần trong cùng bước physics.
 
-Tạo prefab **Pickup_Generic**: Layer `Pickup`, Sprite Renderer Sorting Layer Projectiles, Rigidbody2D Kinematic, CircleCollider2D trigger bán kính 0.4, `PooledObject`, và `Pickup` với Data mặc định là `Pickup_ExtraLife`.
+Tạo prefab **Pickup_Generic**: Layer `Pickup`, Sprite Renderer (Sorting Layer `Projectiles`), Rigidbody2D Kinematic, CircleCollider2D trigger (`Radius = 0.4`), `PooledObject`, và `Pickup` (`Data = Pickup_ExtraLife`). Cặp `Player × Pickup` tụi mình đã tick sẵn trong Layer Collision Matrix từ hồi bài 5 rồi nên không phải mở lại nữa.
 
 ![Prefab Pickup_Generic](/images/posts/unity-shmup/09/pickup_04_pickup-prefab.webp)
 
-Cặp Player × Pickup trong Layer Collision Matrix đã bật từ bài 5, các cặp khác của layer này vẫn tắt.
+Mẹo nhỏ là cứ test tay trước khi nối random cho đỡ bắn mòn tay chờ đồ rớt: kéo một instance `Pickup_Generic` đặt ngay trên tàu, để tàu ăn 1 đòn rồi nhặt thử lần lượt từng loại (`ExtraLife`, `Shield`, `RapidFire`). Xong thì xóa instance thử nhé.
 
-Giờ thử bằng tay trước khi đụng tới xác suất. Kéo một instance `Pickup_Generic` vào scene ngay phía trên tàu, bấm Play và để tàu ăn một hit cho thiếu 1 HP trước khi nhặt. Nó phải hồi đúng 1 rồi biến mất. Đổi Data mặc định sang Shield và RapidFire để kiểm tra riêng từng loại. Thử xong thì xoá instance đi.
+## Luật làm mới thời hạn khi nhặt trùng
 
-Ép một loại xuất hiện rồi mới thêm random là thứ tự cố ý. Nếu bật xác suất ngay từ đầu, lúc không thấy gì rơi bạn sẽ không biết là code sai hay chỉ xui.
+`Restart(ref slot, routine)` dừng coroutine cũ trước khi chạy coroutine mới, đảm bảo timeline nhặt trùng gọn gàng:
 
-## Nhặt trùng là làm mới, không cộng chồng
+- **t = 0**: Nhặt Shield, hạn hết ở `t = 6`.
+- **t = 4**: Nhặt thêm Shield, hủy bộ đếm cũ, hạn mới dời sang `t = 10`.
+- **t = 6**: Khiên vẫn bật (không bị bộ đếm cũ tắt ngang).
+- **t = 10**: Khiên tắt.
 
-<div class="lesson-timeline"><p><strong>t = 0</strong> · Nhặt Shield, hạn t = 6</p><p><strong>t = 4</strong> · Nhặt lại, dừng bộ đếm cũ, hạn mới t = 10</p><p><strong>t = 6</strong> · Khiên vẫn bật</p><p><strong>t = 10</strong> · Khiên tắt</p></div>
-
-Đây là lý do `Restart(ref slot, routine)` tồn tại. Nếu không dừng coroutine cũ, tới giây 6 nó thức dậy và tắt khiên, dù lượt mới còn bốn giây nữa. Người chơi vừa nhặt món thứ hai xong thì mất khiên — bug khó chịu mà lại không báo lỗi gì.
-
-Hai loại buff có hai slot riêng, nên nhặt Shield không huỷ RapidFire đang chạy.
+Hai buff nằm trên hai slot coroutine riêng biệt (`shieldRoutine` và `weaponRoutine`) nên nhặt Khiên không làm tắt ngang RapidFire đang chạy.
 
 ![Khiên đang bật quanh tàu](/images/posts/unity-shmup/09/pickup_09_shield-active.webp)
 
 ![Bắn nhanh với Weapon_Rapid](/images/posts/unity-shmup/09/pickup_10_rapidfire.webp)
 
-`WaitForSeconds` đếm bằng thời gian game, nên 6 giây là thời hạn mục tiêu và kết thúc ở frame coroutine chạy tiếp. Muốn kiểm tra rapid fire thật sự nhanh hơn thì đếm số phát bắn ra trong một khoảng thời gian, đừng suy từ điểm số vì điểm phụ thuộc cả vào việc bạn bắn trúng gì.
+Muốn kiểm chứng RapidFire đúng không, anh em cứ đếm số phát bắn ra trong vài giây thay vì nhìn bảng điểm nha.
 
-## Tách "có rơi không" khỏi "rơi cái gì"
+## Tách xác suất rơi đồ thành hai bước
 
-Hai câu hỏi này độc lập với nhau nên tách thành hai cấu hình. `dropChance` nằm trên `EnemyData` trả lời câu thứ nhất. `PickupTable` trả lời câu thứ hai, với điều kiện là đã có một lần rơi.
+Làm rớt đồ sạch nhất là tách thành hai câu hỏi riêng biệt:
 
-Thay `EnemyData` bằng bản bài 9 để có thêm field Drop Chance. Khi đang thử thì đặt 1 cho chắc chắn rơi; khi hoàn tất thì dùng Basic 0.3, Fast 0.4, Small 0.1, Medium 0.25, Large 1.
+1. **Con này chết có rớt đồ không?** Do `dropChance` trên `EnemyData` quyết định.
+2. **Nếu có rớt thì rớt món gì?** Do `PickupTable` chia tỉ lệ theo trọng số `weight`.
+
+Chép cập nhật `EnemyData.cs` từ gói bài 9 để có thêm `dropChance`. Lúc test anh em cứ đặt tạm `1` cho rớt liên tục dễ nhìn; xong xuôi trả về cấu hình chuẩn: `InsectBasic = 0.3`, `InsectFast = 0.4`, `Asteroid_Small = 0.1`, `Asteroid_Medium = 0.25`, `Asteroid_Large = 1`.
 
 ![Drop Chance trên EnemyData](/images/posts/unity-shmup/09/pickup_03_enemydata-dropchance.webp)
 
@@ -317,15 +315,11 @@ namespace ShootEmUp.Data
 }
 ```
 
-Tạo asset `Pickups_Default` với ExtraLife weight 1, Shield 2, RapidFire 3.
+Tạo asset `Pickups_Default` với trọng số `ExtraLife = 1`, `Shield = 2`, `RapidFire = 3` (tổng = 6; hàm `Roll` tự chia theo tổng nên anh em không cần căn cộng cho ra 1 hay 100 đâu, còn nếu tổng = 0 thì nó trả `null`). Ghép cả hai bước lại, xác suất `InsectBasic` rớt `Shield` là `0.3 × 2/6 = 10%`.
 
 ![PickupTable với ba entry](/images/posts/unity-shmup/09/pickup_02_pickuptable.webp)
 
-Tổng weight là 6, nên trong những lần đã rơi, tỉ lệ từng loại là 1/6, 2/6 và 3/6. Ghép hai bước lại thì ra xác suất thật: một con InsectBasic với `dropChance` 0.3 sẽ rơi Shield với xác suất `0.3 × 2/6 = 0.1`, tức 10% mỗi lần bị giết.
-
-Weight không cần cộng lại bằng 1, vì `Roll` tự chia cho tổng. Tổng bằng 0 thì hàm trả về `null` và không có gì rơi.
-
-## Nối địch chết với hệ rơi đồ
+## Nối PickupDropper vào `Enemy.Killed`
 
 **Assets/_ShootEmUp/Scripts/Pickups/PickupDropper.cs**
 
@@ -365,22 +359,25 @@ namespace ShootEmUp.Pickups
 }
 ```
 
-Script này nghe đúng event `Enemy.Killed` đã có từ bài 8, không đổi chữ ký và không đụng gì tới hệ tính điểm. Đây là lúc quyết định ở bài 8 trả công: vì event truyền cả object `Enemy`, dropper đọc được `Data` để biết tỉ lệ rơi và đọc được `transform.position` để biết thả đồ ở đâu. Event phát trước khi enemy về pool nên vị trí vẫn đúng.
+`PickupDropper` bắt thẳng static event `Enemy.Killed` (phát ra trước lúc địch về pool nên `enemy.transform.position` vẫn giữ đúng chỗ nó vừa nổ).
 
-Tạo Empty **PickupPool** với prefab `Pickup_Generic`, Prewarm 5, Max Size 30. Tạo Empty **PickupDropper**, nối Pickup Pool và Table:
+Tạo Empty **PickupPool** (`Prefab = Pickup_Generic`, `Prewarm = 5`, `Max Size = 30`) và Empty **PickupDropper**, xong nối `Pickup Pool` cùng `Table` vào nhé:
 
 ![PickupDropper trước khi nối](/images/posts/unity-shmup/09/pickup_05_dropper-before.webp)
 
 ![PickupDropper sau khi nối](/images/posts/unity-shmup/09/pickup_06_dropper-after.webp)
 
-## Bài thử
+## Danh sách kiểm tra
 
-Chạy qua sáu tình huống: hồi máu không vượt Max, khiên chặn được một hit rồi hết hạn đúng lúc, rapid fire trả súng về `Weapon_Laser`, nhặt trùng đi theo đúng timeline ở trên, sau Game Over thì không nhận thêm đồ, và restart xong không còn buff nào sót lại.
-
-Phần random để kiểm tra cuối cùng và phải chơi nhiều ván. Với `dropChance` 0.3, bảy con liên tiếp không rơi gì vẫn là chuyện bình thường về mặt xác suất, nên đừng sửa code sau vài lần thử.
+- Hồi máu không vượt `Max`.
+- Khiên chặn đòn và tắt đúng sau 6 giây.
+- Hết giờ RapidFire tự trả về `Weapon_Laser`.
+- Nhặt trùng làm mới thời hạn đúng timeline.
+- Sau Game Over không nhận thêm đồ; Restart không sót buff cũ.
+- Test xác suất qua nhiều ván (với `dropChance = 0.3`, chuỗi 7 con không rơi vẫn bình thường về mặt xác suất nha).
 
 ## Mã nguồn chặng này
 
-[Tải script bài 9](/downloads/shmup/lesson-09.zip) — chỉ có code và assembly definition, không kèm scene, prefab hay bộ hình trong ảnh. Nâng từ bài trước thì chép đè file cùng đường dẫn.
+[Tải script bài 9](/downloads/shmup/lesson-09.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp thì chép đè file cùng đường dẫn.
 
-Tiếp theo: [Shmup #10](/lab/unity-shmup-10-audio-juice).
+Gameplay cốt lõi đủ rồi, sang bài 10 là phần Bill thích nhất: âm thanh, hit flash, vụ nổ và rung camera cho bắn cực đã tay nha: [Shmup #10](/lab/unity-shmup-10-audio-juice).

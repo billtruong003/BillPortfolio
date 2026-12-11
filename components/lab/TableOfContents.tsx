@@ -1,7 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { PostHeading } from '@/types';
-import { List } from 'lucide-react';
 
 export const TableOfContents = ({ headings, lang = 'en' }: { headings: PostHeading[]; lang?: string }) => {
     const [activeId, setActiveId] = useState<string>('');
@@ -29,26 +28,29 @@ export const TableOfContents = ({ headings, lang = 'en' }: { headings: PostHeadi
     if (headings.length === 0) return null;
 
     return (
-        <nav className="sticky top-24 space-y-1">
-            <div className="flex items-center gap-2 mb-4 pb-3 border-b border-zinc-800">
-                <List size={14} className="text-primary" />
-                <span className="text-xs font-mono text-zinc-400 uppercase tracking-widest">{lang === 'vi' ? 'Trong bài này' : 'On this page'}</span>
+        <nav className="sticky top-24">
+            <div className="mb-3 pb-2.5 border-b border-white/10">
+                <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-[0.2em]">
+                    {lang === 'vi' ? 'Trong bài này' : 'On this page'}
+                </span>
             </div>
-            {headings.map((h) => (
-                <a
-                    key={h.id}
-                    href={`#${h.id}`}
-                    className={`block text-xs transition-all duration-200 py-1 border-l-2 ${
-                        h.level === 3 ? 'pl-6' : 'pl-3'
-                    } ${
-                        activeId === h.id
-                            ? 'border-primary text-primary font-medium'
-                            : 'border-transparent text-zinc-400 hover:text-zinc-300 hover:border-zinc-600'
-                    }`}
-                >
-                    {h.text}
-                </a>
-            ))}
+            <div className="border-l border-white/10 space-y-0.5">
+                {headings.map((h) => (
+                    <a
+                        key={h.id}
+                        href={`#${h.id}`}
+                        className={`block text-xs transition-colors duration-200 py-1.5 -ml-px border-l ${
+                            h.level === 3 ? 'pl-5' : 'pl-3'
+                        } ${
+                            activeId === h.id
+                                ? 'border-primary text-primary font-medium'
+                                : 'border-transparent text-zinc-500 hover:text-zinc-200 hover:border-zinc-500'
+                        }`}
+                    >
+                        {h.text}
+                    </a>
+                ))}
+            </div>
         </nav>
     );
 };

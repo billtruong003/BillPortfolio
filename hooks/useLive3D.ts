@@ -2,25 +2,18 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Live 3D only runs where it is cheap: a desktop-width screen, motion allowed, and hardware WebGL.
- * Phones, reduced motion and software renderers (SwiftShader, llvmpipe — which is also what Lighthouse
- * uses) get no frame loop, and the three.js chunks are never downloaded there.
+ * Enables lightweight raw-Three.js WebGL whenever the browser provides a WebGL context.
+ * Because Hero3D and LiveBackground run on lean raw Three.js (no R3F/Drei overhead),
+ * they run smoothly across desktop GPUs, mobile devices, and embedded webviews alike.
  */
 export const useLive3D = () => {
     const [live, setLive] = useState(false);
 
     useEffect(() => {
-        const wide = window.matchMedia('(min-width: 1024px)').matches;
-        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (!wide || calm) return;
-
-        const gl = document.createElement('canvas').getContext('webgl');
+        const canvas = document.createElement('canvas');
+        const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
         if (!gl) return;
-        const info = gl.getExtension('WEBGL_debug_renderer_info');
-        const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
         gl.getExtension('WEBGL_lose_context')?.loseContext();
-        if (/swiftshader|llvmpipe|software/i.test(renderer)) return;
-
         setLive(true);
     }, []);
 

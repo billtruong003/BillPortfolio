@@ -1,5 +1,6 @@
 'use client';
 import { useEffect } from 'react';
+import { hydrateGlslDemos } from '@/components/shader/hydrateGlslDemos';
 
 const LABELS: Record<string, string> = {
     csharp: 'C#',
@@ -11,6 +12,12 @@ const LABELS: Record<string, string> = {
     typescript: 'TypeScript',
     ts: 'TypeScript',
     hlsl: 'HLSL',
+    glsl: 'GLSL',
+    cpp: 'C++',
+    c: 'C',
+    sql: 'SQL',
+    bash: 'Bash',
+    sh: 'Shell',
     html: 'HTML',
     text: 'Text',
 };
@@ -79,6 +86,8 @@ export const DocEnhancer = ({ rootId }: { rootId: string }) => {
             });
             pre.appendChild(button);
         });
+
+        return hydrateGlslDemos(root);
     }, [rootId]);
 
     return null;

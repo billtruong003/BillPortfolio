@@ -1,63 +1,59 @@
 ---
 title: "Module và pip trong Python"
-description: "Dùng import để lấy code từ module có sẵn, tự viết module riêng, cài thư viện ngoài bằng pip install và tạo môi trường ảo venv cơ bản trong Python."
+description: "Cách tổ chức code với module và import trong Python 3, dùng if __name__ == '__main__', cài thư viện bằng python -m pip và tách môi trường dự án với venv."
 section: "Công cụ"
 order: 21
-tags: ["module", "import", "pip", "venv"]
-image: /images/docs/python/module-va-pip.webp
-imageIdea: "Nhân vật anime đang nhận một thùng hàng từ con chim giao hàng, trên thùng in chữ 'pip install', bên cạnh là balo đã có sẵn mấy túi nhỏ ghi 'random', 'math', 'json'."
-imagePrompt: "Edit this image: the character is receiving a delivery crate from a cute delivery bird. The crate is stamped 'pip install'. Next to the character is a backpack with small pouches labeled 'random', 'math', 'json'. Keep the original art style, 16:9."
+tags: ["module", "import", "pip", "venv", "requirements", "python"]
 ---
 
-Module là một file Python chứa code để file khác dùng lại. Python có sẵn hàng trăm module (tung xúc xắc, xử lý thời gian, đọc JSON), cộng đồng còn viết thêm hàng trăm nghìn thư viện khác cài qua `pip`. Biết cách lấy code có sẵn thì bạn không phải tự viết lại những thứ người khác đã làm tốt.
+Lý do lớn nhất khiến Python cực kỳ mạnh cho automation, viết tool CLI hay xử lý dữ liệu là câu "batteries included": cài xong Python là bạn đã có sẵn hàng trăm module chuẩn trong máy (đọc JSON, thao tác đường dẫn, tạo số ngẫu nhiên, xử lý thời gian...). Chưa đủ thì cài thêm thư viện ngoài từ PyPI qua `pip`. Biết cách tận dụng hệ sinh thái này giúp bạn tiết kiệm hàng giờ viết lại những thứ người khác đã tối ưu sẵn.
 
-## import module có sẵn
+## `import` module từ thư viện chuẩn
 
-Module `random` dùng cho mọi thứ ngẫu nhiên trong game:
+Mỗi file `.py` trong Python được xem là một **module**. Để dùng module có sẵn như `random`:
 
 ```python
 import random
 
-damage = random.randint(10, 20)   # số nguyên từ 10 tới 20, tính cả hai đầu
+damage = random.randint(10, 20)   # số nguyên từ 10 đến 20 (tính cả hai đầu)
 loot = random.choice(["Kiếm", "Khiên", "Vàng"])
 print(damage, loot)  # ví dụ: 14 Khiên
 ```
 
-Sau `import random`, gọi hàm trong module bằng `random.tên_hàm`. Mỗi lần chạy ra kết quả khác nhau.
-
-Muốn gọi tên hàm trực tiếp, dùng `from ... import`:
+Nếu chỉ cần một vài hàm cụ thể và muốn gọi ngắn gọn hơn, dùng `from ... import`:
 
 ```python
 from random import randint, choice
 
-crit = randint(1, 100) <= 15
-print(crit)  # True hoặc False
+is_crit = randint(1, 100) <= 15
+print(is_crit)
 ```
 
-Đặt tên ngắn cho module bằng `as`:
+Còn khi tên module hơi dài, bạn đặt bí danh bằng `as`:
 
 ```python
 import datetime as dt
+
 print(dt.date.today())  # ví dụ: 2026-09-27
 ```
 
-Vài module có sẵn hay dùng: `random`, `math`, `time`, `datetime`, `json`, `os`, `pathlib`, `csv`.
+Một số module chuẩn anh em sẽ đụng gần như mỗi tuần: `pathlib`, `json`, `csv`, `random`, `math`, `datetime`, `subprocess`, `argparse`.
 
-> **Lỗi hay gặp:** đặt tên file của bạn trùng tên module. File tên `random.py` mà trong đó viết `import random`, Python sẽ import chính file đó thay vì module chuẩn, rồi báo `AttributeError: module 'random' has no attribute 'randint'`. Đổi tên file thành `dice.py` chẳng hạn, và xóa thư mục `__pycache__` nếu có.
+> **Lỗi hay gặp:** Đặt tên file trùng với tên module chuẩn. Nếu bạn tạo một file tên là `random.py` rồi bên trong gõ `import random`, Python sẽ import ngược lại chính file của bạn thay vì module chuẩn, dẫn tới `AttributeError: module 'random' has no attribute 'randint'`. Đổi tên file (ví dụ `dice_roller.py`) và xóa thư mục `__pycache__` sinh ra cạnh đó là hết ngay.
 
-## Tự viết module
+## Tự tách code thành nhiều module
 
-Mọi file `.py` đều là module. Tách code thành nhiều file khi chương trình dài ra. Tạo hai file cùng thư mục:
+Khi script vượt quá 150-200 dòng, gom mọi thứ vào một file bắt đầu khó tìm. Bạn chỉ cần tách các hàm liên quan ra một file `.py` khác trong cùng thư mục rồi `import` theo tên file (bỏ đuôi `.py`).
 
 `combat.py`:
 
 ```python
 BASE_CRIT = 1.5
 
-def calc_damage(attack, defense):
+def calc_damage(attack: int, defense: int) -> int:
     return max(attack - defense, 1)
 
-def crit_damage(damage):
+def crit_damage(damage: int) -> int:
     return int(damage * BASE_CRIT)
 ```
 
@@ -66,77 +62,86 @@ def crit_damage(damage):
 ```python
 import combat
 
-damage = combat.calc_damage(50, 20)
-print(damage)                       # 30
-print(combat.crit_damage(damage))   # 45
-print(combat.BASE_CRIT)             # 1.5
+dmg = combat.calc_damage(50, 20)
+print(dmg)                       # 30
+print(combat.crit_damage(dmg))   # 45
+print(combat.BASE_CRIT)          # 1.5
 ```
 
-Chạy `python main.py`. Tên module là tên file bỏ đuôi `.py`.
+Chạy `python main.py` trong cùng thư mục chứa hai file là chạy mượt.
 
-## if __name__ == "__main__"
+## Ý nghĩa của `if __name__ == "__main__":`
 
-Khi `import combat`, Python chạy **toàn bộ** file `combat.py`. Nếu trong đó có dòng `print` để thử hàm, nó sẽ in ra cả khi bạn chỉ muốn import.
+Khi `main.py` chạy dòng `import combat`, Python thực thi **toàn bộ** mã nguồn cấp ngoài cùng bên trong `combat.py`. Nếu bạn để vài dòng `print(...)` thử nghiệm ở cuối `combat.py`, chúng sẽ tự động in lung tung mỗi lần file khác import `combat`.
 
-Cách tách: đặt code chạy thử dưới dòng kiểm tra này.
+Giải pháp chuẩn là bọc đoạn code chạy thử vào khối `if __name__ == "__main__":`:
 
 ```python
-def calc_damage(attack, defense):
+def calc_damage(attack: int, defense: int) -> int:
     return max(attack - defense, 1)
 
 if __name__ == "__main__":
-    print(calc_damage(50, 20))  # chỉ chạy khi gõ python combat.py
+    # Chỉ chạy khi gõ trực tiếp: python combat.py
+    print("Test:", calc_damage(50, 20))
 ```
 
-Chạy trực tiếp `python combat.py` thì `__name__` là `"__main__"`, khối dưới chạy. Bị import từ file khác thì `__name__` là `"combat"`, khối dưới bị bỏ qua.
+Khi chạy trực tiếp `python combat.py`, biến đặc biệt `__name__` có giá trị `"__main__"`. Còn khi bị file khác `import`, `__name__` mang tên module (`"combat"`), nên khối test bên dưới được bỏ qua gọn gàng.
 
-## Cài thư viện ngoài bằng pip
+## Cài thư viện ngoài với `pip`
 
-`pip` là công cụ cài thư viện đi kèm Python. Thư viện lấy từ PyPI, kho thư viện chung của Python. Ví dụ cài `pygame` để làm game 2D:
+`pip` tải thư viện từ kho PyPI (ví dụ `pillow` để xử lý ảnh hàng loạt, `requests` để gọi API, `rich` để in terminal đẹp mắt):
 
 ```bash
-python -m pip install pygame
+python -m pip install pillow
 ```
 
-Viết `python -m pip` thay vì chỉ `pip` để chắc chắn thư viện được cài vào đúng bản Python mà lệnh `python` đang dùng. Máy có nhiều bản Python thì hay bị lệch chỗ này.
+Bill luôn khuyên anh em gõ `python -m pip` thay vì gõ trơn `pip`. Trên máy Windows cài nhiều phiên bản Python, lệnh `pip` rời đôi khi cài thư viện vào một bản Python khác với bản mà `python` đang chạy, dẫn tới lỗi rất khó chịu là cài xong vẫn báo `ModuleNotFoundError`.
 
-Vài lệnh pip khác:
+Một vài lệnh quản lý gói cơ bản:
 
 ```bash
-python -m pip list                 # xem đã cài gì
-python -m pip install --upgrade pygame
-python -m pip uninstall pygame
+python -m pip list                    # xem danh sách thư viện đã cài
+python -m pip install --upgrade pillow
+python -m pip uninstall pillow
 ```
 
-> **Lỗi hay gặp:** `ModuleNotFoundError: No module named 'pygame'`. Hoặc là chưa cài, hoặc cài vào một bản Python khác với bản đang chạy file. Trong VS Code, kiểm tra góc dưới bên phải xem đang chọn Python nào, bấm vào để đổi.
+## Cô lập từng dự án bằng môi trường ảo (`venv`)
 
-## venv: môi trường ảo
-
-Cài mọi thư viện chung vào một chỗ thì lâu dần sẽ loạn: project A cần bản cũ, project B cần bản mới. Môi trường ảo (virtual environment) là một thư mục chứa Python và thư viện riêng cho từng project.
-
-Tạo và bật venv trong thư mục project trên Windows:
+Nếu dự án A cần `pillow` bản 9 còn dự án B cần bản 11, cài chung tất cả vào Python hệ thống sẽ sớm gây xung đột. Thói quen chuẩn khi bắt đầu bất kỳ dự án Python nào là tạo một môi trường ảo `.venv` nằm gọn trong thư mục dự án:
 
 ```bash
+# Tạo môi trường ảo
 python -m venv .venv
-.venv\Scripts\activate
 ```
 
-Bật xong, đầu dòng terminal hiện `(.venv)`. Mọi lệnh `pip install` lúc này chỉ cài vào project đó. Tắt bằng lệnh `deactivate`.
+Kích hoạt môi trường ảo theo hệ điều hành bạn đang dùng:
 
-Nếu PowerShell báo `running scripts is disabled on this system` khi activate, dùng Command Prompt thay cho PowerShell, hoặc để VS Code tự bật: mở thư mục project, bấm `Ctrl+Shift+P`, chọn **Python: Select Interpreter** rồi chọn bản trong `.venv`.
+```bash
+# Windows (Command Prompt)
+.venv\Scripts\activate.bat
 
-Lưu danh sách thư viện để người khác cài lại giống hệt:
+# Windows (PowerShell)
+.venv\Scripts\Activate.ps1
+
+# macOS / Linux
+source .venv/bin/activate
+```
+
+Kích hoạt thành công, đầu dòng terminal sẽ hiện tiền tố `(.venv)`. Từ lúc này mọi lệnh `python -m pip install` chỉ cài vào riêng `.venv` của dự án đó. Muốn thoát môi trường ảo, gõ `deactivate`.
+
+Nếu PowerShell trên Windows báo lỗi chặn chạy script (`running scripts is disabled on this system`), bạn có thể chuyển sang Command Prompt, hoặc mở thư mục dự án trong VS Code, nhấn `Ctrl + Shift + P`, tìm **Python: Select Interpreter** rồi chọn thẳng file Python nằm trong `.venv` là VS Code tự kích hoạt cho bạn.
+
+Khi muốn chia sẻ dự án cho đồng đội hoặc đưa lên Git, xuất danh sách thư viện ra file `requirements.txt` (nhớ thêm `.venv/` vào `.gitignore`, không bao giờ commit cả thư mục `.venv` lên Git):
 
 ```bash
 python -m pip freeze > requirements.txt
+# Ở máy khác, tạo .venv mới rồi cài lại đúng y hệt:
 python -m pip install -r requirements.txt
 ```
 
-Thư mục `.venv` không đưa lên Git, chỉ đưa `requirements.txt`.
+## Thực hành nhanh
 
-## Bài tập
-
-Tạo file `loot.py` có hàm `roll_chest()` trả về một món ngẫu nhiên trong `["Vàng", "Bình máu", "Kiếm hiếm"]`. Trong `main.py`, import hàm đó, gọi 3 lần và in kết quả. Thêm đoạn thử trong `loot.py` sao cho nó không in gì khi bị import.
+Tạo file `loot.py` chứa hàm `roll_chest()` trả về ngẫu nhiên một món trong `["Vàng", "Bình máu", "Kiếm hiếm"]`, kèm đoạn test trong `if __name__ == "__main__":`. Sau đó tạo `main.py` import `roll_chest`, gọi 3 lần và kiểm chứng rằng đoạn test của `loot.py` không bị chạy kèm.
 
 <details>
 <summary>Xem đáp án</summary>
@@ -146,11 +151,11 @@ Tạo file `loot.py` có hàm `roll_chest()` trả về một món ngẫu nhiên
 ```python
 import random
 
-def roll_chest():
+def roll_chest() -> str:
     return random.choice(["Vàng", "Bình máu", "Kiếm hiếm"])
 
 if __name__ == "__main__":
-    print("Thử:", roll_chest())
+    print("Chạy thử loot.py:", roll_chest())
 ```
 
 `main.py`:
@@ -158,12 +163,8 @@ if __name__ == "__main__":
 ```python
 from loot import roll_chest
 
-for _ in range(3):
-    print(roll_chest())
-# ví dụ:
-# Bình máu
-# Vàng
-# Bình máu
+for i in range(1, 4):
+    print(f"Rương {i}: {roll_chest()}")
 ```
 
 </details>

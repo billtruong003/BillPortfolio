@@ -3,60 +3,37 @@ import { localizePosts } from './post-localization';
 
 export interface Series {
     id: string;
+    code: string;
     name: string;
-    icon: string;
     description: string;
-    color: string;
     nameEn?: string;
     descriptionEn?: string;
 }
 
 export const SERIES_CONFIG: Series[] = [
     {
-        id: 'unity',
-        name: 'Unity Cho Người Mới',
-        icon: '🎮',
-        description: 'GameObject, Scripting, Physics, UI và Design Patterns',
-        color: '#00B894',
-    },
-    {
-        id: 'swift',
-        name: 'Swift & SwiftUI',
-        icon: '🍎',
-        description: 'Lập trình iOS với Swift và SwiftUI framework',
-        color: '#F05138',
+        id: 'shader',
+        code: 'URP · HLSL',
+        nameEn: 'Shader & Rendering (URP)',
+        descriptionEn: 'Production Unity 6 URP shaders written in HLSL from scratch: cel shading, stylized water, multi-shape dissolve, and live WebGL GLSL step previews.',
+        name: 'Shader & Rendering (URP)',
+        description: 'Viết shader URP thực chiến bằng HLSL: cel shading, nước stylized, dissolve đa hình và bản render GLSL chạy trực tiếp từng bước.',
     },
     {
         id: 'shmup',
+        code: 'UNITY 6 · 2D',
         nameEn: 'Build a shoot ’em up with Unity 6',
-        descriptionEn: 'Twelve complete lessons: from a 2D scene to movement, combat, waves, pickups, feedback, and a playable Web build.',
+        descriptionEn: 'Twelve build-along lessons from empty scene to playable WebGL: Input System, object pooling, ScriptableObject waves, pickups, and HLSL hit-flash.',
         name: 'Làm game bắn máy bay với Unity 6',
-        icon: '🚀',
-        description: 'Dựng một game shoot \'em up từ scene trống tới build WebGL: Input System, pool, ScriptableObject, HUD, shader',
-        color: '#4C6EF5',
+        description: '12 bài từ scene trống tới bản WebGL chơi được: Input System, Object Pool, ScriptableObject, HUD và shader hit-flash.',
     },
     {
         id: 'platformer',
+        code: 'UNITY 6 · PIXEL',
         nameEn: 'Build a pixel-art platformer with Unity 6',
-        descriptionEn: 'Seventeen lessons from a single sprite to a playable Web build: tilemaps, jump feel measured rather than guessed, ScriptableObject characters, enemies, a boss, juice, and how to find the bugs Unity never reports.',
+        descriptionEn: 'Seventeen lessons from one sprite to a playable Web build: Rule Tiles, math-driven jump feel, ScriptableObject enemies, a boss fight, and silent-bug auditing.',
         name: 'Làm game platformer pixel art với Unity 6',
-        icon: '🏃',
-        description: 'Mười bảy bài từ một sprite tới build WebGL: tilemap, cú nhảy tính bằng công thức, ScriptableObject, địch, boss, juice, và cách tự tìm lỗi Unity không báo',
-        color: '#2FB37A',
-    },
-    {
-        id: 'csharp',
-        name: 'C# cho người mới làm game',
-        icon: '💻',
-        description: 'Nền tảng C# trước khi vào Unity: biến, vòng lặp, collection, hàm, OOP, LINQ và delegate',
-        color: '#68217A',
-    },
-    {
-        id: 'shader',
-        name: 'Shader & Rendering',
-        icon: '🎨',
-        description: 'HLSL, URP và các kỹ thuật shader dùng trong game thật',
-        color: '#FFB84D',
+        description: '17 bài từ một sprite tới build WebGL: Rule Tile, cú nhảy tính bằng công thức, ScriptableObject, boss và công cụ bắt lỗi ngầm.',
     },
 ];
 

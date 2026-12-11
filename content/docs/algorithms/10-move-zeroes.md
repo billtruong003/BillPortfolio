@@ -1,27 +1,24 @@
 ---
-title: "Move Zeroes: dồn số 0 về cuối mảng tại chỗ"
-description: "Dồn mọi số 0 về cuối mảng mà vẫn giữ thứ tự các số còn lại, không tạo mảng mới: dùng hai con trỏ đọc và ghi O(n), giải bằng C# và Python."
+title: "Move Zeroes: dồn số 0 về cuối mảng tại chỗ bằng con trỏ đọc và ghi"
+description: "Kỹ thuật hai con trỏ đọc/ghi (read & write) giải bài Move Zeroes trong O(n) thời gian và O(1) bộ nhớ, giải thích bất biến vòng lặp và tránh lỗi sửa list khi duyệt bằng C# và Python."
 section: "Mảng và bảng băm"
 order: 10
 difficulty: "Dễ"
-tags: ["mảng", "hai con trỏ", "tại chỗ", "phỏng vấn"]
-image: /images/docs/algorithms/move-zeroes.webp
-imageIdea: "Nhân vật anime mở giao diện kho đồ lộn xộn có ô trống xen giữa, bấm nút 'Sort', các món đồ trượt sang trái theo đúng thứ tự cũ còn ô trống dồn hết về cuối hàng."
-imagePrompt: "Edit this image: the character presses a big 'Sort' button on a floating game inventory panel. A row of item slots shows potions, a sword and a shield sliding to the left in order, while empty slots gather at the right end. Keep the original art style, 16:9."
+tags: ["move zeroes", "mảng", "hai con trỏ", "in-place", "phỏng vấn"]
 ---
 
-Cho một mảng số nguyên. Dồn mọi số 0 về cuối mảng, các số khác 0 giữ nguyên thứ tự ban đầu. Phải làm **tại chỗ**, tức là sửa ngay trên mảng đã cho, không tạo mảng mới.
+Khi chơi game nhập vai, sau vài lượt bán đồ hoặc dùng bình máu, rương đồ thường bị lủng lỗ chỗ bởi các ô trống nằm xen kẽ giữa vật phẩm. Lúc người chơi bấm nút "Dọn rương", game cần dồn toàn bộ món đồ sang bên trái theo **đúng thứ tự ban đầu**, còn các ô trống dồn hết về phía cuối. Vì thao tác này chạy trực tiếp trên mảng kho đồ của người chơi, ta không muốn cấp phát hẳn một mảng mới mỗi lần bấm nút.
+
+Đó là bài toán **Move Zeroes**: cho mảng số nguyên `nums`, hãy di chuyển toàn bộ các số `0` về cuối mảng sao cho các số khác `0` vẫn giữ nguyên thứ tự tương đối. Bắt buộc sửa **tại chỗ (in-place)**, không tạo mảng bản sao.
 
 ```text
 Đầu vào: nums = [0, 1, 0, 3, 12]
-Sau khi gọi: nums = [1, 3, 12, 0, 0]
+Kết quả: nums = [1, 3, 12, 0, 0]
 ```
 
-**Trong game:** kho đồ có các ô trống xen giữa (số 0). Nút "Sắp xếp" dồn đồ lên đầu theo đúng thứ tự nhặt, ô trống xuống cuối. Kho đồ nằm trong bộ nhớ của người chơi, không nên tạo bản sao mỗi lần bấm.
+## Vì sao cách dùng mảng phụ không qua được vòng kiểm duyệt
 
-## Cách dễ nghĩ: mảng phụ
-
-Tạo mảng mới, chép các số khác 0 vào trước, phần còn lại để 0, rồi chép ngược về mảng gốc.
+Nếu tạm quên ràng buộc tại chỗ, ai cũng có thể viết cực nhanh trong vài dòng: lọc hết số khác 0 sang một mảng mới, chèn thêm số 0 cho đủ độ dài rồi chép đè ngược lại vào `nums`.
 
 ```csharp tab
 void MoveZeroes(int[] nums)
@@ -40,16 +37,18 @@ def move_zeroes(nums):
     nums[:] = non_zero + [0] * (len(nums) - len(non_zero))
 ```
 
-Độ phức tạp: thời gian **O(n)**, bộ nhớ **O(n)**. Kết quả đúng, nhưng vi phạm yêu cầu tại chỗ.
+Thời gian là **O(n)** nhưng bộ nhớ phụ cũng đội lên **O(n)**, vi phạm trực tiếp yêu cầu in-place của đề.
 
-## Cách tối ưu: con trỏ đọc và con trỏ ghi
+## Kỹ thuật hai con trỏ cùng chiều: `read` và `write`
 
-Dùng hai biến vị trí:
+Ở bài [Valid Palindrome](/docs/algorithms/palindrome-hai-con-tro), ta đặt hai con trỏ ở hai đầu rồi cho đi ngược chiều vào giữa. Lần này, ta dùng một biến thể khác cực kỳ phổ biến của Two Pointers: **hai con trỏ cùng xuất phát từ đầu mảng và chạy cùng chiều**.
 
-- `read` đi qua từng phần tử.
-- `write` chỉ vào ô tiếp theo sẽ nhận một số khác 0.
+Mỗi con trỏ gánh đúng một trách nhiệm tách biệt:
 
-Mỗi khi `read` gặp số khác 0, đổi chỗ `nums[read]` với `nums[write]`, rồi tăng `write`. Các số 0 bị đổi dần về phía sau. Vì `write` không bao giờ vượt `read`, thứ tự các số khác 0 được giữ nguyên.
+- `read`: chạy đều qua từng phần tử từ `0` đến cuối mảng để đi tìm những số khác `0`.
+- `write`: đứng chờ ở vị trí tiếp theo cần đặt một số khác `0`.
+
+Mỗi khi `read` bắt gặp một số khác `0`, ta **đổi chỗ (swap)** `nums[read]` với `nums[write]`, rồi đẩy `write` tiến lên 1 ô. Điều kỳ diệu nằm ở **bất biến của vòng lặp (loop invariant)**: tại mọi thời điểm, tất cả các ô đứng trước `write` đều là số khác `0` và giữ đúng thứ tự ban đầu, còn đoạn nằm giữa `write` và `read` toàn là số `0`.
 
 ```csharp tab
 void MoveZeroes(int[] nums)
@@ -75,40 +74,44 @@ def move_zeroes(nums):
             write += 1
 ```
 
-Dòng `(nums[write], nums[read]) = (nums[read], nums[write]);` là cách đổi chỗ hai phần tử bằng tuple trong C#, không cần biến tạm. Python viết tương tự.
+Mẹo cú pháp nhỏ: trong C# hiện đại, dòng `(nums[write], nums[read]) = (nums[read], nums[write]);` dùng tuple deconstruction để hoán đổi hai giá trị gọn y hệt Python, không cần khai báo biến `temp` nữa.
 
-Chạy tay với `[0, 1, 0, 3, 12]`:
+Chạy tay với `[0, 1, 0, 3, 12]` để nhìn rõ các số `0` tự trượt dần về cuối:
 
-| read | nums[read] | write trước | Việc làm | Mảng sau bước |
+| `read` | `nums[read]` | `write` trước bước | Hành động | Mảng sau bước |
 |---|---|---|---|---|
-| 0 | 0 | 0 | bỏ qua | [0, 1, 0, 3, 12] |
-| 1 | 1 | 0 | đổi ô 0 và ô 1, write = 1 | [1, 0, 0, 3, 12] |
-| 2 | 0 | 1 | bỏ qua | [1, 0, 0, 3, 12] |
-| 3 | 3 | 1 | đổi ô 1 và ô 3, write = 2 | [1, 3, 0, 0, 12] |
-| 4 | 12 | 2 | đổi ô 2 và ô 4, write = 3 | [1, 3, 12, 0, 0] |
+| 0 | `0` | 0 | Bỏ qua | `[0, 1, 0, 3, 12]` |
+| 1 | `1` | 0 | Đổi ô 0 và ô 1, `write = 1` | `[1, 0, 0, 3, 12]` |
+| 2 | `0` | 1 | Bỏ qua | `[1, 0, 0, 3, 12]` |
+| 3 | `3` | 1 | Đổi ô 1 và ô 3, `write = 2` | `[1, 3, 0, 0, 12]` |
+| 4 | `12` | 2 | Đổi ô 2 và ô 4, `write = 3` | `[1, 3, 12, 0, 0]` |
 
-Độ phức tạp: thời gian **O(n)**, bộ nhớ **O(1)**.
+Thời gian chạy đạt **O(n)** và bộ nhớ phụ chỉ đúng **O(1)**.
 
-> **Lỗi hay gặp:** xóa số 0 ngay trong lúc duyệt Python, kiểu `for x in nums: if x == 0: nums.remove(x)`. Xóa phần tử làm các phần tử sau dồn lên, vòng lặp nhảy qua mất một phần tử, nên với `[0, 0, 1]` bạn vẫn còn sót số 0. C# thì chặn luôn: sửa `List` trong `foreach` văng `InvalidOperationException: Collection was modified`. Lỗi thứ hai hay gặp ở Python là viết `nums = ...` trong hàm: lệnh này chỉ gán lại biến cục bộ, mảng của người gọi không đổi. Muốn sửa tại chỗ phải gán qua `nums[:] = ...` hoặc gán từng ô.
+## Hai cái bẫy ngôn ngữ rất dễ dính
 
-## Khi đi phỏng vấn
+> **Lỗi hay gặp 1 (vừa duyệt vừa xóa):** bên Python, một số bạn viết `for x in nums: if x == 0: nums.remove(x)` rồi nối số 0 vào cuối. Khi xóa phần tử ngay trong lúc lặp, toàn bộ các phần tử phía sau bị trượt lùi về trước một ô khiến vòng `for` nhảy cóc qua phần tử tiếp theo, nên với `[0, 0, 1]` số `0` thứ hai sẽ bị bỏ sót. Bên C# thì runtime chặn thẳng tay: sửa `List` trong lúc chạy `foreach` sẽ ném `InvalidOperationException: Collection was modified`.
 
-- Nói ra bất biến của vòng lặp: mọi ô trước `write` đều khác 0 và đúng thứ tự. Đây là cách chứng minh code đúng mà người phỏng vấn thích nghe.
-- Nếu được hỏi cách giảm số lần ghi: chỉ đổi chỗ khi `read != write`. Mảng không có số 0 nào thì không phải ghi lần nào.
+> **Lỗi hay gặp 2 (gán lại biến cục bộ ở Python):** viết `nums = non_zero + zeros` bên trong hàm không hề sửa mảng gốc của người gọi, nó chỉ trỏ tên biến cục bộ `nums` sang một list mới. Muốn sửa trực tiếp nội dung list gốc trong Python, anh em phải gán từng ô `nums[i] = ...` hoặc gán slice `nums[:] = ...`.
 
-## Bài tập
+## Tối ưu nhỏ ghi điểm trên bàn phỏng vấn
 
-Xóa mọi phần tử bằng `val` khỏi mảng tại chỗ và trả về số phần tử còn lại `k`. `k` ô đầu của mảng phải chứa các phần tử được giữ lại; thứ tự của chúng và phần sau ô `k` không quan trọng. Trong game: vứt hết một loại đồ rác khỏi kho.
+- Khi giải thích code, hãy chủ động phát biểu **bất biến vòng lặp**: *"sau mỗi bước, đoạn `[0, write)` luôn chứa các phần tử khác 0 đúng thứ tự, còn đoạn `[write, read]` chứa toàn số 0"*. Nói được câu này chứng tỏ bạn không đoán mò mà chứng minh được code chắc chắn đúng.
+- Nếu người phỏng vấn hỏi: *"Mảng đầu vào hầu như không có số 0 nào, làm sao giảm số lần ghi bộ nhớ thừa?"* Hãy thêm đúng một điều kiện `if (read != write)` trước khi swap! Khi chưa gặp số 0 nào, `read` và `write` luôn bằng nhau nên máy sẽ không phải tự đổi chỗ một phần tử với chính nó.
+
+## Bài tập cùng khuôn: lọc bỏ một giá trị khỏi mảng
+
+Trong game, người chơi muốn vứt sạch toàn bộ món đồ rác có mã `val` ra khỏi kho đồ `nums` tại chỗ. Hãy viết hàm xóa mọi phần tử bằng `val` ngay trên mảng `nums` và trả về số lượng phần tử còn giữ lại `k`. Miễn sao `k` ô đầu tiên chứa đúng các phần tử khác `val`, phần nằm sau vị trí `k` mang giá trị gì không quan trọng.
 
 ```text
 Đầu vào: nums = [3, 2, 2, 3], val = 3
-Đầu ra:  2, và nums bắt đầu bằng [2, 2]
+Đầu ra:  2   (và 2 ô đầu của nums là [2, 2])
 ```
 
 <details>
 <summary>Xem đáp án</summary>
 
-Cùng khuôn đọc và ghi: chép phần tử khác `val` vào vị trí `write`. Không cần đổi chỗ vì phần sau `k` không quan trọng. Thời gian O(n), bộ nhớ O(1).
+Vẫn là cặp con trỏ `read` và `write` quen thuộc. Thậm chí lần này còn nhẹ hơn Move Zeroes: vì đề không quan tâm phần đuôi sau chỉ số `k`, ta chỉ cần ghi đè `nums[write] = nums[read]` chứ không cần swap. Thời gian O(n), bộ nhớ O(1).
 
 ```csharp tab
 int RemoveElement(int[] nums, int val)

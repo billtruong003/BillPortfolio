@@ -1,16 +1,18 @@
 ---
-title: "Number of Islands: đếm đảo và tô vùng (flood fill)"
-description: "Đếm số vùng đất liền trên lưới bằng flood fill, viết theo DFS đệ quy và BFS dùng hàng đợi, kèm lỗi tràn stack khi đệ quy quá sâu, giải bằng C# và Python."
+title: "Number of Islands: đếm đảo và thuật toán tô loang (Flood Fill)"
+description: "Giải bài toán đếm số đảo (Number of Islands) và tìm cụm ô liên thông trong game tilemap, Match-3 bằng Flood Fill: so sánh DFS đệ quy và BFS hàng đợi tránh tràn stack trong C# và Python."
 section: "Đồ thị và lưới"
 order: 19
 difficulty: "Trung bình"
-tags: ["DFS", "BFS", "flood fill", "lưới", "phỏng vấn"]
-image: /images/docs/algorithms/dem-dao-flood-fill.webp
-imageIdea: "Nhân vật anime cầm xô sơn khổng lồ đổ xuống bản đồ quần đảo trong game khám phá, sơn loang kín một hòn đảo rồi dừng ở mép nước, bên cạnh là bảng đếm ghi Đảo: 3."
-imagePrompt: "Edit this image: the character holds a giant paint bucket and pours bright paint onto a top-down island map in an exploration game, the paint fills exactly one island and stops at the water's edge, a wooden sign nearby reads 'ISLANDS: 3'. Keep the original art style, 16:9."
+tags: ["dfs", "bfs", "flood fill", "tilemap", "lưới", "phỏng vấn"]
 ---
 
-Cho lưới gồm `1` là đất và `0` là nước. Các ô đất nối với nhau theo cạnh (lên, xuống, trái, phải) tạo thành một đảo. Đếm số đảo trên lưới.
+Khi làm game, bạn sẽ gặp cùng một câu hỏi lặp đi lặp lại dưới nhiều vỏ bọc khác nhau:
+- Trong game sinh tồn có bản đồ tạo ngẫu nhiên (procedural tilemap), có bao nhiêu hòn đảo tách biệt trên đại dương?
+- Trong game giải đố Match-3, viên ngọc người chơi vừa bấm đang nối liền với bao nhiêu viên cùng màu xung quanh?
+- Trong công cụ vẽ bản đồ, bấm công cụ "Xô sơn" (Paint Bucket) thì vùng gạch nào sẽ đổi màu?
+
+Tất cả đều xoay quanh bài toán kinh điển **Number of Islands**: cho lưới 2D gồm `'1'` là đất liền và `'0'` là mặt nước. Các ô đất kề nhau theo 4 cạnh (lên, xuống, trái, phải) ghép thành một hòn đảo. Hãy đếm xem có bao nhiêu hòn đảo trên bản đồ.
 
 ```text
 Đầu vào:
@@ -22,21 +24,20 @@ Cho lưới gồm `1` là đất và `0` là nước. Các ô đất nối với
 Đầu ra: 3
 ```
 
-**Trong game:** game match-3 dùng đúng thuật toán này để tìm cụm viên đá cùng màu nối nhau, cụm nào đủ 3 viên trở lên thì nổ.
+## Ý tưởng Xô Sơn (Flood Fill): Gặp đất là nhấn chìm cả đảo
 
-## Ý tưởng: gặp đất thì tô cả đảo
+Nếu cố nhìn từng ô rồi đối chiếu xem hàng xóm trên/trái đã thuộc đảo nào chưa, code sẽ rất rối và cực dễ đếm trùng khi một hòn đảo có hình chữ U hoặc chữ L.
 
-Người mới hay đếm số ô đất, hoặc cố so từng ô với hàng xóm để đoán ô nào thuộc đảo nào. Cách đó rối và dễ đếm trùng. Cách đúng gọi là flood fill (tô loang), giống công cụ xô sơn trong phần mềm vẽ:
+Cách làm thanh lịch hơn nhiều là **Flood Fill (tô loang)**:
+1. Quét từng ô từ trên xuống dưới, từ trái sang phải.
+2. Hễ bước trúng một ô `'1'`, ta biết mình vừa khám phá ra một hòn đảo mới, lập tức tăng biến `count` thêm `1`.
+3. Ngay tại đó, thả một "xô sơn" loang ra toàn bộ các ô đất liền kề với nó và đổi tất cả `'1'` thành `'0'` (tưởng tượng như nhấn chìm cả hòn đảo xuống biển sau khi đã ghi sổ). Nhờ vậy, khi vòng lặp quét qua những ô còn lại của đảo này, chúng đều đã là `'0'` nên không bao giờ bị đếm lần hai.
 
-1. Duyệt từng ô của lưới.
-2. Gặp ô đất chưa tô thì tăng biến đếm lên 1.
-3. Từ ô đó tô loang ra mọi ô đất nối liền, đánh dấu là đã tô. Cả đảo sẽ không bị đếm lại lần nữa.
+Mỗi ô trên bản đồ chỉ bị ghé và tô đúng một lần, nên tổng thời gian luôn là **O(R x C)** với `R`, `C` là kích thước lưới.
 
-Ở đây ta đánh dấu bằng cách đổi `1` thành `0`, gọi là "nhấn chìm" đảo. Mỗi ô được tô tối đa một lần, nên thời gian **O(R × C)** với `R`, `C` là số hàng và số cột.
+## Cách 1: DFS đệ quy (Cực ngắn gọn cho bảng trắng)
 
-## Cách 1: DFS đệ quy
-
-DFS (duyệt theo chiều sâu) viết bằng đệ quy rất gọn: tô ô hiện tại rồi gọi lại chính nó cho bốn ô kề.
+Viết hàm tô loang `Sink` bằng DFS đệ quy rất tự nhiên: nếu ô hiện tại ra ngoài biên hoặc không phải đất thì dừng; ngược lại đổi nó thành `'0'` rồi gọi đệ quy cho 4 ô xung quanh.
 
 ```csharp tab
 int CountIslands(char[][] grid)
@@ -98,21 +99,21 @@ game_map = [list("11000"), list("11000"), list("00100"), list("00011")]
 print(count_islands(game_map))  # 3
 ```
 
-Với ví dụ trên, biến đếm tăng ở ba chỗ:
+Kiểm tra nhanh 3 lần biến đếm tăng trên lưới ví dụ:
 
-| Ô bắt đầu (hàng, cột) | Các ô bị nhấn chìm | count |
+| Ô phát hiện đầu tiên | Toàn bộ ô bị nhấn chìm cùng đợt | count |
 |---|---|---|
 | (0, 0) | (0, 0), (1, 0), (1, 1), (0, 1) | 1 |
 | (2, 2) | (2, 2) | 2 |
 | (3, 3) | (3, 3), (3, 4) | 3 |
 
-Ô (2, 2) và (3, 3) chỉ chạm nhau ở góc, không chung cạnh, nên là hai đảo riêng.
+Chú ý ô `(2, 2)` và ô `(3, 3)` chỉ chạm chéo ở góc, không chung cạnh ngang hay dọc nên được tính là hai hòn đảo độc lập.
 
-> **Lỗi hay gặp:** đệ quy quá sâu. Một bản đồ 1000 x 1000 toàn đất khiến `Sink` gọi lồng nhau tới cả triệu tầng. Python dừng ở khoảng 1000 tầng với `RecursionError: maximum recursion depth exceeded`. C# thì văng `StackOverflowException`, lỗi này không bắt được bằng `try/catch`, chương trình tắt luôn. Bản đồ nhỏ thì đệ quy ổn, bản đồ lớn phải chuyển sang cách 2.
+> **Khi nào DFS đệ quy làm sập game?** Bản đồ tilemap nhỏ 50 x 50 thì DFS chạy rất êm. Nhưng hãy thử ném vào một bản đồ thế giới mở 1000 x 1000 toàn đất liền: chuỗi gọi đệ quy `Sink` sẽ xếp chồng sâu tới hàng trăm nghìn tầng! Python sẽ lập tức ngắt ở khoảng 1000 tầng với `RecursionError`. Bên C# còn gắt hơn: `StackOverflowException` sẽ đóng sập tiến trình ngay lập tức mà `try/catch` cũng bó tay không cứu nổi.
 
-## Cách 2: BFS với hàng đợi
+## Cách 2: BFS dùng hàng đợi (An toàn trên bản đồ lớn)
 
-Thay ngăn xếp gọi hàm bằng một hàng đợi tự quản lý. Hàng đợi nằm trên heap nên chứa được hàng triệu ô mà không tràn.
+Để miễn nhiễm với lỗi tràn stack, ta đưa công việc quản lý các ô chờ xử lý từ Call Stack ra bộ nhớ Heap bằng một `Queue` (hoặc một `Stack` tự khai báo). Hàng đợi trên Heap dư sức chứa hàng triệu tọa độ mà không bị giới hạn độ sâu đệ quy.
 
 ```csharp tab
 int CountIslands(char[][] grid)
@@ -121,6 +122,7 @@ int CountIslands(char[][] grid)
     int[] dr = { 1, -1, 0, 0 };
     int[] dc = { 0, 0, 1, -1 };
     var queue = new Queue<(int r, int c)>();
+
     for (int r = 0; r < rows; r++)
         for (int c = 0; c < cols; c++)
         {
@@ -128,6 +130,7 @@ int CountIslands(char[][] grid)
             count++;
             grid[r][c] = '0';
             queue.Enqueue((r, c));
+
             while (queue.Count > 0)
             {
                 var (cr, cc) = queue.Dequeue();
@@ -179,29 +182,30 @@ game_map = [list("11000"), list("11000"), list("00100"), list("00011")]
 print(count_islands(game_map))  # 3
 ```
 
-Thời gian **O(R × C)**, bộ nhớ **O(R × C)** trong trường hợp xấu nhất cho hàng đợi.
+Thời gian chạy vẫn là **O(R x C)**, bộ nhớ xấu nhất là **O(R x C)** cho hàng đợi.
 
-> **Lỗi hay gặp:** hàm nhấn chìm đảo làm hỏng lưới gốc. Nếu phần khác của game còn cần bản đồ, gọi hàm xong thì bản đồ chỉ còn nước. Hãy truyền vào một bản sao, hoặc dùng mảng `bool[,] visited` riêng thay vì sửa lưới.
+> **Cẩn thận tác dụng phụ sửa trực tiếp dữ liệu:** Mẹo "nhấn chìm đảo" bằng cách ghi đè `'1'` thành `'0'` rất tiện để tiết kiệm mảng phụ, nhưng nó phá hủy hoàn toàn bản đồ đầu vào! Nếu hệ thống render hoặc vật lý trong game vẫn cần đọc lại mảng `map` sau khi đếm đảo, tuyệt đối đừng sửa thẳng lên lưới gốc. Hãy dùng một mảng `bool[,] visited` (hoặc `HashSet<(int, int)>`) tách biệt.
 
-## Khi đi phỏng vấn
+## Kinh nghiệm khi làm bài phỏng vấn
 
-- Viết DFS đệ quy trước vì ngắn, rồi tự nêu giới hạn độ sâu đệ quy và đưa ra bản BFS. Người phỏng vấn đánh giá cao việc bạn biết code mình gãy ở đâu.
-- Hỏi lại: ô nối chéo có tính là cùng đảo không, được sửa lưới đầu vào không. Hai câu này quyết định số hướng đi và cách đánh dấu.
+- Bạn hoàn toàn có thể viết DFS đệ quy trước cho nhanh và sạch, rồi chủ động chỉ ra rủi ro tràn stack trên lưới lớn và nói cách chuyển sang BFS/DFS lặp. Thái độ chủ động nhận biết giới hạn của code mình viết luôn tạo cảm giác rất tin cậy.
+- Trước khi bắt đầu, nên hỏi lại hai câu nhỏ: "Hai ô chạm góc chéo có tính là cùng một đảo không?" và "Mình có được phép thay đổi trực tiếp mảng đầu vào không?".
 
-## Bài tập
+## Bài tập game dev: Đếm kích thước cụm ngọc Match-3
 
-Bàn match-3 lưu màu mỗi viên bằng một ký tự. Viết hàm nhận bàn và một ô, trả về số viên cùng màu nối liền với ô đó, không sửa bàn gốc.
+Cho bàn chơi Match-3 lưu màu của mỗi viên ngọc bằng một ký tự (ví dụ `R`, `G`, `B`) và tọa độ một ô `(sr, sc)`. Viết hàm trả về tổng số viên ngọc cùng màu nối liền với ô đó theo 4 hướng, **không làm thay đổi bàn chơi gốc**.
 
 ```text
 R R G
 R G G
 B G B
 
-Ô (0, 0) trả về 3, ô (1, 1) trả về 4
+Ô (0, 0) trả về 3
+Ô (1, 1) trả về 4
 ```
 
 <details>
-<summary>Xem đáp án</summary>
+<summary>Xem đáp án gợi ý</summary>
 
 ```csharp tab
 int ClusterSize(string[] board, int sr, int sc)
@@ -212,6 +216,7 @@ int ClusterSize(string[] board, int sr, int sc)
     queue.Enqueue((sr, sc));
     int[] dr = { 1, -1, 0, 0 };
     int[] dc = { 0, 0, 1, -1 };
+
     while (queue.Count > 0)
     {
         var (r, c) = queue.Dequeue();
@@ -238,6 +243,7 @@ def cluster_size(board, sr, sc):
     color = board[sr][sc]
     visited = {(sr, sc)}
     queue = deque([(sr, sc)])
+
     while queue:
         r, c = queue.popleft()
         for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):

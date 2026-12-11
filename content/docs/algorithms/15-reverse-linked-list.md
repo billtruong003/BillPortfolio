@@ -1,27 +1,24 @@
 ---
-title: "Reverse Linked List: đảo ngược danh sách liên kết"
-description: "Đảo chiều một danh sách liên kết đơn bằng ba con trỏ prev, cur, next trong O(n) thời gian và O(1) bộ nhớ, có định nghĩa ListNode, giải bằng C# và Python."
+title: "Reverse Linked List: đảo ngược danh sách liên kết bằng ba con trỏ"
+description: "Cách đảo ngược danh sách liên kết đơn tại chỗ trong O(n) thời gian và O(1) bộ nhớ bằng kỹ thuật ba con trỏ prev, cur, next, kèm phiên bản đệ quy bằng C# và Python."
 section: "Danh sách liên kết"
 order: 15
 difficulty: "Dễ"
-tags: ["danh sách liên kết", "con trỏ", "phỏng vấn"]
-image: /images/docs/algorithms/reverse-linked-list.webp
-imageIdea: "Nhân vật anime cưỡi trên đầu con rắn trong game Snake cổ điển, đang kéo dây cương cho con rắn quay đầu đi ngược lại, các đốt thân đánh số 5, 4, 3, 2, 1."
-imagePrompt: "Edit this image: the character rides on the head of a giant pixel-art snake from a classic Snake game, pulling reins to turn the snake around, each body segment has a number painted on it reading '5', '4', '3', '2', '1'. Keep the original art style, 16:9."
+tags: ["danh sách liên kết", "linked list", "con trỏ", "phỏng vấn"]
 ---
 
-Danh sách liên kết (linked list) là chuỗi các nút, mỗi nút giữ một giá trị và một con trỏ tới nút kế tiếp. Cho nút đầu `head`, hãy đảo chiều cả danh sách và trả về nút đầu mới.
+Hãy hình dung con rắn trong game Snake cổ điển: mỗi đốt thân được lưu như một nút trong danh sách liên kết (linked list), chứa dữ liệu của đốt đó và một mũi tên trỏ sang đốt tiếp theo. Nếu người chơi ăn vật phẩm "quay đầu", toàn bộ thân rắn phải đảo chiều để đuôi biến thành đầu mới.
+
+Về mặt bài toán, ta được cho nút đầu `head` của một danh sách liên kết đơn. Nhiệm vụ là đảo ngược toàn bộ chiều liên kết và trả về nút đầu mới.
 
 ```text
 Đầu vào: 1 -> 2 -> 3 -> 4 -> 5
 Đầu ra:  5 -> 4 -> 3 -> 2 -> 1
 ```
 
-**Trong game:** trong game Snake, khi người chơi nhặt vật phẩm "quay đầu", thân rắn lưu dạng danh sách liên kết phải đảo lại để đuôi thành đầu.
+## Chuẩn bị cấu trúc `ListNode`
 
-## Định nghĩa nút
-
-Hai ngôn ngữ đều không có sẵn kiểu nút cho bài này, nên tự khai báo. Trong C# dùng top-level statements, class phải đặt **sau** code chạy, nếu không sẽ lỗi CS8803. Các khối code bên dưới đều dùng lại class này, đặt ở cuối file.
+Vì C# và Python không có sẵn cấu trúc nút đơn giản đúng chuẩn bài phỏng vấn, ta tự định nghĩa class `ListNode`. Lưu ý nhỏ cho bạn nào chạy C# bằng top-level statements: phần khai báo `class` phải nằm ở **cuối file** sau các dòng lệnh thực thi, nếu đặt phía trên sẽ gặp lỗi biên dịch `CS8803`.
 
 ```csharp tab
 class ListNode
@@ -44,9 +41,9 @@ class ListNode:
         self.next = next
 ```
 
-## Cách thử hết: chép ra mảng rồi dựng lại
+## Tại sao chép giá trị ra mảng không phải lời giải đẹp?
 
-Cách dễ nghĩ nhất: đi hết danh sách, cất giá trị vào mảng, rồi ghi ngược lại từ cuối mảng.
+Cách dễ nghĩ nhất là duyệt một lượt, nhét hết giá trị `Val` vào một mảng phụ, rồi duyệt lại danh sách một lượt nữa để ghi ngược giá trị từ cuối mảng lên.
 
 ```csharp tab
 ListNode? Reverse(ListNode? head)
@@ -84,15 +81,24 @@ while node:
     node = node.next
 ```
 
-Chạy đúng, thời gian **O(n)**, nhưng tốn thêm bộ nhớ **O(n)** cho mảng. Nó cũng chỉ đổi giá trị chứ không đổi liên kết, nên nếu mỗi nút còn giữ dữ liệu khác (một đốt rắn có sprite, vị trí) thì bạn phải chép hết. Người phỏng vấn sẽ yêu cầu đổi liên kết tại chỗ.
+Cách này chạy **O(n)** thời gian nhưng tốn thêm **O(n)** bộ nhớ phụ. Quan trọng hơn, nó thực chất là "đánh tráo ruột" chứ không hề đảo liên kết. Trong game thật, mỗi đốt rắn còn mang theo tọa độ, sprite, trạng thái hiệu ứng; chẳng ai muốn đi sao chép hết từng thuộc tính như vậy cả. Khi phỏng vấn, yêu cầu chuẩn luôn là đảo chiều con trỏ tại chỗ với bộ nhớ **O(1)**.
 
-## Cách tối ưu: ba con trỏ
+## Điệu nhảy ba con trỏ: `prev`, `cur` và `next`
 
-Đi từ đầu tới cuối, tại mỗi nút quay mũi tên `Next` của nó về nút phía trước. Cần ba biến:
+Bài toán con trỏ rất dễ loạn nếu bạn chỉ cố nhẩm trong đầu. Hãy vẽ ba ô vuông lên bảng trắng:
 
-- `prev`: nút đã đảo xong ngay trước, ban đầu là `null`.
-- `cur`: nút đang xử lý.
-- `next`: nút kế tiếp, phải cất lại **trước** khi quay mũi tên, nếu không sẽ mất phần còn lại của danh sách.
+```text
+Ban đầu:   null    1 -> 2 -> 3 -> null
+           prev   cur  next
+
+Bước 1:    null <- 1    2 -> 3 -> null
+                  prev cur  next
+```
+
+Tại mỗi nút `cur`, mình chỉ muốn bẻ mũi tên `cur.Next` quay ngược về `prev`. Nhưng khoan: nếu bẻ ngay lập tức, sợi dây nối tới phần còn lại (`2 -> 3 -> null`) sẽ đứt mất và ta không thể đi tiếp được nữa. Vì thế phải có đúng ba biến phối hợp theo nhịp:
+1. Cất nút kế tiếp vào `next` trước khi đụng tay vào mũi tên.
+2. Bẻ mũi tên `cur.Next = prev`.
+3. Tịnh tiến cả hai mốc lên một bước: `prev = cur`, rồi `cur = next`.
 
 ```csharp tab
 ListNode? Reverse(ListNode? head)
@@ -131,35 +137,36 @@ while node:
     node = node.next
 ```
 
-Chạy tay với `1 -> 2 -> 3`:
+Trong Python, mình đặt tên biến là `nxt` thay vì `next` để tránh đè lên hàm dựng sẵn `next()`.
 
-| Vòng | cur | Cất next | Sau khi quay mũi tên | prev sau vòng |
+Theo dõi từng vòng lặp trên danh sách `1 -> 2 -> 3`:
+
+| Vòng | cur | Cất next | Sau khi quay mũi tên | prev cuối vòng |
 |---|---|---|---|---|
 | 1 | 1 | 2 | 1 -> null | 1 |
 | 2 | 2 | 3 | 2 -> 1 -> null | 2 |
 | 3 | 3 | null | 3 -> 2 -> 1 -> null | 3 |
 
-Khi `cur` thành `null` thì dừng, `prev` đang trỏ vào nút 3, là đầu mới. Thời gian **O(n)**, bộ nhớ **O(1)**.
+Khi `cur` chạm `null`, vòng lặp kết thúc. Lúc này `prev` đang đứng đúng tại nút `3`, chính là đầu mới của danh sách. Độ phức tạp đạt mức tối ưu: thời gian **O(n)**, bộ nhớ **O(1)**. Một điểm cộng rất thích của đoạn code trên là bạn chẳng cần thêm câu lệnh `if` nào cho trường hợp danh sách rỗng (`head == null`) hay danh sách chỉ có đúng 1 nút, vòng `while` tự xử lý êm ru.
 
-> **Lỗi hay gặp:** gán `cur.Next = prev` trước khi cất `next`. Sau lệnh đó nút 2, 3... không còn ai trỏ tới, vòng lặp dừng ngay và danh sách chỉ còn một nút.
+## Hai lỗi kinh điển khi code tay
 
-> **Lỗi hay gặp:** trả về `head` thay vì `prev`. Lúc này `head` đã thành nút cuối, nên kết quả chỉ in ra đúng một số.
+> **Quên cất `next` trước khi đổi liên kết:** Nếu lỡ viết `cur.Next = prev` trước rồi mới lấy `cur.Next`, bạn vừa tự cắt đứt phần đuôi danh sách. Vòng lặp sẽ kết thúc sớm và chỉ còn lại mỗi nút đầu.
 
-Trong Python đặt tên biến `nxt` thay vì `next` để không che hàm có sẵn `next()`.
+> **Trả về nhầm `head` thay vì `prev`:** Sau khi đảo xong, `head` cũ đã trở thành nút cuối cùng (trỏ ra `null`). Nếu lỡ `return head`, kết quả in ra sẽ chỉ có đúng một phần tử duy nhất.
 
-## Khi đi phỏng vấn
+## Mẹo trình bày trên bảng trắng
 
-- Vẽ ba ô nút và mũi tên ra giấy hoặc bảng trắng, cho người phỏng vấn thấy từng bước quay mũi tên. Bài con trỏ dễ sai khi chỉ nghĩ trong đầu.
-- Hỏi trước các trường hợp biên: danh sách rỗng, chỉ một nút. Code ba con trỏ ở trên xử lý đúng cả hai mà không cần `if` riêng.
+Khi gặp bài linked list trong phòng phỏng vấn, đừng ngại cầm bút vẽ 3 nút nối nhau rồi gạch bỏ mũi tên cũ, vẽ mũi tên mới ngay trước mặt người phỏng vấn. Nhìn trực quan giúp bạn không bao giờ gán nhầm thứ tự 4 dòng lệnh trong vòng `while`, đồng thời chứng minh bạn làm chủ trường hợp biên (danh sách rỗng, 1 nút, 2 nút).
 
-## Bài tập
+## Bài tập: Viết bản đệ quy
 
-Viết lại hàm đảo danh sách bằng **đệ quy**: đảo phần từ nút thứ hai trở đi, rồi gắn nút đầu vào cuối.
+Thử đảo ngược danh sách bằng **đệ quy**: giả sử lời gọi đệ quy đã đảo xong toàn bộ phần từ nút thứ hai trở đi, bạn chỉ cần nối ngược nút đầu vào cuối phần đó rồi ngắt mũi tên cũ đi.
 
 <details>
-<summary>Xem đáp án</summary>
+<summary>Xem đáp án gợi ý</summary>
 
-Bản đệ quy dùng bộ nhớ **O(n)** cho ngăn xếp, nên danh sách rất dài có thể làm tràn stack.
+Bản đệ quy nhìn khá tinh tế nhưng phải đánh đổi bộ nhớ **O(n)** cho ngăn xếp gọi hàm. Nếu danh sách dài hàng chục nghìn nút, bản này có nguy cơ tràn stack, nên trong sản phẩm thật bản vòng lặp ba con trỏ vẫn là lựa chọn an toàn hơn.
 
 ```csharp tab
 ListNode? ReverseRec(ListNode? head)

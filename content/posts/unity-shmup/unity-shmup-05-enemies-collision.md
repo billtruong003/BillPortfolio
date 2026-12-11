@@ -1,12 +1,12 @@
 ---
-title: "Shmup #5: Luật va chạm — từ chạm nhau đến sát thương và cái chết"
+title: "Shmup #5: Va chạm 2D, sát thương và vòng đời kẻ địch"
 date: "2026-09-18"
 updated: "2026-09-14"
 lang: vi
 translationKey: unity-shmup-05-enemies-collision
 series: "shmup"
 order: 5
-excerpt: "Viết luật tương tác trước khi ráp collider; hoàn thiện Health, DamageOnContact và EnemyMover cùng bài thử có thể lặp lại."
+excerpt: "Thiết lập Layer Collision Matrix, viết Health, DamageOnContact và EnemyMover để hoàn thiện tương tác đạn, địch và tàu."
 coverImage: "/images/posts/unity-shmup/05/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,43 +14,45 @@ published: true
 featured: false
 ---
 
-<div class="lesson-rules"><strong>LUẬT CỦA CHẶNG NÀY</strong><p>Đạn ta → địch: mất 1 HP, đạn biến mất.</p><p>Địch → tàu: mất 1 HP khi bắt đầu chạm, địch tiếp tục bay.</p><p>Đạn ta → tàu / địch → địch: bỏ qua.</p></div>
+Chào các bạn, sang bài này game mới thực sự có cảm giác bắn nhau: tụi mình đưa kẻ địch vào và dựng hệ thống va chạm, sát thương nhé.
 
-## Viết luật trước khi chọn component
+## Chốt luật va chạm trước khi cấu hình
 
-Tới giờ đạn vẫn bay xuyên qua mọi thứ. Bài này đặt ra luật cho từng cặp va chạm: đạn của bạn trúng địch thì địch mất máu, địch đâm vào tàu thì tàu mất máu, các cặp còn lại thì bỏ qua. Phần khó không nằm ở code mà ở cái lưới checkbox trong Physics 2D, vì tick sai một ô là đạn bay xuyên qua địch mà Console không báo gì cả.
+Chốt nhanh ba luật cố định trước khi đụng vào Unity:
 
-Đầu vào là hệ bắn có pool, lưu scene thành `SEU_05_Enemies`. Đầu ra là ba con địch bay xuống, mỗi con 2 HP, tàu có 3 HP. Chưa có HUD nên bạn kiểm tra bằng cách nhìn object bị dọn, hoặc đọc Health qua Inspector ở chế độ Debug.
+- **Đạn ta → địch**: trừ 1 HP, đạn biến mất.
+- **Địch → tàu**: trừ 1 HP lúc vừa chạm, địch vẫn bay tiếp.
+- **Đạn ta → tàu / địch → địch**: bỏ qua hoàn toàn.
 
-Bốn thứ phối hợp với nhau ở đây. **Collider2D** mô tả vùng chạm của object. **Trigger** báo hai vùng chồng lên nhau mà không đẩy bật nhau ra. **Rigidbody2D** đưa object vào mô phỏng physics. **Layer Collision Matrix** chọn những cặp nào đáng được xét. Chỉ khi bốn phần này rõ thì việc đi tick checkbox mới có nghĩa.
+Lưu scene bài 4 thành `SEU_05_Enemies` nha. Mục tiêu là ba con địch 2 HP bay từ trên xuống và tàu 3 HP (chưa có HUD nên tạm kiểm tra bằng Hierarchy hoặc Inspector chế độ Debug).
 
-## Bảng luật trở thành ma trận tick
+Bốn thành phần phối hợp trong bài: **Collider2D** (vùng chạm), **Trigger** (báo chồng lấp không đẩy vật lý), **Rigidbody2D** (đưa object vào physics) và **Layer Collision Matrix** (lọc cặp được va chạm).
 
-Vào **Project Settings → Tags and Layers** và tạo các user layer còn trống: Player, PlayerProjectile, Enemy, EnemyProjectile, Pickup. Số thứ tự của chúng không cần trùng với ảnh.
+## Cấu hình Layer và Collision Matrix
+
+Vào **Project Settings → Tags and Layers**, tạo năm user layer: `Player`, `PlayerProjectile`, `Enemy`, `EnemyProjectile`, `Pickup` (số slot không cần trùng ảnh).
 
 ![Danh sách user layer sau khi thêm](/images/posts/unity-shmup/05/enemy_01_layers.webp)
 
-Giờ sang **Project Settings → Physics 2D → Layer Collision Matrix**. Với năm layer vừa tạo, chỉ bật đúng bốn cặp:
+Sang **Project Settings → Physics 2D → Layer Collision Matrix**, với năm layer này chỉ tick đúng bốn cặp:
 
 | Cặp | Bật | Lý do |
 |---|---|---|
 | PlayerProjectile × Enemy | Có | Đạn ta trúng địch |
 | Player × Enemy | Có | Địch đâm tàu |
-| Player × EnemyProjectile | Có | Dành cho bài tập đạn địch |
+| Player × EnemyProjectile | Có | Dự phòng cho đạn địch |
 | Player × Pickup | Có | Dùng ở bài 9 |
-| Các cặp còn lại của năm layer này | Không | Không có tương tác trong game |
+| Các cặp còn lại của năm layer này | Không | Không tương tác |
 
 ![Layer Collision Matrix với bốn ô được tick](/images/posts/unity-shmup/05/enemy_02_collision-matrix.webp)
 
-Đây là tấm ảnh đáng nhìn kỹ nhất bài. Ma trận này là lưới tam giác, tên layer viết dọc, và một ô nằm ở giao của hai hàng cột cách nhau khá xa. Tick lệch một ô thì physics im lặng bỏ qua cặp đó, đạn bay xuyên qua địch, mà Console không in ra dòng nào cả. Đối chiếu ảnh với màn hình của bạn trước khi đi tiếp.
+Soi kỹ với ảnh nha, cái lưới tam giác rất dễ hoa mắt tick nhầm dòng, làm đạn bay xuyên địch mà Console không hề báo lỗi. Nhắc lại: **Sorting Layer** lo thứ tự vẽ, còn **Layer** lo va chạm physics.
 
-Nhắc lại phân biệt từ bài 1 vì bây giờ cả hai cùng có mặt: **Sorting Layer** quyết định sprite nào vẽ đè lên sprite nào, **Layer** quyết định cặp nào được physics xét tới. Đặt đúng Sorting mà sai Layer thì hình nhìn đẹp nhưng va chạm không xảy ra.
+Theo [tài liệu RigidbodyType2D.Kinematic của Unity](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/RigidbodyType2D.Kinematic.html), trigger là ngoại lệ của giới hạn Kinematic–Kinematic: hai object Kinematic vẫn kích hoạt `OnTriggerEnter2D` với nhau mà không cần bật Full Kinematic Contacts, miễn cả hai dùng physics 2D và ít nhất một bên có Rigidbody2D.
 
-Một điểm về trigger cần biết trước khi ráp: theo [tài liệu RigidbodyType2D.Kinematic của Unity](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/RigidbodyType2D.Kinematic.html), trigger là ngoại lệ của giới hạn Kinematic–Kinematic. Tức là hai object Kinematic vẫn nhận được trigger của nhau mà không cần bật Full Kinematic Contacts. Điều kiện còn lại: ít nhất một phía phải có Rigidbody2D, và cả hai phải dùng physics **2D** chứ không lẫn 3D.
+## Health và DamageOnContact
 
-## Health giữ máu, DamageOnContact giữ cú chạm
-
-Luồng cần có: nhận overlap, tìm `Health`, trừ máu, thông báo thay đổi, nếu hết máu thì báo chết, rồi dọn theo chính sách riêng của từng loại. Địch chết thì trả về pool hoặc `Destroy`. Tàu thì giữ lại, để bài 8 còn đọc được HP mà hiện màn hình Game Over.
+Luồng xử lý đi thẳng: nhận trigger → tìm `Health` → trừ máu → phát event → HP về 0 thì dọn theo từng loại (địch trả pool/`Destroy`; tàu giữ lại cho màn hình Game Over ở bài 8).
 
 **Assets/_ShootEmUp/Scripts/Combat/Health.cs**
 
@@ -118,13 +120,9 @@ namespace ShootEmUp.Combat
 }
 ```
 
-`Current` là trạng thái riêng của từng instance và được nạp đầy trong `OnEnable`, đúng theo luật pool ở bài 4. Con địch tái sử dụng vì thế luôn bắt đầu với máu đầy.
-
-Ba event phục vụ ba mục đích khác nhau, và chia nhỏ như vậy để bài 8 với bài 10 không phải sửa lại. `Changed` bắn mỗi khi con số đổi, kể cả lúc hồi máu, nên nó hợp cho HUD. `Damaged` chỉ bắn khi thật sự trúng đòn, nên bài 10 dùng nó cho hiệu ứng nháy và tiếng va chạm mà không nháy nhầm lúc nhặt bình máu. `Died` chỉ bắn đúng một lần khi HP về 0.
-
-`[DefaultExecutionOrder(-100)]` đẩy `Health` khởi tạo trước các component thường. Không có nó, một listener chạy `OnEnable` sớm hơn có thể đọc `Current` khi giá trị chưa được nạp.
-
-Giờ tới phần gây sát thương.
+- `OnEnable` tự nạp đầy lại `Current` và tắt `Invulnerable`, để khi địch tái sử dụng từ pool ra luôn có trạng thái mới tinh.
+- Ba event tách rõ ràng sẵn cho các bài sau: `Changed` bắn bất cứ khi nào máu thay đổi (cho HUD), `Damaged` chỉ bắn khi trúng đòn thật (cho hit flash và tiếng va chạm ở bài 10, tránh bị nháy khi nhặt bình hồi máu), còn `Died` bắn đúng một lần khi HP chạm 0.
+- `[DefaultExecutionOrder(-100)]` giúp `Health.OnEnable` chạy trước các listener thường, đỡ bị cảnh HUD đọc nhầm `Current = 0` ngay frame đầu.
 
 **Assets/_ShootEmUp/Scripts/Combat/DamageOnContact.cs**
 
@@ -157,15 +155,11 @@ namespace ShootEmUp.Combat
 }
 ```
 
-Thứ tự trong `OnTriggerEnter2D` là chỗ đi xa hơn tutorial thường của bài này. Cờ `consumed` được đặt **trước** khi gọi `TakeDamage`, không phải sau.
+Cẩn thận cờ `consumed` nha, phải đặt **trước** khi gọi `TakeDamage`: nếu một viên đạn chạm hai con địch chồng nhau trong cùng bước physics, `OnTriggerEnter2D` chạy hai lần trước khi đạn kịp tắt; bật cờ sớm giúp chặn phát chạm thứ hai để một viên không xuyên giết đôi. `GetComponentInParent<Health>()` hỗ trợ khi collider đặt trên object con.
 
-Lý do: một viên đạn có thể chạm hai con địch đang chồng collider trong cùng một bước physics, và Unity gọi `OnTriggerEnter2D` hai lần liên tiếp trước khi object kịp tắt. Đặt cờ sau khi trừ máu thì lần gọi thứ hai vẫn lọt qua và một viên giết được hai con. Đặt trước thì lần thứ hai bị chặn ngay ở dòng đầu. Đây là luật hoàn chỉnh của bài chứ không phải chỗ tạm bợ chờ bài wave sửa. Cờ được reset trong `OnEnable` cho lượt sống sau.
+## Di chuyển và tự dọn địch khỏi màn hình
 
-`GetComponentInParent<Health>()` chứ không phải `GetComponent`, vì collider có thể nằm trên một object con. Với tàu thì `Health` ở object cha còn collider có thể ở đâu đó bên dưới.
-
-## Cho địch bay rồi ra khỏi màn hình
-
-Tạo cả hai file sau rồi mới Add Component `EnemyMover`.
+Tạo hai file sau trước khi gắn `EnemyMover` nhé:
 
 **Assets/_ShootEmUp/Scripts/Core/ScreenBounds.cs**
 
@@ -235,62 +229,48 @@ namespace ShootEmUp.Enemies
 }
 ```
 
-`ScreenBounds` gói phép tính vùng camera lại một chỗ, vì bài 7 và bài 9 sẽ dùng lại nó để chọn chỗ spawn và chỗ dọn.
+Địch bay lọt khỏi đáy màn hình (`despawnY`, trừ dư thêm `despawnMargin` cho khuất hẳn) sẽ gọi thẳng `pooled.Release()` chứ không gọi `TakeDamage`. Tách như vậy để bài 8 không cộng oan điểm cho mấy con địch chạy thoát xuống đáy.
 
-Địch bay khỏi màn hình được trả về pool bằng `Release`, không đi qua `TakeDamage`. Phân biệt này quan trọng cho bài 8: con địch trôi ra khỏi đáy màn hình không được tính là bị giết nên không cộng điểm, còn con bị bắn chết thì có.
+## Cấu hình ba loại object
 
-`despawnMargin` để địch khuất hẳn rồi mới biến mất, tránh cảnh người chơi nhìn thấy nó bốc hơi ngay trên mép dưới.
-
-## Ráp ba loại object
-
-Ba object, cùng một bảng luật ở đầu bài, nhưng mỗi cái một cấu hình.
-
-**Prefab `Bullet_Player`.** Đặt Layer **PlayerProjectile**. Thêm CapsuleCollider2D và bật **Is Trigger**, kích thước khoảng (0.35, 1.1) tuỳ hình laser của bạn. Rigidbody 2D vẫn Kinematic như bài 3. Thêm `DamageOnContact` với Damage 1 và **bật** Release Self On Hit, vì đạn trúng rồi thì biến mất.
+**1. Prefab `Bullet_Player`**: đổi Layer sang `PlayerProjectile`, gắn CapsuleCollider2D (tick **Is Trigger**, Size khoảng `(0.35, 1.1)`), giữ Rigidbody 2D Kinematic, thêm `DamageOnContact` (`Damage = 1`, tick **Release Self On Hit**).
 
 ![Collider trigger trên prefab đạn](/images/posts/unity-shmup/05/enemy_03_bullet-prefab-collider.webp)
 
-**Prefab `Enemy_Insect`.** Tạo mới từ sprite địch. Layer **Enemy**, CircleCollider2D trigger bán kính khoảng 0.45. Rigidbody 2D Kinematic, thêm `PooledObject`, `Health` với Max 2 và bật Remove On Death, `EnemyMover` Speed 3, và `DamageOnContact` Damage 1 nhưng **tắt** Release Self On Hit — địch đâm vào tàu xong vẫn bay tiếp chứ không tan biến.
+**2. Prefab `Enemy_Insect`**: tạo từ sprite địch, Layer `Enemy`, CircleCollider2D (`Is Trigger` bật, Radius khoảng `0.45`), Rigidbody 2D Kinematic, `PooledObject`, `Health` (`Max = 2`, bật `Remove On Death`), `EnemyMover` (`Speed = 3`), và `DamageOnContact` (`Damage = 1`, **tắt** `Release Self On Hit` để địch bay tiếp sau khi đâm tàu).
 
 ![Các component trên prefab Enemy_Insect](/images/posts/unity-shmup/05/enemy_04_enemy-prefab.webp)
 
-**Object `Player` trong scene.** Layer **Player**, PolygonCollider2D trigger chỉnh vừa hình tàu. Rigidbody 2D Kinematic đã có từ bài 2. Thêm `Health` với Max 3 và **tắt Remove On Death**, vì tàu phải ở lại sau khi chết.
+**3. Object `Player`**: Layer `Player`, PolygonCollider2D (`Is Trigger` bật, khớp thân tàu), giữ Rigidbody 2D Kinematic, thêm `Health` (`Max = 3`, **tắt** `Remove On Death`).
 
 ![Collider và Health trên tàu](/images/posts/unity-shmup/05/enemy_05_player-collider-health.webp)
 
-Số Size và Radius của collider tính theo local units nên chịu ảnh hưởng của scale object. Bật gizmo trong Scene view để xác nhận vùng hit thật sự nằm đúng chỗ, đừng tin con số suông.
+Nhớ bật gizmo trong Scene view để soi vùng hit thực tế nhé, vì kích thước collider còn bị nhân theo local scale nữa. Ở bài này mình đặt tay ba con địch chứ chưa có pool quản lý, nên `PooledObject.Release()` sẽ tự rẽ sang nhánh `Destroy` rất gọn.
 
-Địch ở chặng này đã mang sẵn `PooledObject` nhưng vẫn được đặt tay vào scene, chưa có pool nào sở hữu. Khi nó gọi `Release` mà không có owner thì rơi vào nhánh `else Destroy` đã viết ở bài 4, nên vẫn chạy đúng. Bài 7 mới gắn nó vào pool thật.
+## Đặt ba con địch thử nghiệm
 
-## Đặt ba con địch
-
-Kéo prefab địch vào scene ba lần, đặt tại (−2.2, 9.5), (0, 11) và (2.2, 12.5).
+Kéo `Enemy_Insect` vào scene ba lần tại `(−2.2, 9.5)`, `(0, 11)` và `(2.2, 12.5)`. Cả ba đều nằm trên mép trên camera (`Y = 8`) nên lúc bấm Play tụi nó sẽ từ từ lao vào màn hình.
 
 ![Ba con địch trong Hierarchy](/images/posts/unity-shmup/05/enemy_06_hierarchy.webp)
 
-Cả ba đều nằm trên Y = 8, tức trên mép camera, nên lúc bấm Play chúng đi vào khung từ ngoài chứ không bật ra giữa màn hình. Ba độ cao khác nhau để chúng tới lần lượt, dễ quan sát từng con.
-
 ![Game view lúc bắt đầu, địch chưa vào khung](/images/posts/unity-shmup/05/enemy_07_game-view-start.webp)
 
-## Ma trận thử thay cho một lần chạy
+## Kiểm tra từng trường hợp
 
-Chạy từng tình huống một, mỗi tình huống kiểm tra đúng một luật.
+Bấm Play và test kỹ năm tình huống này nha:
 
-Bắn một con địch: viên thứ nhất chưa giết được vì nó có 2 HP, viên thứ hai mới giết. Con địch biến mất, viên đạn cũng biến mất ngay khi trúng chứ không bay tiếp.
-
-Cho địch chạm tàu: HP tàu giảm đúng 1 ở thời điểm bắt đầu chồng lấp. Để yên cho hai object chồng nhau thì HP không tiếp tục tụt mỗi frame, vì `OnTriggerEnter2D` chỉ bắn một lần cho mỗi lần chạm. Tách ra rồi chạm lại là một lần chạm mới, HP giảm tiếp.
-
-Đặt hai con địch chồng lên nhau rồi bắn một viên vào chỗ giao: chỉ một con mất máu. Đây là luật `consumed` ở trên, và Console phải sạch, không có dòng `already released` nào.
-
-Không bắn gì cả: cả ba con trôi xuống hết đáy và được dọn. Kiểm tra Hierarchy không còn con nào sót lại.
-
-Bắn cho tàu hết 3 HP: tàu vẫn còn trong scene chứ không biến mất, vì Remove On Death đang tắt. HUD và chuyện dừng ván thì bài 8 mới nối.
+- **Bắn địch 2 HP**: phát đầu vẫn sống, phát hai nổ mất tiêu; viên đạn biến mất ngay khi chạm.
+- **Địch đâm tàu**: máu tàu tụt đúng 1 lúc vừa chạm, đứng chồng lên nhau không bị trừ dồn mỗi frame; tách ra đụng lại mới trừ tiếp.
+- **Hai địch chồng nhau**: bắn 1 viên vào chỗ giao chỉ trừ máu đúng 1 con, Console sạch bóng không báo `already released`.
+- **Thả tay không bắn**: cả ba con bay quá đáy rồi tự dọn sạch khỏi Hierarchy.
+- **Tàu cạn 3 HP**: `Player` vẫn nằm nguyên trong scene nhờ `Remove On Death = false`.
 
 ![Bắn hạ địch trong Game view](/images/posts/unity-shmup/05/enemy_08_shooting-enemies.webp)
 
-Không nhận hit thì dò theo tầng, từ ngoài vào trong: Layer Collision Matrix, rồi Is Trigger, rồi Rigidbody2D, rồi hình dạng collider, cuối cùng mới tới vị trí. Nhận được hit nhưng số máu sai thì đó là tầng khác hẳn, xem Damage và Max Health.
+Nếu bắn xuyên mà không va chạm, cứ lần từ ngoài vào trong: Layer Collision Matrix → `Is Trigger` → `Rigidbody2D` → hình dạng/vị trí collider. Trúng đòn nhưng trừ sai máu thì kiểm tra `Damage` và `Max Health`.
 
 ## Mã nguồn chặng này
 
-[Tải script bài 5](/downloads/shmup/lesson-05.zip) — chỉ có code và assembly definition, không kèm scene, prefab hay bộ hình trong ảnh. Nâng từ bài trước thì chép đè file cùng đường dẫn.
+[Tải script bài 5](/downloads/shmup/lesson-05.zip). Gói chỉ gồm code và assembly definition (không kèm scene, prefab hay sprite). Nâng cấp thì chép đè file cùng đường dẫn.
 
-Tiếp theo: [Shmup #6](/lab/unity-shmup-06-scriptable-objects).
+Bắn hạ được địch rồi, sang bài 6 dùng ScriptableObject để tạo nhiều loại địch và súng cực gọn nha: [Shmup #6](/lab/unity-shmup-06-scriptable-objects).

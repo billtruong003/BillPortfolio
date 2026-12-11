@@ -1,12 +1,12 @@
 ---
-title: "Shmup #11: From project to playable link — build and publish for the Web"
+title: "Shmup #11: Building and Publishing to WebGL"
 date: "2026-09-24"
 updated: "2026-09-19"
 lang: en
 translationKey: unity-shmup-11-build-webgl
 series: "shmup"
 order: 11
-excerpt: "Pass Editor, local-build, and hosting checks; understand output files, compression, and measurements before sharing the game."
+excerpt: "Configure Unity 6 WebGL builds, test locally over HTTP, set compression headers, and benchmark load performance."
 coverImage: "/images/posts/unity-shmup/11/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,25 +14,21 @@ published: true
 featured: false
 ---
 
-<div class="lesson-flow"><span>Finished project</span><span>Web build</span><span>Local HTTP</span><span>Hosting</span><span>Someone else plays</span></div>
+## Five release gates
 
-## Five gates
+We made it to the finish line! Our game looks, sounds, and plays great inside Unity, so let's get it out of the Editor and running in a real browser via WebGL.
 
-Between a project in the Editor and a link somebody else can click there are five gates. Clear one and close it behind you, because letting an Editor bug reach the Web build means adding two more layers to search: the browser and the server.
+Shipping a WebGL build comes down to five sequential checks: Editor verification, WebGL build configuration, local HTTP testing, static hosting with correct headers, and performance measurement. Publish `SEU_10_Juice` directly without duplicating it into another scene.
 
-Lesson 10 left you with the final scene, `SEU_10_Juice`. This lesson publishes that exact scene, with no need to copy it into a scene 11 just for the build. Save the scene and all assets before starting.
+## Gate 1: clean Editor run
 
-## Gate 1: the Editor build survives a full run
+Complete one full run in the Editor from 0 score through Game Over and Restart. Confirm controls, pickups, audio, and zero Console errors before touching build settings. Debugging gameplay bugs inside a WebGL build wastes time separating Unity issues from browser and server behavior.
 
-Play from 0 points through Game Over and Restart. Check the controls, the audio, the pickups, and that the Console has no red lines left. Note down the Unity version and package configuration you are using.
+Document keyboard and gamepad controls beside your published link; the 9:16 frame does not implement touch input.
 
-This is the gate worth being strict about, because each later gate adds another thing that can break. A gameplay bug found in the Editor is debugged in the Editor. The same bug found on the Web build means eliminating the browser and the server first before arriving back where you started.
+## WebGL build artifacts
 
-This game plays on keyboard and gamepad. The vertical frame does not come with touch controls, so say that plainly next to the link when you share it.
-
-## Understand what a build produces
-
-Unity turns your code and data into a set of files that the browser downloads over HTTP. The `.wasm` file is the WebAssembly executable, `.data` holds packed assets, and the framework and loader handle startup.
+Unity compiles code and assets into static HTTP files: `.wasm` (WebAssembly binary), `.data` (packed assets), plus the framework and loader scripts:
 
 ```text
 ShootEmUp/
@@ -45,91 +41,77 @@ ShootEmUp/
     ShootEmUp.data
 ```
 
-Exact filenames depend on the build configuration, so always read the real names in the folder and in the generated `index.html`. Renaming a single file while the loader still points at the old name is a reliable way to break a build.
+Never rename generated files without updating `index.html`; the loader resolves exact filenames.
 
 ## Gate 2: configure for correctness first
 
-Unity Hub needs Web Build Support installed for this Editor. Open **File → Build Profiles**, choose Web, and Switch Platform. In the **Scene List**, enable only `SEU_10_Juice` and remove the learning scenes from earlier lessons.
+Ensure **Web Build Support** is installed in Unity Hub. Open **File → Build Profiles**, select **Web**, and click **Switch Platform**. In **Scene List**, include **only `SEU_10_Juice`** so earlier lesson scenes do not bloat the `.data` bundle or hijack index 0.
 
-That Scene List step is small and ruins the whole build when wrong, because Unity treats the first scene in the list as the entry point. Enable all twelve scenes instead and the build balloons, carrying every asset those older scenes reference. Note that Unity 6's Build Profiles window differs from the older Build Settings, so older tutorials point at a menu that no longer exists.
-
-| Setting | Starting configuration | Purpose |
+| Setting | First build | Reason |
 |---|---|---|
-| Product Name | ShootEmUp | Product name |
-| Default Canvas | 540 × 960 | 9:16 frame |
-| Compression Format | Disabled for the first test build | One fewer server-dependent variable |
-| Data Caching | On | Lets the browser cache data where supported |
-| Managed Stripping | Leave at default | Get it correct first, optimise later |
-| Exceptions | Keep error support | Readable runtime errors while diagnosing |
-| Development Build | On while diagnosing, off while measuring | Keep the two purposes separate |
+| Product Name | `ShootEmUp` | Build output prefix |
+| Default Canvas | `540 × 960` | 9:16 aspect ratio |
+| Compression Format | `Disabled` | Isolate build issues from server headers |
+| Data Caching | `On` | Cache `.data` in browser storage |
+| Managed Stripping | Default | Verify runtime behavior before optimizing |
+| Exceptions | Explicitly Thrown / Full | Readable stack traces during verification |
+| Development Build | `On` for debug, `Off` for release/profiling | Keep debug and benchmark runs separate |
 
 ![Player Settings for the Web platform](/images/posts/unity-shmup/11/build_01_player-settings-webgl.webp)
 
-The Compression Format row deserves emphasis. Disabled for the first build is not because compression is bad, but because compression requires the server to send the right headers; combine two unverified things in one attempt and a failure tells you nothing about which one broke. Turn compression on once you have a build that works.
+Turn compression off on your very first smoke build so you never have to guess whether a browser error came from a broken build or missing `Content-Encoding` headers; turn on gzip or Brotli right after the uncompressed build runs cleanly. Output to `Builds/WebGL/ShootEmUp` (outside `Assets/`).
 
-Build into `Builds/WebGL/ShootEmUp`, outside the Assets folder. Do not edit or move files while the build is running.
+Note that **Run In Background** cannot override browser tab throttling; do not assume fixed simulation timing when the tab loses focus.
 
-One note on Run In Background: it does not guarantee steady execution in a background tab, because browsers are allowed to throttle tabs that are not visible. Do not design gameplay assuming the game keeps running accurately once the player switches tabs.
+## Gate 3: test over local HTTP
 
-## Gate 3: serve over HTTP, never open the file directly
-
-With Node.js installed, run this from the project folder:
+Serve the build directory over HTTP from the project root:
 
 ```bash
 npx serve Builds/WebGL/ShootEmUp
 ```
 
-Open the local address the server prints. Opening `index.html` directly through `file://` is not equivalent to hosting and usually fails to load WebAssembly, because browsers apply a very different security policy to that protocol.
+Don't double-click `index.html` directly via `file://`; modern browsers block WebAssembly fetches on local files every single time.
 
-Open DevTools and switch to the Network and Console tabs. The loader, framework, wasm, and data files all have to arrive with status 200 and the right content type. The trap here is that a misconfigured server can still return 200 along with an HTML error page instead of the real file, so read the Type column and the size rather than only the number 200.
+In DevTools (**Network** and **Console**), confirm the loader, framework, `.wasm`, and `.data` files return HTTP `200` with matching MIME types and expected sizes (watch out for misconfigured servers returning `200` with an HTML fallback page).
 
-Once the game reaches its first screen, click the canvas before testing the controls. Audio may stay silent until that first interaction because of [the browser autoplay policy Unity documents](https://docs.unity3d.com/6000.0/Documentation/Manual/webgl-audio.html) — that is browser behavior, not a bug on your side.
+Click the canvas once before testing input or audio; if the game starts silent, don't panic, browsers mute Web Audio until a user gesture per [Unity's WebGL audio documentation](https://docs.unity3d.com/6000.0/Documentation/Manual/webgl-audio.html). Test both cold load and reload, edge clamping, pickups, Game Over, and Restart.
 
-Test both a fresh load and a reload. Fly into all four edges, collect a buff, reach Game Over, and Restart. A loading bar reaching 100% proves only that the files downloaded.
+## Gate 4: hosting and compression headers
 
-## Gate 4: hosting and headers
+Deploy the entire output folder over HTTPS with its relative paths intact, and test `index.html` directly before embedding. When enabling gzip or Brotli for release builds, configure matching response headers:
 
-Upload the whole build folder to whichever static host you use, preserving the relative folder structure. Test the `index.html` URL directly before embedding it in another page. Use HTTPS for anything you share.
-
-When you enable gzip or Brotli for the release build, the server has to send matching headers — this is not just a matter of changing file extensions:
-
-| Form | Content-Encoding | Content-Type |
+| File format | `Content-Encoding` | `Content-Type` |
 |---|---|---|
-| Uncompressed .wasm | No gzip/br header | application/wasm |
-| .wasm.gz | gzip | application/wasm |
-| .wasm.br | br | application/wasm |
+| Uncompressed `.wasm` | None | `application/wasm` |
+| `.wasm.gz` | `gzip` | `application/wasm` |
+| `.wasm.br` | `br` | `application/wasm` |
 
-If you cannot control your host's headers, use Decompression Fallback: Unity ships JavaScript-side decompression, at the cost of slower startup. Read [Unity's Web deployment guide](https://docs.unity3d.com/6000.0/Documentation/Manual/webgl-deploying.html) before configuring a specific host.
+If your static host cannot set custom headers, enable **Decompression Fallback** (ships JS decompression at the cost of slower startup). See [Unity's Web deployment guide](https://docs.unity3d.com/6000.0/Documentation/Manual/webgl-deploying.html) for host-specific rules, and configure CORS if the build is hosted on a different origin than the embedding page.
 
-If you embed the game on one origin while loading the build from another, you also need to handle CORS. When you hit a 404, find the wrong path rather than enabling headers until the errors happen to stop.
+## Gate 5: benchmark before optimizing
 
-## Gate 5: measure before calling it optimised
-
-| Measurement | How to record it |
+| Metric | How to measure |
 |---|---|
-| Output size | Total bytes of the files on disk |
-| Data transferred | Network tab, cold cache, Transfer Size column |
-| Time to play | From opening the URL to having control |
-| Correctness | Replay the same scenario after every change |
+| Output size | Total bytes on disk |
+| Transfer size | DevTools Network tab (cold cache, Transfer Size column) |
+| Time to playable | URL open to responsive input |
+| Regression check | Full run after each setting change |
 
-The rule is to change exactly one thing at a time: stripping, or compression, or textures. Stronger stripping does reduce code size, but it forces you to re-test initialisation paths and anything using reflection.
-
-Every number needs its conditions attached: which browser, which device, what network, warm or cold cache. A warm-cache load is considerably faster than a cold one, so a number on its own compares to nothing. And do not treat your own machine's build size as a required target for a different project, because most of the size is assets rather than code.
+Change one variable per test (stripping level, compression format, or texture compression) and record browser, device, network, and cache state. Higher managed stripping shrinks `.wasm` size but requires re-testing reflection and startup paths.
 
 <details><summary>Case study: embedding into this site's Arcade</summary>
 
-This site keeps a registry at `public/webgl-games/registry.json`. Each entry describes the Build folder URL, the `buildName`, the compression format, and the aspect ratio. The `UnityPlayer` component uses that entry to construct URLs for the loader, framework, wasm, and data. This is how this website integrates builds, not a required Unity step.
-
-If you host the build on a CDN or R2, upload first, open each real URL to confirm it works, and only then update the registry with the actual filenames.
+This site registers WebGL builds in `public/webgl-games/registry.json` (Build folder URL, `buildName`, compression format, and aspect ratio), which `UnityPlayer` uses to build loader/framework/wasm/data URLs. When hosting on a CDN or R2, upload first, verify each direct file URL returns HTTP 200, then update the registry.
 
 </details>
 
-## Checklist before sending the link
+## Final release checklist
 
-Somebody else opens the URL in a fresh window, understands the controls, and completes a full run. No missing files, audio works after the first interaction, the frame has the right aspect, restarting does not duplicate events, and the Console shows no gameplay errors. State the keyboard and gamepad requirement right next to the game.
+Open the live URL in a fresh browser window and verify: zero 404/MIME errors, audio starts on first click, 9:16 framing holds, Restart produces no duplicate events, and controls (keyboard + gamepad) are stated next to the embed.
 
-You have now connected a complete chain: scene → input → bullets → pooling → collision → data → waves → runs → pickups → feedback → Web build. If you want to keep going, enemy fire, tracking drones, or a pause screen all make good exercises. Each one needs its own rules table and its own test pass, exactly the way these eleven stages worked.
+And that's a wrap on the full 12-part chain: setup → scene → movement → shooting → pooling → collisions → ScriptableObjects → waves → HUD/session → pickups → SFX/VFX/shake → WebGL. Thanks for building along with me! If you want to push the project further on your own, enemy projectiles, homing drones, or a pause menu are great next extensions. Have fun shipping your own twists!
 
 ## Source for this stage
 
-[Download the lesson 11 scripts](/downloads/shmup/lesson-11.zip) — code and assembly definitions only, no scenes, prefabs, or the pictured artwork. When upgrading from an earlier lesson, overwrite files at the same paths.
+[Download the lesson 11 scripts](/downloads/shmup/lesson-11.zip) (code and assembly definitions only; no scenes, prefabs, or artwork). When upgrading from an earlier lesson, overwrite files at the same paths.

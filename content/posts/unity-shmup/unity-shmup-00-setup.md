@@ -1,12 +1,12 @@
 ---
-title: "Shmup #0: Bản đồ khởi hành — chuẩn bị project để học tới cùng"
+title: "Shmup #0: Chuẩn bị project Unity 6"
 date: "2026-09-13"
 updated: "2026-09-14"
 lang: vi
 translationKey: unity-shmup-00-setup
 series: "shmup"
 order: 0
-excerpt: "Hiểu game đích, chuẩn bị công cụ và tài nguyên, rồi thiết lập cách lưu mốc bài học trước khi viết code."
+excerpt: "Chuẩn bị công cụ, sprite, cấu trúc thư mục và quy trình lưu mốc Git cho series game bắn máy bay 2D trên Unity 6."
 coverImage: "/images/posts/unity-shmup/00/cover.webp"
 category: "unity-dev"
 tags: ["Unity", "Unity 6", "Shmup", "Tutorial"]
@@ -14,37 +14,32 @@ published: true
 featured: false
 ---
 
-<div class="lesson-map"><strong>ĐÍCH ĐẾN</strong><p>Một game màn hình dọc: lái tàu, bắn địch, sống qua các wave, nhặt đồ và chơi lại sau khi hết máu.</p><ol><li>#0–#3 · Màn hình và điều khiển</li><li>#4–#7 · Vòng đời object, va chạm, dữ liệu và wave</li><li>#8–#11 · Ván chơi, pickup, phản hồi và bản Web</li></ol></div>
+Chào anh em, mình là Bill. Chào mừng đến với series làm game bắn máy bay 2D (9:16) trên Unity 6!
 
-## Dựng chỗ trước khi dựng game
+## Mục tiêu và cách học
 
-Chuyện là project Unity nào cũng bắt đầu gọn gàng, tới bài thứ tư thì rối. Bài này chưa viết dòng code nào, chỉ dựng sẵn chỗ để từng loại tài nguyên có nơi của nó, kể cả folder `_Common` mà phải tới bài 4 bạn mới thấy vì sao nó cần tồn tại.
+Tụi mình sẽ dựng trọn vẹn game từ đầu: lái tàu, bắn địch, vượt wave, nhặt buff, Game Over, Restart rồi xuất WebGL. Mỗi bài giải quyết gọn một hệ thống, làm xong bấm Play thấy kết quả ngay.
 
-Một game bắn máy bay nhìn qua là nhiều hệ thống chạy cùng lúc. Cách mình tách nó ra là đặt từng câu hỏi: camera nhìn thấy vùng nào, phím bấm biến thành chuyển động ra sao, viên đạn sống được bao lâu, ai là người giữ điểm số. Mỗi bài trả lời đúng một câu và để lại một hành vi quan sát được.
+Triết lý xuyên suốt là **make it exist first, make it good later**. Bài 3 cố tình bắn đạn bằng `Instantiate` và `Destroy` cho chạy trước, sang bài 4 mới thay bằng Object Pool trên chính vấn đề vừa tạo ra.
 
-Cách làm xuyên suốt series gói trong một câu mình hay nói: **make it exist first, you can make it good later.** Bài 3 sẽ cố tình bắn đạn bằng `Instantiate` và `Destroy` dù biết cách đó tốn, để bài 4 có một thứ cụ thể mà sửa. Học bằng cách nhìn thấy vấn đề của chính mình dễ vào hơn là đọc lời khuyên tránh nó từ đầu.
-
-> **Về series này**
+> **Yêu cầu đầu vào**
 >
-> Bạn cần biết trước biến, điều kiện, vòng lặp, hàm và class C#. Chưa có thì đọc [series C#](/lab/series/csharp). Event và coroutine sẽ được giải thích ngay lúc dùng.
+> Bạn cần nắm biến, điều kiện, vòng lặp, hàm và class C#. Cần ôn nhanh thì ghé [tài liệu C# cho Unity](/docs/csharp) nha. Event và coroutine sẽ giải thích ngay bài dùng tới.
 >
-> Ảnh chụp trong series lấy từ project mẫu của mình, nên vài Inspector có thể thuộc bản dựng trước đó. Khi số liệu trong ảnh lệch với bảng cấu hình trong bài, lấy bảng trong bài làm chuẩn.
->
-> Mỗi bài kèm một gói script, không kèm scene hay prefab dựng sẵn. Game điều khiển bằng bàn phím và gamepad; khung dọc 9:16 không đồng nghĩa với điều khiển cảm ứng.
+> Nếu ảnh Inspector lệch với bảng trong bài, lấy bảng làm chuẩn nhé. Từ bài #1 trở đi đều có gói script `.zip` (không kèm scene hay prefab). Game hỗ trợ bàn phím và gamepad, chưa có cảm ứng.
 
-## Một bộ công cụ nhất quán
+## Công cụ và tạo project
 
-Project mẫu chạy trên **Unity 6000.3.10f1**, **URP 17.3.0**, **Input System 1.18.0**. Bản Unity 6 khác có thể bày giao diện hơi khác, nhưng các bước đều tìm được.
+Project mẫu chạy trên **Unity 6000.3.10f1**, **URP 17.3.0** và **Input System 1.18.0**. Bản Unity 6 khác có thể khác nhẹ giao diện nhưng cùng quy trình.
 
-Trong Unity Hub, thêm module **Web Build Support** nếu bạn định xuất bản Web ở bài 11. Rồi tạo project **Universal 3D**, đặt tên `ShmupLab`.
+1. Trong Unity Hub, cài thêm **Web Build Support** để bài 11 build WebGL nhé.
+2. Tạo project bằng template **Universal 3D**, đặt tên `ShmupLab`. Chọn 3D vẫn làm 2D bình thường bằng sprite unlit và camera orthographic, lại khớp sẵn renderer cho shader ở bài 10.
+3. Mở **Window → Package Manager**, cài **2D** feature set và **Input System** nếu chưa có. Bấm Yes khi Unity hỏi khởi động lại.
+4. Kiểm tra **Project Settings → Player → Active Input Handling** đã là Input System chưa.
 
-Template 3D làm game 2D vẫn bình thường, vì ta dùng sprite unlit và camera orthographic. Mình chọn nó để các series sau về 3D và shader dùng chung một project, và để renderer mặc định khớp với shader ở bài 10.
+## Chuẩn bị sprite theo vai trò
 
-Mở **Window → Package Manager**, cài **2D** feature set và **Input System** nếu chưa có. Unity sẽ hỏi khởi động lại để đổi input backend, chọn Yes. Sau đó kiểm tra **Project Settings → Player → Active Input Handling** đã là Input System. Series không cần package bên ngoài nào khác.
-
-## Chuẩn bị hình theo vai trò
-
-Dùng hình bạn có sẵn hoặc tải [Kenney Space Shooter Extension](https://kenney.nl/assets/space-shooter-extension). Tên file trong bộ đó khác với ảnh mẫu, nên hãy chọn theo vai trò thay vì đi tìm một tên file trùng khớp.
+Anh em dùng bộ hình sẵn có hoặc tải [Kenney Space Shooter Extension](https://kenney.nl/assets/space-shooter-extension). Cứ chọn theo vai trò thay vì tìm đúng tên file:
 
 | Vai trò | Hình cần có | Tên gợi nhớ |
 |---|---|---|
@@ -55,11 +50,11 @@ Dùng hình bạn có sẵn hoặc tải [Kenney Space Shooter Extension](https:
 | Pickup | Ba biểu tượng | Life, Shield, Rapid |
 | Nền | Màu nền và hoa văn sao lặp | Background, Stars |
 
-Kích thước hình khác mẫu cũng được, vì mọi tính toán trong series đều quy về pixel, PPU và world units. Nếu bạn không có texture sao lặp, bài 1 có phương án dựng sao bằng sprite ngay trong Editor.
+Kích thước pixel khác mẫu không sao vì cả series tính theo PPU và world units. Thiếu texture sao lặp thì bài 1 có cách tự rải sao ngay trong Editor.
 
-## Mỗi loại tài nguyên có một chỗ
+## Cấu trúc thư mục
 
-Tạo các thư mục sau bằng **Project window**:
+Tạo sẵn các thư mục sau trong **Project window** cho gọn nhé:
 
 ```text
 Assets/
@@ -76,31 +71,27 @@ Assets/
   ThirdParty/
 ```
 
-`_ShootEmUp` chứa game này. `ThirdParty` dành cho tài nguyên tải về. Còn `_Common` hiện đang trống, và nó sẽ trống tới bài 4 — lúc đó ta viết một cái object pool không thuộc riêng game bắn tàu, nên nó cần một chỗ đứng ngoài `_ShootEmUp`. Đây là cách tổ chức của project này chứ không phải luật Unity; project chỉ có đúng một game thì để chung thư mục vẫn chạy tốt.
+`_ShootEmUp` gom tài nguyên game này, `ThirdParty` chứa asset tải ngoài, còn `_Common` để trống tới bài 4 cho Object Pool dùng chung.
 
-Luôn kéo asset bằng Project window chứ đừng kéo trong File Explorer, vì Unity cần chuyển cả file `.meta` đi kèm. File meta giữ GUID, tức mã mà scene và prefab dùng để tìm lại sprite, material và script. Mất meta là reference đang đúng bỗng thành Missing.
+Thói quen quan trọng khi làm Unity: luôn di chuyển file trong Project window thay vì File Explorer nhé, để Unity dời kèm file `.meta` giữ GUID. Lỡ dời ngoài Windows làm mất `.meta` là cả scene báo Missing reference đỏ lòm ngay.
 
 ![Thư mục _ShootEmUp và _Common trong Project window](/images/posts/unity-shmup/00/setup_02_project-tree.webp)
 
-## Import đúng một sprite trước khi chỉnh hàng loạt
+## Cấu hình import sprite
 
-Chọn hình tàu trong Project window và nhìn sang Inspector. Đặt **Texture Type = Sprite (2D and UI)**, **Sprite Mode = Single**, **Pixels Per Unit = 100**, rồi bấm Apply.
+Chọn sprite tàu trong Project window, chỉnh nhanh ba dòng này trên Inspector: **Texture Type = Sprite (2D and UI)**, **Sprite Mode = Single**, **Pixels Per Unit = 100**, rồi nhớ bấm Apply nha.
 
 ![Texture Importer: ba dòng cần đổi trước khi Apply](/images/posts/unity-shmup/00/setup_01_texture-importer.webp)
 
-Single dành cho file chứa một hình; spritesheet nhiều hình thì chọn Multiple rồi cắt vùng trong Sprite Editor.
+- `Single` dùng cho ảnh đơn; spritesheet nhiều hình thì chọn `Multiple` và cắt trong Sprite Editor.
+- **PPU** đổi pixel sang world units: ảnh 200 px ở PPU 100 (scale 1) rộng đúng 2 units. Camera bài sau rộng 9 units nên tàu chiếm khoảng 2/9 chiều ngang, nhìn rất vừa mắt.
+- Texture nền dùng `Tiled` nhớ bật thêm **Mesh Type = Full Rect**. Camera cố định nên tắt mipmap luôn.
 
-PPU là thứ nối pixel với kích thước trong game, và nó đáng hiểu kỹ ngay từ đây vì cả series sẽ tính theo nó. Một hình rộng 200 px ở PPU 100 với scale 1 sẽ rộng 2 world units. Camera bài sau nhìn thấy bề ngang 9 units, nên tàu vừa nhập chiếm khoảng hai phần chín chiều rộng màn hình. Bạn ước lượng được tỉ lệ tàu trên màn hình mà chưa cần kéo nó vào scene.
+Kéo thử tàu vào scene xem hiện chưa. Nếu không thấy thì kiểm tra Sprite Mode, vùng slice và vị trí camera. Ok rồi thì xóa object thử khỏi Hierarchy nha.
 
-Với hình nền sẽ dùng chế độ Tiled, nhớ đặt thêm **Mesh Type = Full Rect**. Camera trong series cố định nên có thể tắt mipmap.
+## Lưu mốc bằng Git
 
-Kéo thử tàu vào scene để kiểm tra. Không thấy gì thì xem lại Sprite Mode, vùng slice và vị trí camera. Kiểm tra xong thì xoá object thử đi, giữ lại sprite asset.
-
-## Lưu mốc đúng nghĩa
-
-Copy scene sang tên mới không đóng băng được bài cũ, vì scene cũ vẫn trỏ tới đúng những script và prefab mà bạn sắp sửa. Muốn quay lại đúng trạng thái của một bài thì phải chụp lại cả project.
-
-Nếu dùng Git, tạo repo ngang hàng với Assets, Packages và ProjectSettings, rồi bỏ qua các thư mục Unity tự sinh:
+Đừng nhân bản `.unity` để lưu bài cũ nha, vì scene cũ vẫn trỏ chung script và prefab sắp sửa. Tạo Git repo ngang hàng `Assets`, `Packages`, `ProjectSettings` với `.gitignore` sau:
 
 ```gitignore
 /Library/
@@ -114,18 +105,17 @@ Nếu dùng Git, tạo repo ngang hàng với Assets, Packages và ProjectSettin
 *.slnx
 ```
 
-Giữ lại toàn bộ file `.meta`, thư mục Packages và ProjectSettings. Vào **Project Settings → Editor** đặt **Asset Serialization = Force Text** để file scene và prefab diff được.
+Giữ nguyên toàn bộ `.meta`, `Packages` và `ProjectSettings`. Vào **Project Settings → Editor** đặt **Asset Serialization = Force Text** để diff được scene và prefab. Xong mỗi bài: Stop Play Mode, Save, commit và gắn tag `lesson-XX`.
 
-Sau mỗi bài: Stop Play Mode, Save, commit, rồi gắn tag `lesson-XX`. Gói ZIP trên trang này chứa source của hướng dẫn, còn tag trong repo của bạn mới là mốc của chính bạn.
+## Kiểm tra trước khi sang bài 1
 
-## Sẵn sàng sang bài 1 chưa?
-
-Bốn dấu hiệu: project mở lên không có lỗi đỏ trong Console, hình tàu kéo vào scene hiện được, Input System đã cài và đang bật, và bạn biết scene sẽ lưu ở đâu. Script sẽ nằm trong `_ShootEmUp/Scripts`, còn assembly definition thì bài 1 mới dựng.
-
-Bài sau dựng màn hình: camera nhìn thấy vùng nào, lớp nào vẽ đè lên lớp nào, và làm nền sao trôi liên tục mà không thấy đường nối.
+- Console sạch lỗi đỏ.
+- Sprite tàu kéo vào scene hiển thị đúng.
+- Input System đã cài và bật.
+- Thư mục `_ShootEmUp/Scripts` và `_ShootEmUp/Scenes` đã tạo sẵn.
 
 ## Mã nguồn chặng này
 
-Bài 0 chưa có script nào. Từ bài 1 trở đi, mỗi bài có một gói ZIP gồm code và assembly definition, không kèm scene hay prefab.
+Bài 0 chưa có script. Từ bài 1 trở đi, mỗi bài có gói ZIP chứa code và assembly definition (không kèm scene hay prefab).
 
-Tiếp theo: [Shmup #1](/lab/unity-shmup-01-scene-2d).
+Xong phần khởi động rồi, sang bài 1 dựng khung game thôi anh em: [Shmup #1](/lab/unity-shmup-01-scene-2d).

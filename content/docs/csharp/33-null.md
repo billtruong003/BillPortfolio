@@ -1,75 +1,39 @@
 ---
 title: "Null trong C#: toán tử ?., ?? và kiểu int?"
-description: "Null trong C# nghĩa là chưa trỏ tới object nào. Hiểu NullReferenceException, dùng toán tử ?. và ?? để xử lý gọn, và kiểu nullable như int?."
+description: "Xử lý null an toàn trong C# với ?., ??, ??=, kiểu nullable int? và bẫy == null giả (fake null) khi đối tượng Unity bị Destroy."
 section: "Xử lý lỗi"
 order: 33
-tags: ["null", "NullReferenceException", "nullable", "?.", "??"]
-image: /images/docs/csharp/null.webp
-imageIdea: "Nhân vật anime tự tin vung tay định chém quái, nhưng tay trống trơn vì ô vũ khí trên thanh trang bị đang để trống, trên đầu hiện bong bóng chữ 'weapon == null'."
-imagePrompt: "Edit this image: the character dramatically swings at a monster but their hand is empty, no weapon. A game-style equipment bar nearby shows an empty weapon slot, and a speech bubble above the character reads 'weapon == null'. Keep the original art style, 16:9."
+tags: ["null", "NullReferenceException", "nullable", "?.", "??", "Unity"]
 ---
 
-`null` nghĩa là "không có gì": biến tồn tại nhưng chưa trỏ tới object nào. Nhân vật chưa trang bị vũ khí thì biến `weapon` là `null`. Dùng một biến `null` như thể nó có object bên trong là lỗi phổ biến nhất trong C#, và cũng là lỗi bạn sẽ gặp nhiều nhất trong Unity.
+Bài cuối của bộ tài liệu C# rồi đây anh em, và cũng là bài nói về thứ từng làm không biết bao nhiêu dev Unity ngồi gỡ bug tới khuya: `NullReferenceException`.
 
-## NullReferenceException
+Nói gọn thì `null` có nghĩa là một biến tham chiếu hiện chưa trỏ tới object nào trong bộ nhớ cả. Bạn gọi method hoặc đọc property trên một biến đang `null` là chương trình văng `NullReferenceException` ngay lúc chạy, dù code biên dịch vẫn xanh lét.
 
-Người chơi chưa nhặt vũ khí mà code vẫn gọi `weapon.Name`:
+## Nullable reference types và bộ toán tử xử lý null
 
-```csharp
-Weapon? weapon = null;
-Console.WriteLine(weapon.Name);
-// Unhandled exception. System.NullReferenceException:
-// Object reference not set to an instance of an object.
+Từ .NET 6/8 trở đi, trình biên dịch bật sẵn chế độ kiểm tra nullable. Khai báo `Weapon? weapon = null;` là cách báo rõ biến này có thể mang giá trị `null`; nếu bạn gọi thẳng `weapon.Name` mà chưa kiểm tra, trình biên dịch sẽ hiện cảnh báo CS8602 ngay lúc build. Anh em đừng tắt hay bỏ qua cảnh báo này nhé, nó đang chỉ đúng chỗ dễ crash lúc chơi game đó.
 
-class Weapon
-{
-    public string Name { get; set; } = "Kiếm gỗ";
-}
-```
-
-Dấu `?` trong `Weapon?` nghĩa là "biến này có thể là null". Project .NET 8 bật sẵn tính năng nullable, nên dòng `weapon.Name` ở trên sẽ có cảnh báo CS8602 "Dereference of a possibly null reference" ngay khi biên dịch.
-
-> **Lỗi hay gặp:** bỏ qua cảnh báo CS8602 vì "vẫn chạy được". Cảnh báo này đang chỉ đúng dòng sẽ ném `NullReferenceException` lúc chơi. Xử lý nó thay vì tắt nó đi.
-
-## Kiểm tra null trước khi dùng
-
-Cách cơ bản nhất là [if](/docs/csharp/if-else):
+| Cú pháp | Ý nghĩa | Ví dụ |
+|---|---|---|
+| `x != null` / `x is not null` | Kiểm tra null tường minh với [if](/docs/csharp/if-else) | `if (weapon != null) weapon.Swing();` |
+| `x?.Member` | Gọi nếu khác null, nếu null thì trả về null | `string? name = weapon?.Name;` |
+| `a ?? b` | Lấy `a`, nếu `a` là null thì dùng giá trị dự phòng `b` | `string label = name ?? "Tay không";` |
+| `x ??= value` | Chỉ gán khi `x` đang là null (khởi tạo lười) | `questLog ??= new List<string>();` |
 
 ```csharp
 Weapon? weapon = null;
 
-if (weapon != null)
-{
-    Console.WriteLine($"Chém bằng {weapon.Name}");
-}
-else
-{
-    Console.WriteLine("Đấm tay không");
-}
-// Đấm tay không
-
-class Weapon
-{
-    public string Name { get; set; } = "Kiếm gỗ";
-}
-```
-
-Viết `weapon is not null` cũng cho kết quả giống vậy.
-
-## Toán tử `?.`: gọi nếu không null
-
-Kiểm tra `if` ở mọi chỗ khá dài. `?.` làm việc đó trong một ký hiệu: nếu bên trái là `null` thì cả biểu thức trả về `null` thay vì ném lỗi.
-
-```csharp
-Weapon? weapon = null;
-
-string? name = weapon?.Name;
-Console.WriteLine(name == null); // True
-
-weapon?.Swing(); // không làm gì, không lỗi
+Console.WriteLine(weapon?.Name ?? "Tay không"); // Tay không
+weapon?.Swing();                                // không làm gì, không lỗi
 
 weapon = new Weapon();
-weapon?.Swing(); // Vung Kiếm gỗ
+weapon?.Swing();                                // Vung Kiếm gỗ
+
+List<string>? questLog = null;
+questLog ??= [];
+questLog.Add("Hạ 10 con slime");
+Console.WriteLine(questLog.Count);              // 1
 
 class Weapon
 {
@@ -82,52 +46,15 @@ class Weapon
 }
 ```
 
-## Toán tử `??`: giá trị dự phòng
+## Nullable value types: `int?`, `float?`, `bool?`
 
-`a ?? b` nghĩa là "lấy `a`, nếu `a` là null thì lấy `b`". Nó hay đi cùng `?.`.
-
-```csharp
-Weapon? weapon = null;
-string? savedName = null;
-
-Console.WriteLine(weapon?.Name ?? "Tay không"); // Tay không
-
-string playerName = savedName ?? "Người chơi mới";
-Console.WriteLine(playerName); // Người chơi mới
-
-class Weapon
-{
-    public string Name { get; set; } = "Kiếm gỗ";
-}
-```
-
-Còn có `??=`: chỉ gán khi biến đang là null. Hợp với việc tạo thứ gì đó ở lần dùng đầu tiên.
-
-```csharp
-List<string>? questLog = null;
-
-questLog ??= new List<string>();
-questLog.Add("Hạ 10 con slime");
-Console.WriteLine(questLog.Count); // 1
-```
-
-## Kiểu số cũng có thể null: `int?`
-
-`int`, `float`, `bool` luôn có giá trị, không nhận `null` được.
-
-```csharp
-int bestTime = null; // lỗi CS0037
-```
-
-> **Lỗi hay gặp:** CS0037 "Cannot convert null to 'int' because it is a non-nullable value type". Người mới hay gán `0` hoặc `-1` để giả làm "chưa có", rồi quên và đem `-1` đi so sánh.
-
-Thêm `?` sau kiểu để có kiểu nullable. Ví dụ màn chơi chưa hoàn thành lần nào thì chưa có kỷ lục, khác hẳn kỷ lục bằng 0 giây.
+Các kiểu giá trị như `int`, `float`, `bool` mặc định không nhận được `null` (`int bestTime = null;` sẽ báo lỗi CS0037). Thay vì dùng mấy giá trị quy ước kiểu `-1` hoặc `0` để đại diện cho "chưa có dữ liệu" (rất dễ gây lỗi so sánh về sau), bạn chỉ cần thêm dấu `?` sau tên kiểu để biến nó thành nullable value type (`Nullable<int>`):
 
 ```csharp
 int? bestTime = null;
 
-Console.WriteLine(bestTime.HasValue);    // False
-Console.WriteLine(bestTime ?? 0);        // 0
+Console.WriteLine(bestTime.HasValue); // False
+Console.WriteLine(bestTime ?? 0);     // 0
 
 bestTime = 95;
 if (bestTime.HasValue)
@@ -136,40 +63,49 @@ if (bestTime.HasValue)
 }
 
 int newTime = 88;
-if (bestTime == null || newTime < bestTime)
+if (bestTime is null || newTime < bestTime)
 {
     bestTime = newTime;
 }
 Console.WriteLine(bestTime); // 88
 ```
 
-`HasValue` cho biết có giá trị chưa, `Value` lấy giá trị ra. Gọi `Value` khi đang null sẽ ném `InvalidOperationException`, nên kiểm tra `HasValue` trước hoặc dùng `??`.
+Chú ý là đọc thẳng `bestTime.Value` khi `HasValue` đang là `false` sẽ ném `InvalidOperationException`. Vì vậy luôn kiểm tra `HasValue`, dùng pattern matching `if (bestTime is int seconds)`, hoặc cấp giá trị mặc định bằng `??` nha.
 
-## Trong Unity
+## Bẫy `== null` giả (fake null) trong Unity
 
-Phần lớn `NullReferenceException` trong Unity đến từ field chưa được kéo thả trong Inspector, hoặc `GetComponent` không tìm thấy component. Có một điểm khác: object Unity đã bị `Destroy` vẫn so sánh `== null` ra `true`, nhưng `?.` và `??` không biết chuyện đó. Với các kiểu kế thừa `UnityEngine.Object` như `GameObject`, `Transform`, hãy kiểm tra bằng `if (target != null)` thay vì dùng `?.`.
+Với mấy class C# thuần, `?.` và `??` đúng là trợ thủ đắc lực. Nhưng riêng với mọi lớp kế thừa `UnityEngine.Object` (`GameObject`, `Transform`, `MonoBehaviour`, `Collider`, `AudioClip`...), Unity **nạp chồng (overload) toán tử `==` và `!=`** theo cách rất đặc biệt. Chỗ này mình nhấn mạnh kỹ vì dev từ C# sang Unity dính bẫy hoài luôn.
 
-## Bài tập
+Mỗi `MonoBehaviour` có hai nửa: một đối tượng C++ thực sự nằm trong engine Unity, và một lớp vỏ (wrapper) C# nhỏ nằm trên managed heap. Khi bạn gọi `Destroy(enemy)`:
 
-Viết hàm `string DescribeTarget(string? targetName, int? targetHp)` trả về "{tên}: {máu} máu". Nếu tên là null thì dùng "Không có mục tiêu" và bỏ qua máu; nếu máu là null thì ghi "?" thay cho số máu. Gọi với `("Slime", 30)`, `("Boss", null)` và `(null, null)`.
+1. Phần C++ bị hủy ở cuối frame.
+2. Wrapper C# vẫn còn sống trong bộ nhớ cho tới khi Garbage Collector dọn, nên dưới góc nhìn của CLR thuần, biến `enemy` **không phải `null` thật**.
+3. Toán tử `==` do Unity nạp chồng kiểm tra phần C++ bên dưới và trả về `true` cho `enemy == null` (để báo đối tượng đã chết).
+4. Ngược lại, các toán tử `?.`, `??`, `??=` và pattern matching `is null` / `is not null` của C# **bỏ qua hoàn toàn operator `==` nạp chồng của Unity**, chỉ kiểm tra lớp wrapper C#.
 
-<details>
-<summary>Xem đáp án</summary>
+Hậu quả lúc chạy game:
 
 ```csharp
-Console.WriteLine(DescribeTarget("Slime", 30));  // Slime: 30 máu
-Console.WriteLine(DescribeTarget("Boss", null)); // Boss: ? máu
-Console.WriteLine(DescribeTarget(null, null));   // Không có mục tiêu
+// Script Unity minh họa
+// Giả sử target là một Enemy (MonoBehaviour) vừa bị Destroy(target.gameObject)
 
-string DescribeTarget(string? targetName, int? targetHp)
+// SAI: ?. thấy wrapper C# chưa null nên vẫn gọi TakeDamage -> ném MissingReferenceException
+target?.TakeDamage(10);
+
+// SAI: ?? tưởng target còn sống nên KHÔNG lấy fallbackTarget
+Enemy activeTarget = target ?? fallbackTarget;
+
+// ĐÚNG: chạy qua operator != nạp chồng của UnityEngine.Object
+if (target != null)
 {
-    if (targetName == null)
-    {
-        return "Không có mục tiêu";
-    }
-    string hpText = targetHp?.ToString() ?? "?";
-    return $"{targetName}: {hpText} máu";
+    target.TakeDamage(10);
 }
 ```
 
-</details>
+> **Lỗi hay gặp:** dùng `target?.DoSomething()`, `target ?? fallback` hay `if (target is not null)` trên `GameObject` / `MonoBehaviour` trong Unity. Sau khi đối tượng bị `Destroy` hoặc đổi scene, các biểu thức này vẫn tưởng đối tượng còn sống và dẫn tới `MissingReferenceException`. Với bất kỳ kiểu nào kế thừa `UnityEngine.Object`, anh em luôn kiểm tra bằng `if (target != null)` (hoặc `if (target)`). Chỉ dùng `?.` và `??` cho class C# thuần, chuỗi, collection hoặc delegate (`OnDeath?.Invoke()`).
+
+## Tạm kết chặng C#
+
+Đi tới tận đây là các bạn đã đi trọn cả 33 bài nền tảng C# rồi đó, từ biến, vòng lặp, collection cho tới OOP, interface và mấy cái bẫy thực chiến trong Unity. Cảm ơn anh em đã đồng hành cùng Bill xuyên suốt loạt tài liệu này.
+
+Khi đã thấy tự tin đọc viết script C# rồi, nếu muốn lấn sân sang phần đồ họa và hiệu ứng trên GPU cho Unity 6 URP, anh em ghé tiếp bộ [Tài liệu HLSL cho Unity](/docs/hlsl) nhé. Hoặc nếu muốn xem và vọc thử mấy demo thực tế mình làm, mời các bạn dạo một vòng bên [Lab](/lab) nha!
