@@ -24,9 +24,9 @@ const S = {                         // mọi số chỉnh được trong bảng 
 let frame = FRAMES[0];
 // Máy yếu thì bớt lông len, bóng và số con trước. Độ nét của hình camera giữ tới cùng: hình mờ là thấy ngay, lông thưa thì không
 // Các mức này chỉ cho lúc xem trực tiếp. Lúc chụp luôn vẽ ở mức 0.
-const TIERS = [{ px: 2000, aa: 4, sh: 1024, fur: 8, small: 3 }, { px: 1600, aa: 2, sh: 512, fur: 4, small: 2 }, { px: 1440, aa: 2, sh: 512, fur: 3, small: 0 }, { px: 1200, aa: 0, sh: 0, fur: 2, small: 0 }];
+const TIERS = [{ px: 2000, aa: 4, sh: 1024, fur: 8, small: 3 }, { px: 2000, aa: 4, sh: 1024, fur: 6, small: 3 }, { px: 1600, aa: 4, sh: 512, fur: 4, small: 2 }];      // không thêm mức thấp hơn: chủ dự án thấy ngay là xấu (Redmi K80, 23.12)
 const PHONE = matchMedia('(pointer: coarse)').matches || /[?&]dt\b/.test(location.search), now_ = () => TIERS[S.snap ? 0 : S.tier];
-S.tier = S.base = PHONE ? 1 : 0; S.max0 = S.max; S.over = S.easy = 0;
+S.tier = S.base = PHONE ? 1 : 0; S.over = S.easy = 0;
 
 const canvas = $('gl');
 const R = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -289,7 +289,7 @@ function layout() {
   const W = Math.round(c.w * k / 2) * 2, H = Math.round(c.h * k / 2) * 2; let [w, h] = home ? [W, H] : srcSize(); if (!w || !h) return;
   // hình camera vẽ đúng bằng số điểm ảnh sẽ hiện ra, không nhỏ hơn (mờ) và không lớn hơn (phí)
   const box = framedBox(W, H), q = Math.min(1, Math.max(box[0] / (w * Math.min(1, box[0] / box[1] * h / w)), 0.3) * 1.1); if (!home) { w = Math.round(w * q / 2) * 2; h = Math.round(h * q / 2) * 2; }
-  R.setSize(W, H, false); filter.resize(w, h, W, H, t.aa); sight(W, H);
+  R.setSize(W, H, false); filter.resize(w, h, W, H, t.aa); sight(W, H); S.fresh = true;      // khung vẽ mới còn trống, phải làm đẹp lại hình, không thì đen
   if (S.mode === 'demo' && bustRT?.width !== w) { bustRT?.enc.dispose(); bustRT?.dispose(); bustRT = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples: 4 }); bustRT.enc = new T.WebGLRenderTarget(w, h, { depthBuffer: false }); }
   if (home) paintHome(W, H);
   drawMat();
@@ -354,15 +354,15 @@ function tick(now) {
 const LIVE = () => S.mode === 'live' || S.mode === 'video';
 function feed(now) {                 // đưa hình camera mới nhất đi nhận diện, và giữ lại đúng hình đó để hiện
   const vid = srcEl instanceof HTMLVideoElement; if (tracker.busy || tracker.came || !(vid ? srcEl.readyState >= 2 && srcEl.currentTime !== S.lastT && srcEl.videoWidth === srcW : S.photoRuns > 0)) return;
-  S.lastT = srcEl.currentTime; if (!vid) S.photoRuns--; S.nextTex ||= makeTex(srcEl); S.nextTex.needsUpdate = true; R.initTexture(S.nextTex); tracker.send(srcEl, now);
+  S.lastT = srcEl.currentTime; if (!vid) S.photoRuns--; S.nextTex ||= makeTex(srcEl); S.nextTex.needsUpdate = true; R.initTexture(S.nextTex); tracker.send(srcEl, now, S.counting);
 }
 // Máy chậm thì hạ dần. Hạ mà không nhanh hơn là nghẽn ở chỗ khác (thiếu sáng, CPU bận), trả lại độ nét chứ đừng bắt hình mờ oan
-function setTier(n) { S.tier = n; S.max = n > 2 ? 4 : n > 1 ? 6 : S.max0; layout(); S.calm = 1.5; S.over = S.easy = 0; }
+function setTier(n) { S.tier = n; layout(); S.calm = 1.5; S.over = S.easy = 0; }
 function govern(dt) {
   if (S.mode === 'home' || S.counting || S.auto === false || !S.ready) return; if ((S.calm = (S.calm ?? 3) - dt) > 0) return;
   const live = tracker.remote && LIVE(), cost = live ? tracker.trip : 1000 / fps; if (live && !faces.length) return;
   if (S.was) { const helped = cost < S.was * 0.94; S.was = 0; if (!helped) { S.stuck = 30; return setTier(S.tier - 1); } }
-  S.stuck = Math.max(0, (S.stuck || 0) - dt); S.over = cost > (live ? 38 : 34) ? S.over + dt : 0; S.easy = cost < 24 ? S.easy + dt : 0;
+  S.stuck = Math.max(0, (S.stuck || 0) - dt); S.over = cost > (live ? 45 : 40) ? S.over + dt : 0; S.easy = cost < 24 ? S.easy + dt : 0;
   if (S.over > 1.2 && S.tier < TIERS.length - 1 && !S.stuck) { S.was = cost; setTier(S.tier + 1); }
   else if (S.easy > 8 && S.tier > S.base && (S.ups = (S.ups || 0) + 1) < 3) setTier(S.tier - 1);
 }
@@ -507,7 +507,7 @@ function snapshot(bare) {            // dừng đúng khung hình đó, đo lạ
     if (live && !tracker.remote) { const c = document.createElement('canvas'); c.width = sw; c.height = sh; c.getContext('2d').drawImage(srcEl, 0, 0, sw, sh); srcEl = c; srcTex = new T.CanvasTexture(c); srcTex.generateMipmaps = false; srcTex.minFilter = T.LinearFilter; }
     if (S.mode !== 'demo' && tracker.remote) faces = tracker.still(sw / sh); else if (S.mode !== 'demo') { for (let i = 0, n = performance.now(); i < 3; i++) { const g = tracker.detect(srcEl, n + i * 34, sw / sh, i > 1 ? 'cuoi' : true); if (g.length) faces = g; } filter.measure(srcEl, sw, sh, faces); S.lastT = -1; }
     let asp = sw / sh; if (frame.h) asp = full ? 1080 / frame.h : frame.r[2] / frame.r[3]; else if (!(S.contain)) asp = S.card.w / S.card.h;
-    const inside = frame.h ? Math.min(sw, sh * frame.r[2] / frame.r[3]) / (full ? frame.r[2] / 1080 : 1) : Math.min(sw, sh * asp); let W = clamp(inside * 1.5, 1080, 2160); W *= Math.min(1, Math.sqrt((S.tier > 1 ? 2.6e6 : 4.4e6) / (W * W / asp))); W = Math.round(W / 2) * 2; const H = Math.round(W / asp / 2) * 2;
+    const inside = frame.h ? Math.min(sw, sh * frame.r[2] / frame.r[3]) / (full ? frame.r[2] / 1080 : 1) : Math.min(sw, sh * asp); let W = clamp(inside * 1.5, 1080, 2160); W *= Math.min(1, Math.sqrt(4.4e6 / (W * W / asp))); W = Math.round(W / 2) * 2; const H = Math.round(W / asp / 2) * 2;
     R.setSize(W, H, false); filter.resize(sw, sh, W, H, 4); sight(W, H, bare); filter.frameTex = full && !(frame.img && !frame.im) ? matTex(W) : null; filter.split = -1; S.fresh = true; S.snap = true;
     meshes(); for (const a of actors) if (a.root.visible) a.update(0.001, (a.f || faces[0])?.p || V()); render();
     const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(R.domElement, 0, 0); return c;
@@ -573,7 +573,7 @@ function bind() {
   $('gear').onclick = () => { $('lab').hidden = !$('lab').hidden; stats(); };
   $('closelab').onclick = () => $('lab').hidden = true;
   const sl = (id, k, unit, fn) => { const e = $(id), o = $(id + 'v'); e.value = S[k]; const up = () => { S[k] = +e.value; o.textContent = e.value.replace('.', ',') + unit; fn?.(); }; e.oninput = up; o.textContent = String(S[k]).replace('.', ',') + unit; };
-  sl('enter', 'enter', '°', () => S.exit = S.enter * 0.6); sl('hold', 'hold', ' giây'); sl('size', 'size', ' cm', () => S.castKey = ''); sl('max', 'max', ' người', () => { S.max0 = S.max; if (S.crowd) crowd(true); });
+  sl('enter', 'enter', '°', () => S.exit = S.enter * 0.6); sl('hold', 'hold', ' giây'); sl('size', 'size', ' cm', () => S.castKey = ''); sl('max', 'max', ' người', () => S.crowd && crowd(true));
   $('fur').onchange = e => S.fur = e.target.checked; $('adapt').onchange = e => filter.adaptive = e.target.checked; $('usepose').onchange = e => S.pose3d = e.target.checked; $('auto').onchange = e => { S.auto = e.target.checked; S.was = 0; if (!S.auto) setTier(S.base); };
   $('sound').checked = store.get('sound', '1') === '1'; sound.on = $('sound').checked; $('sound').onchange = e => { sound.on = e.target.checked; store.set('sound', sound.on ? '1' : '0'); play.on(); };
   $('cpu').onchange = async e => { if (!tracker.face) return; S.busy = true; await tracker.load(e.target.checked); if (tracker.pose) { tracker.pose = false; await tracker.loadPose(); } S.busy = false; };

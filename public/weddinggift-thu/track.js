@@ -64,10 +64,10 @@ export class Tracker {
   reset() { this.slots = []; this.mask = this.seen = this.raw = null; this.path = []; this.turn = (this.turn || 0) + 1; this.came = null; this.way = 0; this.good = 0; this.trips = [[], []]; }
 
   // Luồng riêng: đưa một khung hình đi. Xong thì kết quả nằm ở came, app lấy ra bằng take()
-  async send(src, ts) {
+  async send(src, ts, exact) {      // exact: sắp chụp, dùng bộ đo bám sát nhất
     this.busy = true; const turn = this.turn; if (this.side && !this.looking && this.wantPose()) this.look(src, ts);
     const t0 = performance.now(), quick = this.quick(src);
-    try { const img = quick ? new VideoFrame(src) : await shrink(src, 960); let r = await this.remote.ask({ do: 'run', img, ts, slow: this.slow = this.trip > (this.slow ? 20 : 28) }, [img]); if (turn === this.turn) { if (quick) r = this.trust(r); this.clock(performance.now() - t0, quick); this.came = { r, ts }; } }
+    try { const img = quick ? new VideoFrame(src) : await shrink(src, 960); let r = await this.remote.ask({ do: 'run', img, ts, slow: !exact && (this.slow = this.trip > (this.slow ? 20 : 28)) }, [img]); if (turn === this.turn) { if (quick) r = this.trust(r); this.clock(performance.now() - t0, quick); this.came = { r, ts }; } }
     catch (e) { if (this.remote) { this.fails = (this.fails || 0) + 1; console.warn(e.message); if (this.fails > 3 || this.remote.dead) { this.leaveAlone(); this.job = null; this.lost = true; } } if (turn === this.turn) this.came = { r: null, ts }; }
     this.busy = false;
   }
