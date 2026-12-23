@@ -46,7 +46,7 @@ class Remote {
 }
 
 export class Tracker {
-  constructor() { this.slots = []; this.ms = 0; this.poseMs = 0; this.backend = ''; this.n = 0; this.every = 4; this.alone = !/[?&]motluong/.test(location.search) && typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap !== 'undefined'; }
+  constructor() { this.slots = []; this.ms = 0; this.poseMs = 0; this.backend = ''; this.n = 0; this.every = 4; this.way = 0; this.trips = [[], []]; this.trip = 0; this.alone = !/[?&]motluong/.test(location.search) && typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap !== 'undefined'; }
 
   // Gọi được nhiều lần: lần đầu chạy ngầm lúc còn ở màn chào, lần sau chờ cùng một việc
   ready(onBytes) { this.onBytes = onBytes; onBytes?.(this.got || 0); return this.job ||= this.load().catch(e => { this.job = null; this.got = 0; throw e; }); }
@@ -58,21 +58,36 @@ export class Tracker {
     this.engine ||= new (await import('./detect.js')).Engine(base); this.backend = await this.engine.load(count, forceCpu); this.face = true;
   }
   leaveAlone() { this.remote?.stop(); this.side?.stop(); this.remote = this.side = null; this.looking = false; this.alone = false; this.face = this.pose = false; this.busy = false; }
+  loadSolo() { return this.remote && !this.solo ? this.remote.ask({ do: 'solo' }).then(() => this.solo = true).catch(e => console.warn(e.message)) : Promise.resolve(); }
   loadPose() { return this.pose ? Promise.resolve() : this.poseJob ||= (async () => { if (this.remote) { this.side ||= new Remote(() => { }); await this.side.ask({ do: 'pose', base: here('./') }); } else await this.engine.loadPose(); this.pose = true; })().finally(() => this.poseJob = null); }
 
-  reset() { this.slots = []; this.mask = this.seen = this.raw = null; this.path = []; this.turn = (this.turn || 0) + 1; this.came = null; }
+  reset() { this.slots = []; this.mask = this.seen = this.raw = null; this.path = []; this.turn = (this.turn || 0) + 1; this.came = null; this.way = 0; this.good = 0; this.trips = [[], []]; }
 
   // Luồng riêng: đưa một khung hình đi. Xong thì kết quả nằm ở came, app lấy ra bằng take()
   async send(src, ts) {
     this.busy = true; const turn = this.turn; if (this.side && !this.looking && this.wantPose()) this.look(src, ts);
-    try { const img = await shrink(src, 960), r = await this.remote.ask({ do: 'run', img, ts }, [img]); if (turn === this.turn) this.came = { r, ts }; }
+    const t0 = performance.now(), quick = this.quick(src);
+    try { const img = quick ? new VideoFrame(src) : await shrink(src, 960); let r = await this.remote.ask({ do: 'run', img, ts, slow: this.slow = this.trip > (this.slow ? 20 : 28) }, [img]); if (turn === this.turn) { if (quick) r = this.trust(r); this.clock(performance.now() - t0, quick); this.came = { r, ts }; } }
     catch (e) { if (this.remote) { this.fails = (this.fails || 0) + 1; console.warn(e.message); if (this.fails > 3 || this.remote.dead) { this.leaveAlone(); this.job = null; this.lost = true; } } if (turn === this.turn) this.came = { r: null, ts }; }
     this.busy = false;
   }
   async look(src, ts) {            // vai và mặt nạ: tới trễ hơn mặt một chút cũng được, vì đã nhớ lúc đo mặt nằm ở đâu
     this.looking = true; const turn = this.turn;
-    try { const img = await shrink(src, 288), r = await this.side.ask({ do: 'look', img, ts }, [img]); this.poseMs = r.ms; if (turn === this.turn) this.seen = { r, ts }; this.sideFails = 0; } catch (e) { console.warn(e.message); this.sideFails = (this.sideFails || 0) + 1; if (this.side && (this.side.dead || this.sideFails > 2)) { this.side.stop(); this.side = null; this.mask = null; } }
+    try { const img = this.way > 0 ? new VideoFrame(src) : await shrink(src, 288), r = await this.side.ask({ do: 'look', img, ts }, [img]); this.poseMs = r.ms; if (turn === this.turn) this.seen = { r, ts }; this.sideFails = 0; } catch (e) { console.warn(e.message); this.sideFails = (this.sideFails || 0) + 1; if (this.side && (this.side.dead || this.sideFails > 2)) { this.side.stop(); this.side = null; this.mask = null; } }
     this.looking = false;
+  }
+  // Đưa thẳng khung hình gốc sang luồng kia thì luồng chính khỏi thu nhỏ. Có máy trả hình xoay sai chiều, nên thử vài khung, khớp với cách cũ mới tin.
+  // way: 0 chưa biết, 1 dùng được, -1 máy này không dùng được
+  quick(src) { if (this.way < 0 || typeof VideoFrame === 'undefined' || !src.videoWidth) return false; if (this.way > 0) return true; return this.raw?.faces.length > 0 && this.trips[0].length >= 8; }
+  trust(r) {
+    if (this.way > 0) return r; const dir = l => { const x = l[304] - l[20], y = l[305] - l[21], n = Math.hypot(x, y) || 1; return [x / n, y / n]; }, a = this.raw.faces[0].lm, u = dir(a);
+    const same = r.faces.some(({ lm }) => { const v = dir(lm); return Math.hypot(lm[2] - a[2], lm[3] - a[3]) < 0.12 && u[0] * v[0] + u[1] * v[1] > 0.8; });
+    if (!same) { this.bad = (this.bad || 0) + 1; if (this.bad > 2) this.way = -1; return null; } this.bad = 0; if (++this.good >= 3) this.way = 1; return r;
+  }
+  // Một vòng nhận diện mất bao lâu, tính từ lúc gửi hình tới lúc có số. app nhìn số này để nhẹ tay hay nặng tay
+  clock(ms, quick) {
+    this.trip = this.trip ? this.trip + (Math.min(ms, 250) - this.trip) * 0.12 : ms; const a = this.trips[+quick]; if (a.length < 24) a.push(ms);
+    if (this.way > 0 && this.trips[1].length === 24) { const m = b => [...b].sort((x, y) => x - y)[b.length >> 1]; if (m(this.trips[1]) > m(this.trips[0]) * 1.2) this.way = -1; this.trips[1].push(0); }
   }
   wantPose() { return !!this.pose && this.n++ % this.every === 0; }
   take(aspect) { const c = this.came; this.came = null; if (!c?.r) return this.known(); const f = this.use(c.r, c.ts, aspect), l = this.seen; if (l && l.ts <= c.ts) { this.seen = null; this.shoulders(l.r, aspect, this.path.find(p => p[0] === l.ts)?.[1]); } return f; }

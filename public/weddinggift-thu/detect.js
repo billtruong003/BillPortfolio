@@ -33,14 +33,23 @@ export class Engine {
 
   async load(onBytes, forceCpu) {
     [, this.model] = await Promise.all([this.prep(onBytes), this.model || fetchBytes(this.base + 'mp/face.bin', onBytes)]);
-    const make = d => this.lib.FaceLandmarker.createFromOptions(this.files, {
-      baseOptions: { modelAssetBuffer: this.model.slice(), delegate: d }, runningMode: 'VIDEO', numFaces: 2, outputFacialTransformationMatrixes: true,
+    const make = (d, n = 2) => this.lib.FaceLandmarker.createFromOptions(this.files, {
+      baseOptions: { modelAssetBuffer: this.model.slice(), delegate: d }, runningMode: 'VIDEO', numFaces: n, outputFacialTransformationMatrixes: true,
       minFaceDetectionConfidence: 0.5, minTrackingConfidence: 0.5,
     });
-    this.face?.close(); this.face = null;
+    this.face?.close(); this.face = null; this.solo?.close(); this.solo = null; this.make = make;
     if (!forceCpu) try { this.face = await make('GPU'); this.backend = 'GPU'; } catch (e) { console.warn('GPU không chạy, chuyển CPU', e); }
     if (!this.face) { this.face = await make('CPU'); this.backend = 'CPU'; }
     this.warm(() => this.face.detectForVideo(this.blank(), ++this.ts)); return this.backend;
+  }
+
+  // Bộ chỉ tìm một mặt: đi chụp một mình thì nhẹ hơn, vì bộ tìm hai mặt cứ phải dò lại cả hình để kiếm người thứ hai
+  async loadSolo() { if (this.solo || !this.make) return; const s = await this.make(this.backend, 1); this.warm(() => s.detectForVideo(this.blank(), ++this.ts)); this.solo = s; this.lone = 0; }
+  look(src, slow) {      // slow: máy đang chậm mới dùng, vì bộ một mặt tự làm mượt nên bám trễ hơn chút xíu
+    const both = () => this.face.detectForVideo(src, this.ts), one = () => this.solo.detectForVideo(src, this.ts);
+    if (!slow || !this.solo || this.lone < 20) { const r = both(); this.lone = r.faceLandmarks?.length === 1 ? (this.lone || 0) + 1 : 0; if (slow && this.solo && this.lone >= 20) this.solo.detectForVideo(src, this.ts); return r; }
+    if (++this.lone % 24 < 2) { const r = both(); if (r.faceLandmarks?.length > 1) { this.lone = 0; return r; } }      // lâu lâu ngó xem có ai chui vào không. Hai khung liền: khung đầu nó còn nhớ chỗ cũ, khung sau mới đúng
+    const r = one(); if (!r.faceLandmarks?.length) { this.lone = 0; this.ts++; return both(); } return r;
   }
 
   async loadPose(delegate = this.backend) {               // vai và mặt nạ tách người
@@ -54,15 +63,15 @@ export class Engine {
   warm(fn) { try { fn(); } catch (e) { console.warn(e); } }
 
   // Trả về số thô: điểm mặt (x, y 0..1), ma trận mặt; nếu withPose thì thêm vai và mặt nạ
-  run(src, ts, withPose) {
-    this.ts = Math.max(this.ts + 1, Math.round(ts)); const t0 = performance.now(), r = this.face.detectForVideo(src, this.ts); this.ms += (performance.now() - t0 - this.ms) * 0.2;
+  run(src, ts, withPose, slow) {
+    this.ts = Math.max(this.ts + 1, Math.round(ts)); const t0 = performance.now(), r = this.look(src, slow); this.ms += (performance.now() - t0 - this.ms) * 0.2;
     const faces = (r.faceLandmarks || []).map((lm, i) => { const p = new Float32Array(lm.length * 2); lm.forEach((l, n) => { p[n * 2] = l.x; p[n * 2 + 1] = l.y; }); return { lm: p, m: Array.from(r.facialTransformationMatrixes[i].data) }; });
     return { faces, pose: withPose && this.pose ? this.runPose(src) : null, ms: this.ms, poseMs: this.poseMs };
   }
 
   // Đưa hình nhỏ vào vì mặt nạ trả ra đúng cỡ hình đưa vào, đọc về cho nhẹ. Cạnh phải là bội của 16: chạy CPU mà lẻ là MediaPipe sập
   runPose(src, ts) {
-    if (ts) this.ts = Math.max(this.ts + 1, Math.round(ts)); const t0 = performance.now(), sw = src.videoWidth || src.width, sh = src.videoHeight || src.height, k = 288 / Math.max(sw, sh), w = Math.round(sw * k / 16) * 16, h = Math.round(sh * k / 16) * 16, c = this.small ||= sheet(w, h); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    if (ts) this.ts = Math.max(this.ts + 1, Math.round(ts)); const t0 = performance.now(), sw = src.videoWidth || src.displayWidth || src.width, sh = src.videoHeight || src.displayHeight || src.height, k = 288 / Math.max(sw, sh), w = Math.round(sw * k / 16) * 16, h = Math.round(sh * k / 16) * 16, c = this.small ||= sheet(w, h); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     (this.sx ||= c.getContext('2d')).drawImage(src, 0, 0, w, h); const r = this.pose.detectForVideo(c, this.ts), ms = r.segmentationMasks; let mask = null;
     // chạy CPU thì mặt nạ là số thực, đòi kiểu khác là MediaPipe sập
     if (ms?.length) { const data = new Uint8Array(ms[0].width * ms[0].height); for (const q of ms) { const soft = q.hasFloat32Array(), a = soft ? q.getAsFloat32Array() : q.getAsUint8Array(), k = soft ? 255 : 1; for (let n = 0; n < a.length; n++) { const v = a[n] * k; if (v > data[n]) data[n] = v; } } mask = { w: ms[0].width, h: ms[0].height, data }; }

@@ -23,7 +23,10 @@ const S = {                         // mọi số chỉnh được trong bảng 
 };
 let frame = FRAMES[0];
 // Máy yếu thì bớt lông len, bóng và số con trước. Độ nét của hình camera giữ tới cùng: hình mờ là thấy ngay, lông thưa thì không
-const TIERS = [{ px: 2000, aa: 4, sh: 1024, fur: 8, small: 3 }, { px: 1600, aa: 4, sh: 512, fur: 4, small: 2 }, { px: 1280, aa: 2, sh: 0, fur: 3, small: 0 }];
+// Các mức này chỉ cho lúc xem trực tiếp. Lúc chụp luôn vẽ ở mức 0.
+const TIERS = [{ px: 2000, aa: 4, sh: 1024, fur: 8, small: 3 }, { px: 1600, aa: 2, sh: 512, fur: 4, small: 2 }, { px: 1440, aa: 2, sh: 512, fur: 3, small: 0 }, { px: 1200, aa: 0, sh: 0, fur: 2, small: 0 }];
+const PHONE = matchMedia('(pointer: coarse)').matches || /[?&]dt\b/.test(location.search), now_ = () => TIERS[S.snap ? 0 : S.tier];
+S.tier = S.base = PHONE ? 1 : 0; S.max0 = S.max; S.over = S.easy = 0;
 
 const canvas = $('gl');
 const R = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -36,7 +39,7 @@ Object.assign(key.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, n
 scene.add(key, key.target);
 
 let lib, mesh, fm, bust, actors = [], mains = [], faces = [], srcEl = null, srcTex = null, srcW = 0, srcH = 0, newFrame = false;
-let last = performance.now(), fps = 60, slow = 0, fast = 0, measured = 0, stream = null, kissFx = [], time = 0;
+let last = performance.now(), fps = 60, measured = 0, stream = null, kissFx = [], time = 0;
 
 // ---------- vật thể phụ: khối che khuất, tim, dấu son, bóng
 // Những thứ nằm trên da vẽ trước nhân vật và không ghi alpha: alpha chỉ dành cho nhân vật, để biết chỗ nào được thò ra khung.
@@ -242,7 +245,7 @@ function render(target = null) {
   const behind = !home && actors.some(a => a.back && a.root.visible); filter.cover.visible = behind && filter.hasPerson; if (behind) filter.cover.material.uniforms.uZ.value = Math.min(...faces.map(f => f.p.z)) - BACK * 0.52;
   BEHIND.uPerson.value = filter.personU.value; BEHIND.uReg.value.fromArray(filter.region); BEHIND.uMk.value.set(...filter.shiftU.value.toArray(), 1 / filter.W, 1 / filter.H);
   filter.place();
-  occluders.forEach((o, i) => { const f = faces[i], b = bodies[i], on = !!f && !home; o.face.visible = o.skull.visible = on; b.visible = o.fall.visible = on && TIERS[S.tier].sh > 0; if (!on) return;
+  occluders.forEach((o, i) => { const f = faces[i], b = bodies[i], on = !!f && !home; o.face.visible = o.skull.visible = on; b.visible = o.fall.visible = on && now_().sh > 0; if (!on) return;
     fm.normals(i); o.skull.position.set(0, 1.6, -3.8).applyQuaternion(f.q).add(f.p); o.skull.quaternion.copy(f.q); o.skull.scale.set(7.3, 9.6, 8.2); if (!b.visible) return;
     const q = torso(f), l = f.sh?.[0], r = f.sh?.[1], ok = S.pose3d && l && r && l.v > 0.4 && r.v > 0.4; let half = 15.5; b.position.copy(V(0, -18.6, -2).applyQuaternion(q).add(f.p));
     if (ok) { const k = f.p.z / l.p.z, a = l.p.clone().multiplyScalar(k), c = r.p.clone().multiplyScalar(k); half = Math.max(9, a.distanceTo(c) / 2); b.position.set((a.x + c.x) / 2, (a.y + c.y) / 2 + 0.9, f.p.z - 2); q.setFromEuler(new T.Euler(0, 0, Math.atan2(c.y - a.y, c.x - a.x))); }
@@ -251,11 +254,11 @@ function render(target = null) {
   // hướng sáng chibi theo má sáng / má tối của người trong hình
   const f0 = faces[0], home_ = home || !f0, lx = home_ ? -0.55 : S.mode === 'demo' ? -0.6 : clamp(filter.stats[0].side * 3.2, -1, 1), c0 = home_ ? V(0, -8, -60) : V(f0.p.x, f0.p.y - 9, f0.p.z);
   S.lx = (S.lx ?? lx) + (lx - (S.lx ?? lx)) * 0.06; key.target.position.copy(c0); key.position.copy(c0).add(V(S.lx * 46, 48, 40)); filter.lit = [S.lx * 0.9, 1];
-  const wantSh = TIERS[S.tier].sh; key.castShadow = wantSh > 0; if (wantSh && key.shadow.mapSize.x !== wantSh) { key.shadow.mapSize.set(wantSh, wantSh); key.shadow.map?.dispose(); key.shadow.map = null; }
+  const wantSh = now_().sh; key.castShadow = wantSh > 0; if (wantSh && key.shadow.mapSize.x !== wantSh) { key.shadow.mapSize.set(wantSh, wantSh); key.shadow.map?.dispose(); key.shadow.map = null; }
   // len ăn theo độ sáng và màu đèn của cảnh
   const e = home ? 1 : clamp(0.60 + filter.ambient.luma * 0.95, 0.64, 1.03), am = filter.ambient.rgb, mx = Math.max(...am, 0.05), tn = v => home ? 1 : 1 - (1 - v / mx) * 0.17;
   LIGHT.value.setRGB(tn(am[0]) * e, tn(am[1]) * e, tn(am[2]) * e, T.LinearSRGBColorSpace);
-  for (const a of actors) { const n = a.crowd ? TIERS[S.tier].small : TIERS[S.tier].fur; a.fur.visible = S.fur !== false && n > 0; if (n) a.fur.geometry.instanceCount = n; a.mat.fur.uniforms.uShells.value = a.fur.geometry.instanceCount; }
+  const Q = now_(), light = Q !== TIERS[0]; for (const a of actors) a.detail(light, S.fur === false ? 0 : a.crowd ? Q.small : Q.fur, !(light && a.crowd));
   R.render(scene, cam);
   filter.grade(target, home ? 1 : S.tune.look / 100); filter.look = lk; filter.frameTex = mat;
 }
@@ -342,9 +345,26 @@ function ledge() {
 function tick(now) {
   requestAnimationFrame(tick);
   if (S.busy || now - last < 12) return;      // màn 120 Hz thì vẽ 60 là đủ, máy đỡ nóng
-  if (tracker.remote && tracker.busy && !tracker.came && now - last < (S.gap ?? 30)) return;      // luồng kia đang nhận diện thì nhường card đồ họa, hình camera mới về đều
+  if (tracker.remote && !tracker.came && LIVE()) {      // vẽ theo nhịp camera: có hình mới mới vẽ. Vẽ lại hình cũ chỉ giành card đồ họa của phần nhận diện
+    if (!tracker.busy) feed(now); if (now - last < (S.gap ?? (PHONE || tracker.trip > 26 ? clamp(tracker.trip * 1.3, 40, 100) : 30))) return;
+  }
   const dt = clamp((now - last) / 1000, 0.001, 0.1); last = now; time += dt; fps += (1 / dt - fps) * 0.05;
   step(dt, now);
+}
+const LIVE = () => S.mode === 'live' || S.mode === 'video';
+function feed(now) {                 // đưa hình camera mới nhất đi nhận diện, và giữ lại đúng hình đó để hiện
+  const vid = srcEl instanceof HTMLVideoElement; if (tracker.busy || tracker.came || !(vid ? srcEl.readyState >= 2 && srcEl.currentTime !== S.lastT && srcEl.videoWidth === srcW : S.photoRuns > 0)) return;
+  S.lastT = srcEl.currentTime; if (!vid) S.photoRuns--; S.nextTex ||= makeTex(srcEl); S.nextTex.needsUpdate = true; R.initTexture(S.nextTex); tracker.send(srcEl, now);
+}
+// Máy chậm thì hạ dần. Hạ mà không nhanh hơn là nghẽn ở chỗ khác (thiếu sáng, CPU bận), trả lại độ nét chứ đừng bắt hình mờ oan
+function setTier(n) { S.tier = n; S.max = n > 2 ? 4 : n > 1 ? 6 : S.max0; layout(); S.calm = 1.5; S.over = S.easy = 0; }
+function govern(dt) {
+  if (S.mode === 'home' || S.counting || S.auto === false || !S.ready) return; if ((S.calm = (S.calm ?? 3) - dt) > 0) return;
+  const live = tracker.remote && LIVE(), cost = live ? tracker.trip : 1000 / fps; if (live && !faces.length) return;
+  if (S.was) { const helped = cost < S.was * 0.94; S.was = 0; if (!helped) { S.stuck = 30; return setTier(S.tier - 1); } }
+  S.stuck = Math.max(0, (S.stuck || 0) - dt); S.over = cost > (live ? 38 : 34) ? S.over + dt : 0; S.easy = cost < 24 ? S.easy + dt : 0;
+  if (S.over > 1.2 && S.tier < TIERS.length - 1 && !S.stuck) { S.was = cost; setTier(S.tier + 1); }
+  else if (S.easy > 8 && S.tier > S.base && (S.ups = (S.ups || 0) + 1) < 3) setTier(S.tier - 1);
 }
 const tuneOf = f => { const t = f.tune || S.tune, k = (t.amt ?? 100) / 100; if (f.tkey === t && f.tver === S.ver) return f.eff; f.tkey = t; f.tver = S.ver; const e = f.eff = { ...t }; if (k !== 1) for (const n in e) if (!/C$|^(look|wb|amt)$/.test(n)) e[n] *= k; e.shape = shapeOf(e); return e; };
 const meshes = () => [0, 1].forEach(i => fm.update(i, S.mode === 'home' ? null : faces[i], cam.aspect, faces[i]?.lm && filter.half ? tuneOf(faces[i]).shape : null));
@@ -356,7 +376,7 @@ function step(dt, now) {
     tracker.every = S.crowd ? 3 : 5; let got = false;
     if (tracker.remote) {            // nhận diện ở luồng riêng: hình chỉ hiện ra khi đã có số đo của chính nó, nên nhân vật không lệch mặt
       if (tracker.came) { got = true; faces = tracker.take(srcW / srcH); [srcTex, S.nextTex] = [S.nextTex, srcTex]; }
-      if (fresh && !tracker.busy) { S.lastT = srcEl.currentTime; if (!vid) S.photoRuns--; S.nextTex ||= makeTex(srcEl); S.nextTex.needsUpdate = true; R.initTexture(S.nextTex); tracker.send(srcEl, now); }
+      feed(now);
     } else if (fresh && tracker.face) {
       S.lastT = srcEl.currentTime; if (!vid) S.photoRuns--; srcTex.needsUpdate = got = true;
       try { faces = tracker.detect(srcEl, now, srcW / srcH); } catch (e) { console.warn(e); if (tracker.backend === 'GPU') switchCpu(); }
@@ -377,7 +397,7 @@ function step(dt, now) {
   stepFx(dt);
   if (filter.w && !S.nodraw) render();
   // máy yếu thì tự hạ độ phân giải rồi tới số chibi
-  if (S.mode !== 'home' && !S.counting && S.auto !== false) { if (fps < 25) slow += dt; else slow = Math.max(0, slow - dt * 2); if (slow > 3 && S.tier < 2) { slow = 0; S.tier++; if (S.tier === 2) S.max = 6; layout(); } }
+  govern(dt);
   if (!$('lab').hidden && (S.labT = (S.labT || 0) + dt) > 0.25) { S.labT = 0; stats(); }
 }
 async function switchCpu() { S.busy = true; toast('Đổi sang chạy CPU'); await tracker.load(true); S.busy = false; }
@@ -393,14 +413,14 @@ async function ensureTracker() {
 // Còn ở màn chào thì tải ngầm sẵn, bấm Bật camera là vào thẳng. Máy bật tiết kiệm dữ liệu thì thôi
 async function early() {
   if (navigator.connection?.saveData) return; const idle = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, { timeout: 1200 }));
-  try { await idle(); await tracker.ready(); await idle(); await tracker.loadPose(); } catch (e) { console.warn(e); }
+  try { await idle(); await tracker.ready(); await idle(); await tracker.loadPose(); await idle(); await tracker.loadSolo(); } catch (e) { console.warn(e); }
 }
 function stopStream() { stream?.getTracks().forEach(t => t.stop()); stream = null; if (srcEl instanceof HTMLVideoElement) { srcEl.pause(); srcEl.srcObject = null; } }
 // VideoTexture hay tự nạp hình mới, phải chặn: ở đây chỉ nạp đúng khung hình đem đi nhận diện
 const makeTex = el => { const vid = el instanceof HTMLVideoElement, t = vid ? new T.VideoTexture(el) : new T.Texture(el); if (vid) { el.cancelVideoFrameCallback?.(t._requestVideoFrameCallbackId); t.update = () => { }; } t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; };
 function begin(mode, el, w, h, mirror) {
   srcEl = el; srcW = w; srcH = h; srcTex?.dispose(); S.nextTex?.dispose(); S.nextTex = null; srcTex = makeTex(el); srcTex.needsUpdate = true;
-  tracker.reset(); faces = []; slow = -4; S.fresh = true; S.lastT = -1; S.photoRuns = 12; filter.stats.forEach(s => s.ready = false); enter(mode, mirror);
+  tracker.reset(); faces = []; S.calm = 3; S.was = S.over = S.easy = S.stuck = 0; tracker.trip = 0; S.fresh = true; S.lastT = -1; S.photoRuns = 12; filter.stats.forEach(s => s.ready = false); enter(mode, mirror);
 }
 function enter(mode, mirror) {
   S.mode = mode; $('load').hidden = true; S.castKey = ''; S.ready = true; S.finale = false; document.body.dataset.mode = mode; S.mirror = mirror; tray.close();
@@ -487,12 +507,12 @@ function snapshot(bare) {            // dừng đúng khung hình đó, đo lạ
     if (live && !tracker.remote) { const c = document.createElement('canvas'); c.width = sw; c.height = sh; c.getContext('2d').drawImage(srcEl, 0, 0, sw, sh); srcEl = c; srcTex = new T.CanvasTexture(c); srcTex.generateMipmaps = false; srcTex.minFilter = T.LinearFilter; }
     if (S.mode !== 'demo' && tracker.remote) faces = tracker.still(sw / sh); else if (S.mode !== 'demo') { for (let i = 0, n = performance.now(); i < 3; i++) { const g = tracker.detect(srcEl, n + i * 34, sw / sh, i > 1 ? 'cuoi' : true); if (g.length) faces = g; } filter.measure(srcEl, sw, sh, faces); S.lastT = -1; }
     let asp = sw / sh; if (frame.h) asp = full ? 1080 / frame.h : frame.r[2] / frame.r[3]; else if (!(S.contain)) asp = S.card.w / S.card.h;
-    const inside = frame.h ? Math.min(sw, sh * frame.r[2] / frame.r[3]) / (full ? frame.r[2] / 1080 : 1) : Math.min(sw, sh * asp); let W = clamp(inside * 1.5, 1080, 2160); W *= Math.min(1, Math.sqrt((S.tier ? 2.6e6 : 4.4e6) / (W * W / asp))); W = Math.round(W / 2) * 2; const H = Math.round(W / asp / 2) * 2;
-    R.setSize(W, H, false); filter.resize(sw, sh, W, H, 4); sight(W, H, bare); filter.frameTex = full && !(frame.img && !frame.im) ? matTex(W) : null; filter.split = -1; S.fresh = true;
+    const inside = frame.h ? Math.min(sw, sh * frame.r[2] / frame.r[3]) / (full ? frame.r[2] / 1080 : 1) : Math.min(sw, sh * asp); let W = clamp(inside * 1.5, 1080, 2160); W *= Math.min(1, Math.sqrt((S.tier > 1 ? 2.6e6 : 4.4e6) / (W * W / asp))); W = Math.round(W / 2) * 2; const H = Math.round(W / asp / 2) * 2;
+    R.setSize(W, H, false); filter.resize(sw, sh, W, H, 4); sight(W, H, bare); filter.frameTex = full && !(frame.img && !frame.im) ? matTex(W) : null; filter.split = -1; S.fresh = true; S.snap = true;
     meshes(); for (const a of actors) if (a.root.visible) a.update(0.001, (a.f || faces[0])?.p || V()); render();
     const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(R.domElement, 0, 0); return c;
   } finally {
-    if (filter.frameTex !== mat0) filter.frameTex?.dispose(); filter.frameTex = mat0; filter.split = split; if (srcTex !== tex0) { srcTex.dispose(); srcTex = tex0; srcEl = el0; srcTex.needsUpdate = true; } S.fresh = true;
+    S.snap = false; if (filter.frameTex !== mat0) filter.frameTex?.dispose(); filter.frameTex = mat0; filter.split = split; if (srcTex !== tex0) { srcTex.dispose(); srcTex = tex0; srcEl = el0; srcTex.needsUpdate = true; } S.fresh = true;
     R.setSize(keep[2], keep[3], false); filter.resize(...keep); sight(keep[2], keep[3]);
   }
 }
@@ -532,7 +552,7 @@ function faceAt(e) { const b = S.card, r = filter.region; let u = (e.clientX - b
 function stats() {
   const f = faces[0], p = [['Khung hình/giây', fps.toFixed(0)], ['Nhận diện mặt', S.mode === 'demo' ? 'người mẫu' : `${tracker.ms.toFixed(0)} ms (${tracker.backend})`], ['Tìm vai', S.mode === 'demo' ? 'người mẫu' : tracker.pose ? `${tracker.poseMs.toFixed(0)} ms` : 'đang tải'],
     ['Góc quay mặt', f ? `${(f.yaw || 0).toFixed(0)}°` : 'không có mặt'], ['Đã nhận má trái / phải', f ? `${f.hits[1]} / ${f.hits[-1]}` : '0 / 0'], ['Độ gồ ghề da', faces.filter(q => q.lm).map((q, i) => `${(filter.stats[i].raw * 1000).toFixed(1)} → mịn ${(filter.stats[i].rough * 100).toFixed(0)}%`).join(' · ') || 'chưa đo'],
-    ['Khung vẽ', `${filter.w}×${filter.h}, mức ${S.tier}`], ['Chibi', actors.filter(a => a.root.visible).length]];
+    ['Một vòng nhận diện', `${tracker.trip.toFixed(0)} ms, ${tracker.way > 0 ? 'đưa thẳng' : tracker.way < 0 ? 'không đưa thẳng được' : 'thu nhỏ trước'}${tracker.remote ? '' : ', chung luồng'}`], ['Khung vẽ', `${filter.W}×${filter.H}, mức ${S.tier}`], ['Hình camera', `${srcW}×${srcH}, mặt ${filter.w}×${filter.h}`], ['Chibi', actors.filter(a => a.root.visible).length]];
   $('stats').replaceChildren(...p.flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; }));
 }
 function bind() {
@@ -553,8 +573,8 @@ function bind() {
   $('gear').onclick = () => { $('lab').hidden = !$('lab').hidden; stats(); };
   $('closelab').onclick = () => $('lab').hidden = true;
   const sl = (id, k, unit, fn) => { const e = $(id), o = $(id + 'v'); e.value = S[k]; const up = () => { S[k] = +e.value; o.textContent = e.value.replace('.', ',') + unit; fn?.(); }; e.oninput = up; o.textContent = String(S[k]).replace('.', ',') + unit; };
-  sl('enter', 'enter', '°', () => S.exit = S.enter * 0.6); sl('hold', 'hold', ' giây'); sl('size', 'size', ' cm', () => S.castKey = ''); sl('max', 'max', ' người', () => S.crowd && crowd(true));
-  $('fur').onchange = e => S.fur = e.target.checked; $('adapt').onchange = e => filter.adaptive = e.target.checked; $('usepose').onchange = e => S.pose3d = e.target.checked; $('auto').onchange = e => { S.auto = e.target.checked; if (!S.auto) { S.tier = 0; layout(); } };
+  sl('enter', 'enter', '°', () => S.exit = S.enter * 0.6); sl('hold', 'hold', ' giây'); sl('size', 'size', ' cm', () => S.castKey = ''); sl('max', 'max', ' người', () => { S.max0 = S.max; if (S.crowd) crowd(true); });
+  $('fur').onchange = e => S.fur = e.target.checked; $('adapt').onchange = e => filter.adaptive = e.target.checked; $('usepose').onchange = e => S.pose3d = e.target.checked; $('auto').onchange = e => { S.auto = e.target.checked; S.was = 0; if (!S.auto) setTier(S.base); };
   $('sound').checked = store.get('sound', '1') === '1'; sound.on = $('sound').checked; $('sound').onchange = e => { sound.on = e.target.checked; store.set('sound', sound.on ? '1' : '0'); play.on(); };
   $('cpu').onchange = async e => { if (!tracker.face) return; S.busy = true; await tracker.load(e.target.checked); if (tracker.pose) { tracker.pose = false; await tracker.loadPose(); } S.busy = false; };
   for (const k of ['names', 'date']) { $(k).value = store.get(k, $(k).value); $(k).oninput = () => { store.set(k, $(k).value); retitle(); }; }

@@ -27,9 +27,10 @@ export async function loadCouple() {
   const L = new GLTFLoader(), TL = new T.TextureLoader(), lib = {};
   const tex = async url => { const t = await TL.loadAsync(url); t.flipY = false; t.anisotropy = 8; return t; };
   await Promise.all(['groom', 'bride'].map(async k => {
-    const [full, lite, map, lids, ao] = await Promise.all([L.loadAsync(`assets/${k}.glb`), L.loadAsync(`assets/${k}-lite.glb`), tex(`assets/${k}-knit.webp`), tex(`assets/${k}-lids.webp`), tex(`assets/${k}-ao.webp`)]);
+    const [mini, full, lite, map, lids, ao] = await Promise.all([fetch(`assets/${k}-mini.bin`).then(r => r.arrayBuffer()), L.loadAsync(`assets/${k}.glb`), L.loadAsync(`assets/${k}-lite.glb`), tex(`assets/${k}-knit.webp`), tex(`assets/${k}-lids.webp`), tex(`assets/${k}-ao.webp`)]);
     let g; lite.scene.traverse(o => { if (o.isSkinnedMesh) g = o.geometry; });
-    lib[k] = { full, lite, map, lids, ao, fur: { main: furGeometry(g, SHELLS.main), crowd: furGeometry(g, SHELLS.crowd) } };
+    const m = new T.BufferGeometry(); m.index = new T.BufferAttribute(new Uint16Array(mini), 1); for (const n in g.attributes) m.setAttribute(n, g.attributes[n]); m.boundingSphere = new T.Sphere(new T.Vector3(), 1e4);
+    lib[k] = { full, lite, map, lids, ao, geo: { lite: g, mini: m }, fur: { main: furGeometry(g, SHELLS.main), crowd: furGeometry(g, SHELLS.crowd), mini: furGeometry(m, SHELLS.crowd) } };
   }));
   return lib;
 }
@@ -161,6 +162,8 @@ const _a = V(), _b = V(), _c = V(), _t = V(), _d = V(), _p = V(), _e = V(), _q =
 const palmQ = (x, f, n, rest) => { const a = V(x, 0, 0), b = V(0, 1, 0), from = new T.Matrix4().makeBasis(a, b, V().crossVectors(a, b)), to = new T.Matrix4().makeBasis(f, n, V().crossVectors(f, n)); return new T.Quaternion().setFromRotationMatrix(to.multiply(from.transpose())).multiply(rest); };
 
 export class Actor {
+  // light: đang xem trực tiếp trên máy yếu thì vẽ lưới nhẹ, lúc chụp thì trả lại lưới đầy đủ
+  detail(light, shells, cast) { if (this.light !== light) { this.light = light; this.skin.geometry = this.geo[+light]; this.fur.geometry = this.furs[+light]; } this.skin.castShadow = cast; this.fur.visible = shells > 0; if (shells) this.fur.geometry.instanceCount = shells; this.mat.fur.uniforms.uShells.value = this.fur.geometry.instanceCount; }
   constructor(lib, kind, lite) {
     this.kind = kind; this.k = KIND[kind]; this.seed = Math.random() * 6.28; this.side = 1; this.turn = 1;
     this.root = new T.Group(); this.squash = new T.Group(); this.body = new T.Group();
@@ -168,6 +171,7 @@ export class Actor {
 const L = lib[kind], sh = lite ? 'crowd' : 'main'; this.mat = woolMaterials(L.map, L.lids, L.ao, DENS[kind], SHELLS[sh]); this.lid = 0; this.blinkT = 1 + Math.random() * 3;
     let skin; this.model.traverse(o => { if (o.isSkinnedMesh) skin = o; }); this.skin = skin; skin.material = this.mat.base; skin.frustumCulled = false; skin.castShadow = skin.receiveShadow = true;
     this.fur = new T.SkinnedMesh(L.fur[sh], this.mat.fur); this.fur.frustumCulled = false; this.fur.receiveShadow = true; this.fur.renderOrder = 2; this.fur.bind(skin.skeleton, skin.bindMatrix); skin.parent.add(this.fur);
+    this.geo = lite ? [L.geo.lite, L.geo.mini] : [skin.geometry, L.geo.lite]; this.furs = lite ? [L.fur.crowd, L.fur.mini] : [L.fur.main, L.fur.main];
     this.body.rotation.y = -Math.PI / 2;            // file gốc nhìn về +x
     this.body.add(this.model); this.squash.add(this.body); this.root.add(this.squash);
     this.bones = {}; this.rest = {}; this.restP = {}; this.cur = {};
@@ -182,7 +186,7 @@ const L = lib[kind], sh = lite ? 'crowd' : 'main'; this.mat = woolMaterials(L.ma
     this.hips0 = this.bones.Hips.position.clone();
     this.mouthB = this.bones.Head.worldToLocal(V(...this.k.mouth));
     this.w = {}; for (const n of POSED) this.w[n] = V(); this.handV = [V(), V()];
-    this.pose = 'sit'; this.hands = [V(0.17, 0.44, 0.08), V(-0.17, 0.44, 0.08)]; this.ik = [0, 0];
+    this.light = false; this.pose = 'sit'; this.hands = [V(0.17, 0.44, 0.08), V(-0.17, 0.44, 0.08)]; this.ik = [0, 0];
     this.pos = V(0, -60, -60); this.quat = new T.Quaternion(); this.scale = 0.001; this.goalScale = 1;
     this.vel = V(); this.lag = V(); this.lagV = V(); this.prev = null; this.look = V(); this.pivot = V(0, SIT_Y, 0);
     this.sq = 0; this.sqV = 0; this.jumpT = -1; this.t = Math.random() * 9; this.beat = 0;
