@@ -16,10 +16,10 @@ const zero = Object.fromEntries(TABS.flatMap(t => t[2].map(i => [i[0], 0])));
 const make = (o, c = {}) => ({ ...zero, amt: 100, look: 100, wb: 60, mLipC: 0, mBlushC: 0, mShadowC: 0, ...o, ...c });
 export const PRESETS = [
   ['goc', 'Gốc', make({ look: 100, wb: 0 })],
-  ['tu-nhien', 'Tự nhiên', make({ slim: 35, jaw: 35, cheek: 15, eye: 50, nose: 25, smile: 10, smooth: 50, spot: 75, bag: 55, shine: 55, even: 55, bright: 15, clear: 30 })],
-  ['co-dau', 'Cô dâu', make({ slim: 40, jaw: 40, cheek: 20, eye: 60, nose: 35, lip: 15, smile: 15, smooth: 60, spot: 85, bag: 65, shine: 60, even: 65, bright: 25, clear: 40, mLip: 60, mBlush: 50, mBrow: 30, mLash: 60, mShadow: 35, mShape: 30 }, { mShadowC: 1 })],
-  ['chu-re', 'Chú rể', make({ slim: 25, jaw: 15, eye: 28, nose: 15, smile: 10, smooth: 35, spot: 75, bag: 60, shine: 70, even: 55, bright: 8, clear: 25, mBrow: 30, mShape: 20 })],
-  ['tiec', 'Tiệc tối', make({ slim: 40, jaw: 45, cheek: 25, eye: 60, nose: 35, lip: 15, smile: 10, smooth: 60, spot: 85, bag: 65, shine: 65, even: 65, bright: 18, clear: 45, mLip: 75, mBlush: 40, mBrow: 40, mLash: 80, mShadow: 60, mShape: 50 }, { mLipC: 3, mBlushC: 1, mShadowC: 0 })],
+  ['tu-nhien', 'Tự nhiên', make({ slim: 35, jaw: 35, cheek: 15, eye: 50, nose: 25, smile: 10, smooth: 28, spot: 70, bag: 55, shine: 62, even: 55, bright: 15, clear: 30 })],
+  ['co-dau', 'Cô dâu', make({ slim: 40, jaw: 40, cheek: 20, eye: 60, nose: 35, lip: 15, smile: 15, smooth: 42, spot: 85, bag: 65, shine: 60, even: 65, bright: 25, clear: 40, mLip: 60, mBlush: 50, mBrow: 30, mLash: 60, mShadow: 35, mShape: 30 }, { mShadowC: 1 })],
+  ['chu-re', 'Chú rể', make({ slim: 25, jaw: 15, eye: 28, nose: 15, smile: 10, smooth: 20, spot: 75, bag: 60, shine: 70, even: 55, bright: 8, clear: 25, mBrow: 30, mShape: 20 })],
+  ['tiec', 'Tiệc tối', make({ slim: 40, jaw: 45, cheek: 25, eye: 60, nose: 35, lip: 15, smile: 10, smooth: 42, spot: 85, bag: 65, shine: 65, even: 65, bright: 18, clear: 45, mLip: 75, mBlush: 40, mBrow: 40, mLash: 80, mShadow: 60, mShape: 50 }, { mLipC: 3, mBlushC: 1, mShadowC: 0 })],
 ];
 export const preset = id => ({ ...PRESETS.find(p => p[0] === id)[2] });
 export const minOf = k => k === 'chin' ? -50 : 0;

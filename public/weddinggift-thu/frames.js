@@ -29,7 +29,7 @@ export const FRAMES = [
     text(x, I.names, 44, 1278, { font: SERIF, size: 76, weight: 600, align: 'left', max: 640 }); text(x, I.date, 1036, 1274, { size: 27, align: 'right', color: '#8a4a52', gap: 2 });
   } },
   stuff('hoa', 'Hoa len', 1920, [79, 86, 919, 1511], { y: 1748, c: WINE }),
-  { id: 'bia', name: 'Tạp chí', h: 1440, pop: 0.215, r: [0, 0, 1080, 1440], draw(x, I) {
+  { id: 'bia', name: 'Tạp chí', h: 1440, pop: 0.215, head: 0.17, r: [0, 0, 1080, 1440], draw(x, I) {
     const g = x.createLinearGradient(0, 0, 0, 420); g.addColorStop(0, 'rgba(42,13,22,.72)'); g.addColorStop(1, 'rgba(42,13,22,0)'); x.fillStyle = g; x.fillRect(0, 0, 1080, 420);
     const b = x.createLinearGradient(0, 1130, 0, 1440); b.addColorStop(0, 'rgba(42,13,22,0)'); b.addColorStop(1, 'rgba(42,13,22,.7)'); x.fillStyle = b; x.fillRect(0, 1130, 1080, 310);
     text(x, I.names.toUpperCase(), 540, 214, { font: SERIF, size: 230, weight: 600, color: CREAM, max: 984 });

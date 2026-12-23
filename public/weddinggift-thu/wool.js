@@ -3,6 +3,8 @@
 // Tính thẳng trong không gian sRGB vì render target của app lưu sRGB.
 import * as T from 'three';
 
+// Con đứng sau người thì sậm dần ở chỗ sát người. app nối các ô này với mặt nạ của filter
+export const BEHIND = { uPerson: { value: null }, uReg: { value: new T.Vector4(0, 0, 1, 1) }, uMk: { value: new T.Vector4() } };
 export const LIGHT = { value: new T.Color(1, 1, 1) };      // màu và độ sáng theo cảnh, app cập nhật mỗi khung
 
 const matcap = (() => {              // quả bóng len: sáng ấm góc trên trái, tối tím phía dưới, viền hắt nhẹ
@@ -51,6 +53,7 @@ const FRAG = `
 #include <shadowmask_pars_fragment>
 varying vec2 vUv2; varying vec3 vN; varying vec3 vP; varying vec2 vMc;
 uniform sampler2D uMap, uMat, uLids, uAo; uniform vec3 uLight; uniform float uLid, uBump, uDens;
+uniform sampler2D uPerson; uniform vec4 uReg, uMk, uSeat; uniform float uBack;      // uSeat: điểm ngồi/ôm và tầm tối quanh đó
 #ifdef FUR
   uniform float uShells; varying float vH;
 #endif
@@ -63,6 +66,11 @@ vec3 toon(vec3 c, vec3 n, float knit, float h, float ao) {
   #if NUM_DIR_LIGHTS > 0
     L = directionalLights[0].direction; sh = getShadowMask();
   #endif
+  vec3 sd = vP - uSeat.xyz; ao *= 1.0 - 0.42 * exp(-dot(sd, sd) / max(uSeat.w * uSeat.w, 1e-3)) * step(0.01, uSeat.w);
+  if (uBack > 0.5) {
+    vec2 q = uReg.xy + gl_FragCoord.xy * uMk.zw * uReg.zw; q = vec2(q.x, 1.0 - q.y) + uMk.xy; float b = (texture2D(uPerson, q + vec2(0.035, 0.0)).r + texture2D(uPerson, q - vec2(0.035, 0.0)).r + texture2D(uPerson, q + vec2(0.0, 0.03)).r + texture2D(uPerson, q + vec2(0.0, 0.07)).r) * 0.25;
+    ao *= 1.0 - 0.60 * b; sh *= 1.0 - 0.45 * b; c *= 0.93;
+  }
   float s = (dot(n, L) * 0.5 + 0.5) * mix(0.42, 1.0, sh);
   s += (h - 0.5) * 0.10 * knit;                                   // sợi nhô lên bắt sáng trước, mép dải sáng gãy theo mũi đan
   s -= (1.0 - ao) * 0.50;                                          // chỗ khuất rơi vào dải tối sớm hơn, thành mảng bóng rõ nét
@@ -108,13 +116,13 @@ void main() {
 }`;
 
 export function woolMaterials(map, lids, ao, dens, shells) {
-  const lid = { value: 0 }, bump = { value: 0.1 }, droop = { value: new T.Vector3(0, -0.5, 0) };
+  const lid = { value: 0 }, bump = { value: 0.1 }, droop = { value: new T.Vector3(0, -0.5, 0) }, seat = { value: new T.Vector4() }, back = { value: 0 };
   const make = fur => {
     const m = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, lights: true, uniforms: T.UniformsUtils.merge([T.UniformsLib.lights, { uDens: { value: dens }, uShells: { value: shells }, uLen: { value: 0.0145 } }]), defines: fur ? { FUR: 1 } : {}, side: fur ? T.FrontSide : T.DoubleSide, transparent: fur, depthWrite: !fur, toneMapped: false });
-    Object.assign(m.uniforms, { uMap: { value: map }, uMat: { value: matcap }, uLids: { value: lids }, uAo: { value: ao }, uLight: LIGHT, uLid: lid, uBump: bump, uDroop: droop });
+    Object.assign(m.uniforms, { uMap: { value: map }, uMat: { value: matcap }, uLids: { value: lids }, uAo: { value: ao }, uLight: LIGHT, uLid: lid, uBump: bump, uDroop: droop, uSeat: seat, uBack: back, ...BEHIND });
     return m;
   };
-  return { base: make(false), fur: make(true), lid, bump, droop };
+  return { base: make(false), fur: make(true), lid, bump, droop, seat, back };
 }
 
 // Lưới lông: dùng chung thuộc tính với lưới thường, số lớp = số instance

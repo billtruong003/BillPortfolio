@@ -166,7 +166,7 @@ export class Actor {
     this.root = new T.Group(); this.squash = new T.Group(); this.body = new T.Group();
     this.model = clone(lite ? lib[kind].lite.scene : lib[kind].full.scene);
 const L = lib[kind], sh = lite ? 'crowd' : 'main'; this.mat = woolMaterials(L.map, L.lids, L.ao, DENS[kind], SHELLS[sh]); this.lid = 0; this.blinkT = 1 + Math.random() * 3;
-    let skin; this.model.traverse(o => { if (o.isSkinnedMesh) skin = o; }); skin.material = this.mat.base; skin.frustumCulled = false; skin.castShadow = skin.receiveShadow = true;
+    let skin; this.model.traverse(o => { if (o.isSkinnedMesh) skin = o; }); this.skin = skin; skin.material = this.mat.base; skin.frustumCulled = false; skin.castShadow = skin.receiveShadow = true;
     this.fur = new T.SkinnedMesh(L.fur[sh], this.mat.fur); this.fur.frustumCulled = false; this.fur.receiveShadow = true; this.fur.renderOrder = 2; this.fur.bind(skin.skeleton, skin.bindMatrix); skin.parent.add(this.fur);
     this.body.rotation.y = -Math.PI / 2;            // file gốc nhìn về +x
     this.body.add(this.model); this.squash.add(this.body); this.root.add(this.squash);

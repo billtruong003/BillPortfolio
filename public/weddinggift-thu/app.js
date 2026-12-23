@@ -4,7 +4,8 @@ import { Filter, LOOKS } from './filter.js';
 import { loadCouple, Actor, clamp, damp } from './actors.js';
 import { Tracker, yawOf, FOV } from './track.js';
 import { Bust } from './bust.js';
-import { LIGHT } from './wool.js';
+import { Swarm, BACK } from './swarm.js';
+import { LIGHT, BEHIND } from './wool.js';
 import { FRAMES, FONTS, load as loadFrame, paint, strip } from './frames.js';
 import { FaceMesh } from './face.js';
 import { parse, shapeOf } from './tune.js';
@@ -14,20 +15,21 @@ import { play, ring, install, sound } from './touch.js';
 const $ = id => document.getElementById(id);
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const TAN = Math.tan(FOV * Math.PI / 360);
-const store = { get(k, d) { try { return localStorage.getItem('pv6-' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('pv6-' + k, v); } catch { } } };
+const store = { get(k, d) { try { return localStorage.getItem('pv7-' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('pv7-' + k, v); } catch { } } };
 
 const S = {                         // mọi số chỉnh được trong bảng Thử nghiệm
   mode: 'home', pose: 'vai', crowd: false, mirror: false, size: 21, enter: 20, exit: 12, hold: 0.3, max: 10,
   pose3d: true, busy: false, tier: 0, counting: false, finale: false,
 };
 let frame = FRAMES[0];
-const TIERS = [{ px: 1600, cam: 1280, aa: 4, sh: 1024 }, { px: 1200, cam: 1080, aa: 4, sh: 512 }, { px: 800, cam: 720, aa: 0, sh: 0 }];
+// Máy yếu thì bớt lông len, bóng và số con trước. Độ nét của hình camera giữ tới cùng: hình mờ là thấy ngay, lông thưa thì không
+const TIERS = [{ px: 2000, aa: 4, sh: 1024, fur: 8, small: 3 }, { px: 1600, aa: 4, sh: 512, fur: 4, small: 2 }, { px: 1280, aa: 2, sh: 0, fur: 3, small: 0 }];
 
 const canvas = $('gl');
 const R = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
 R.autoClear = false; R.outputColorSpace = T.SRGBColorSpace;
 const filter = new Filter(R), tracker = new Tracker();
-const scene = new T.Scene(), cam = new T.PerspectiveCamera(FOV, 1, 1, 600);
+const scene = new T.Scene().add(filter.back, filter.cover), cam = new T.PerspectiveCamera(FOV, 1, 1, 600);
 const key = new T.DirectionalLight(0xfff1e2, 1.6);
 R.shadowMap.enabled = true; key.castShadow = true; key.shadow.normalBias = 0.25; key.shadow.bias = -0.0006; key.shadow.radius = 8; key.shadow.intensity = 0.8;
 Object.assign(key.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 5, far: 170 }); key.shadow.mapSize.set(1024, 1024);
@@ -38,7 +40,7 @@ let last = performance.now(), fps = 60, slow = 0, fast = 0, measured = 0, stream
 
 // ---------- vật thể phụ: khối che khuất, tim, dấu son, bóng
 // Những thứ nằm trên da vẽ trước nhân vật và không ghi alpha: alpha chỉ dành cho nhân vật, để biết chỗ nào được thò ra khung.
-const ON_SKIN = { transparent: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor };
+const ON_SKIN = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor };
 const occluders = [0, 1].map(() => ({ skull: null, face: null, fall: null }));
 const hideMat = new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide });
 const touchAt = [0, 1].map(() => ({ value: [new T.Vector4(0, 0, 0, 0), new T.Vector4(0, 0, 0, 0)] }));      // chỗ nhân vật áp vào mặt: tâm (cm), độ đậm
@@ -54,7 +56,7 @@ function buildOccluders() {
   for (const b of bodies) { b.receiveShadow = true; b.frustumCulled = false; b.renderOrder = -4; b.visible = false; scene.add(b); }
 }
 // Tấm hứng bóng: chỉ hiện chỗ có bóng của chibi, phần còn lại trong suốt nên không cần khớp khít người
-const catcher = new T.ShadowMaterial({ color: 0x2b0f0c, opacity: 0.32, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, ...ON_SKIN });
+const catcher = new T.ShadowMaterial({ color: 0x2b0f0c, opacity: 0.27, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, ...ON_SKIN });
 const bodies = [0, 1].map(() => {   // vai và ngực: vòng từ sau vai, qua mặt vai, xuôi xuống ngực
   const g = new T.PlaneGeometry(2, 1, 28, 22), p = g.attributes.position, fade = new Float32Array(p.count), st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   for (let i = 0; i < p.count; i++) {
@@ -76,9 +78,6 @@ const lipTex = drawTex(128, 96, x => {
   x.beginPath(); x.moveTo(-47, 4); x.quadraticCurveTo(0, 4, 47, 4); x.quadraticCurveTo(26, 36, 0, 35); x.quadraticCurveTo(-26, 36, -47, 4); x.fill();
   x.globalCompositeOperation = 'destination-out'; x.strokeStyle = 'rgba(0,0,0,.5)'; x.lineWidth = 1.6; for (let i = -9; i <= 9; i++) { x.beginPath(); x.moveTo(i * 4.8, -30); x.lineTo(i * 5.6, 34); x.stroke(); }
 });
-const shadowTex = drawTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(30,14,12,.55)'); g.addColorStop(1, 'rgba(30,14,12,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
-
-const shadows = Array.from({ length: 12 }, () => { const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })); m.visible = false; m.renderOrder = -1; scene.add(m); return m; });
 const hearts = Array.from({ length: 46 }, (_, i) => { const s = new T.Sprite(new T.SpriteMaterial({ map: heartTex[i % 3], transparent: true, depthWrite: false, depthTest: false })); s.visible = false; s.renderOrder = 9; scene.add(s); return s; });
 function puff(p, n = 6, spread = 3, size = 2.4) {
   for (const h of hearts) { if (h.visible) continue; if (n-- <= 0) break; h.visible = true; h.position.copy(p).add(V((Math.random() - .5) * spread, (Math.random() - .5) * spread, 1)); h.v = V((Math.random() - .5) * 5 + clamp((p.x - (faces[0]?.p.x || 0)) * 1.3, -9, 9), 8 + Math.random() * 8, 2); /* dạt ra ngoài mặt */ h.life = 0; h.max = 1.1 + Math.random() * 0.8; h.sz = size * (0.55 + Math.random() * 0.8); }
@@ -88,7 +87,7 @@ const marks = [];
 function lipstick(f, side) {
   const i = faces.indexOf(f); if (i < 0) return; const n = V(side * 0.66, -0.06, 0.75).normalize(), c = V(side * (4.75 + Math.random() * 0.5), -1.7 + (Math.random() - .5) * 2.6, 3.65), a = (Math.random() - .5) * 0.9, ux = V().crossVectors(V(0, 1, 0), n).normalize(), uy = V().crossVectors(n, ux);
   for (const g of marks) if (g.f === f && g.side === side) g.life = Math.max(g.life, 13.4);      // mỗi má một dấu, dấu cũ tan đi
-  const mat = new T.ShaderMaterial({ ...ON_SKIN, blendSrc: T.DstColorFactor, blendDst: T.ZeroFactor, depthTest: false, toneMapped: false, uniforms: { map: { value: lipTex }, uC: { value: c }, uX: { value: ux.clone().multiplyScalar(Math.cos(a)).addScaledVector(uy, Math.sin(a)) }, uY: { value: uy.clone().multiplyScalar(Math.cos(a)).addScaledVector(ux, -Math.sin(a)) }, uO: { value: 0 }, uS: { value: 1 } },
+  const mat = new T.ShaderMaterial({ ...ON_SKIN, blendSrc: T.DstColorFactor, blendDst: T.ZeroFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, toneMapped: false, uniforms: { map: { value: lipTex }, uC: { value: c }, uX: { value: ux.clone().multiplyScalar(Math.cos(a)).addScaledVector(uy, Math.sin(a)) }, uY: { value: uy.clone().multiplyScalar(Math.cos(a)).addScaledVector(ux, -Math.sin(a)) }, uO: { value: 0 }, uS: { value: 1 } },
     vertexShader: 'attribute vec3 can3; uniform vec3 uC, uX, uY; uniform float uS; varying vec3 vM; void main(){ vec3 d = can3 - uC; vM = vec3(dot(d, uX) / (3.1 * uS) + 0.5, dot(d, uY) / (2.35 * uS) + 0.5, dot(d, cross(uX, uY))); gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform sampler2D map; uniform float uO; varying vec3 vM; void main(){ if (vM.x < 0.0 || vM.x > 1.0 || vM.y < 0.0 || vM.y > 1.0 || abs(vM.z) > 3.0) discard; vec4 t = texture2D(map, vM.xy); float h = fract(sin(dot(floor(vM.xy * 46.0), vec2(12.9, 78.2))) * 43758.5); gl_FragColor = vec4(mix(vec3(1.0), min(t.rgb * 1.12 + 0.10, 1.0), t.a * uO * (0.70 + 0.16 * h)), 1.0); }' });
   const m = new T.Mesh(fm.faces[i].world, mat); m.frustumCulled = false; m.renderOrder = -6; Object.assign(m, { f, side, life: 0 }); scene.add(m); marks.push(m); if (marks.length > 8) dropMark(0);
@@ -99,6 +98,7 @@ function dropMark(i) { const [m] = marks.splice(i, 1); scene.remove(m); m.materi
 const crop = { x: 1, y: 1 };
 function view(z) { const h = TAN * -z; return { w: h * cam.aspect * crop.x, h: h * crop.y }; }      // nửa bề ngang, bề cao của phần ảnh
 function edge(z) { const h = TAN * -z, w = h * cam.aspect, [x, y, a, b] = S.contain ? [0, 0, 1, 1] : filter.region; return { l: (x * 2 - 1) * w, r: ((x + a) * 2 - 1) * w, b: (y * 2 - 1) * h, t: ((y + b) * 2 - 1) * h }; }      // mép của cả tấm khung
+const lowest = z => { const e = edge(z); return e.b + (S.mode === 'home' ? 0 : filter.pop) * (e.t - e.b); };      // dưới mức này là phần chữ của khung
 const camUv = p => [0.5 + p.x / (-p.z * TAN * cam.aspect) / 2, 0.5 + p.y / (-p.z * TAN) / 2];
 function basis(out, f, u) { const z = f.normalize(), x = V().crossVectors(u, z).normalize(), y = V().crossVectors(z, x); out.makeBasis(x, y, z); return out; }
 const M = new T.Matrix4();
@@ -115,8 +115,12 @@ const anchors = {
     }
     if (f['sm' + side] && s) d = f['sm' + side].clone();
     d.x = side * Math.max(d.x * side, 11.5);         // vai bị đầu che thì dạt ra ngoài, đừng chui sau đầu
-    const p = d.add(f.p); p.z += 2; const v = view(p.z), e = edge(p.z), m = a.size * 0.31;
+    const p = d.add(f.p); p.z += 2; const v = view(p.z), e = edge(p.z), m = a.size * (a.kind === 'bride' ? 0.46 : 0.34);      // váy xòe rộng hơn
+   
     const x0 = p.x; p.x = clamp(p.x, Math.max(e.l + m, -v.w - a.size * 0.10), Math.min(e.r - m, v.w + a.size * 0.10)); if (faces.length > 1 && !s) p.y -= Math.min(9, 4 + Math.abs(p.x - x0));      // bị ép sát mặt thì ngồi thấp xuống
+    let lim = Infinity; const low = lowest(p.z); for (const q of faces) if (Math.abs(p.x - q.p.x * p.z / q.p.z) < 6.6 + a.size * 0.2) lim = Math.min(lim, q.p.y * p.z / q.p.z - 7);      // đứng ngay dưới mặt ai thì đầu không được cao quá miệng người đó
+    const g = lim < Infinity ? 1 - Math.min(0.16, 6.5 / -p.z) : 1, sz = a.size / g; p.y = Math.max(Math.min(p.y, lim - sz * 0.68), low - sz * 0.16); a.room = Math.max(7.5, (lim - low) / 0.52 * g);
+    if (g < 1) p.multiplyScalar(g);      // ngồi dưới cằm thì nhích ra trước, khỏi bị cằm che mất đầu
      p.y = clamp(p.y, -v.h + a.size * 0.24, Math.min(e.t - a.size * 0.64, v.h - a.size * 0.40));
     o.pos.copy(p); face(o.quat, V(-side * 0.32, 0.02, 1), V(0, 1, 0).applyQuaternion(q));
   },
@@ -132,13 +136,13 @@ const anchors = {
     const v = view(o.pos.z); o.pos.x = clamp(o.pos.x, -v.w + 3, v.w - 3); o.pos.y = Math.max(o.pos.y, -v.h + (climb ? 5 : 3)); face(o.quat, V(fx, 0, climb ? -1 : 1), V(0, 1, 0).applyQuaternion(q));
   },
   couple: (f, dir, a) => { let at = null, side = 0, sx = 0; const calm = (o, x, y, z) => { at = at ? at.lerp(V(x, y, z), 0.16) : V(x, y, z); o.pos.copy(at); face(o.quat, V(dir, 0, 0.34), V(0, 1, 0)); }; return o => {      // giữa ngực; hai người thì đứng ở giữa hai người
-    const z = f.p.z + 7, v = view(z), all = faces.length ? faces : [f];
+    const z = f.p.z + 7, v = view(z), floor = Math.max(-v.h, lowest(z)), all = faces.length ? faces : [f];
     const cy = Math.min(...all.map(q => { const c = V(0, -9.6, 4).applyQuaternion(q.q).add(q.p); return c.y * z / c.z; })), cx = all.reduce((t, q) => t + q.p.x * z / q.p.z, 0) / all.length;
-    const room = cy + v.h; side = all.length < 2 && room < (side ? 11.5 : 9);
+    const room = cy - floor; side = all.length < 2 && room < (side ? 11.5 : 9);
     if (side) {   // cằm sát mép dưới: đứng sang bên còn trống, đừng che miệng
-      if (!sx || cx * sx > 3) sx = cx > 0 ? -1 : 1; const far = v.w - sx * cx; a.size += (clamp((far - 7) / 0.62, 9, 15) - a.size) * 0.16; return calm(o, clamp(cx + sx * (8.2 + a.size * 0.36), -v.w + a.size * 0.3, v.w - a.size * 0.3), -v.h + a.size * 0.74, z);
+      if (!sx || cx * sx > 3) sx = cx > 0 ? -1 : 1; const far = v.w - sx * cx; a.size += (clamp((far - 7) / 0.62, 9, 15) - a.size) * 0.16; return calm(o, clamp(cx + sx * (8.2 + a.size * 0.36), -v.w + a.size * 0.42, v.w - a.size * 0.42), floor + a.size * 0.74, z);
     }
-    sx = 0; a.size += (clamp(room / 0.92, 10, 19) - a.size) * 0.16; calm(o, clamp(cx, -v.w + 7, v.w - 7), Math.max(-v.h + a.size * 0.74, cy - a.size * 0.30), z);
+    sx = 0; a.size += (clamp(room / 0.92, 10, 19) - a.size) * 0.16; calm(o, clamp(cx, -v.w + 7, v.w - 7), Math.max(floor + a.size * 0.74, cy - a.size * 0.30), z);
   }; },
   ledge: (x, y, z, fx) => o => { o.pos.set(x, y, z); face(o.quat, V(fx, 0.04, 1), V(0, 1, 0)); },
 };
@@ -155,6 +159,22 @@ function homeOf(i) {                 // chỗ ngồi: 1 mặt thì mỗi đứa 
   const n = faces.length; if (n < 2) return { f: faces[0], side: i ? 1 : -1 };
   return { f: faces[i], side: i ? 1 : -1 };
 }
+// Bên má này còn trống bao nhiêu cm, tới mép ảnh hoặc tới mặt người kế bên
+function beside(f, side) {
+  const p = V(side * 5.3, -1.6, 3).applyQuaternion(f.q).add(f.p), e = edge(p.z); let lim = side > 0 ? e.r : e.l;
+  for (const q of faces) if (q !== f) { const x = q.p.x * p.z / q.p.z; if ((x - p.x) * side > 0) lim = side > 0 ? Math.min(lim, x - 6.5) : Math.max(lim, x + 6.5); } return (lim - p.x) * side;
+}
+// Má phía ngoài ra khỏi ảnh thì qua má phía trong (mỗi lần một đứa), không thì ngồi yên. Đang hun thì dễ tính hơn, khỏi nhảy tới nhảy lui
+function kissable(a, f, side) {
+  const ok = s => beside(f, s) > (a.where === 'ma' + s && a.f === f ? 5 : 7), other = mains.find(b => b !== a); if (ok(side)) return side;
+  return faces.length > 1 && ok(-side) && !(other?.where?.startsWith('ma') && (other.f !== f ? Math.sign(f.p.x - other.f.p.x) === other.kissSide : other.kissSide === -side)) ? -side : 0;
+}
+// Mặt sát camera hay đứng gần mép thì hai đứa nhỏ lại cho vừa, váy khỏi bị mép ảnh cắt
+function fit(a) {
+  const base = S.size * (S.crowd ? 0.86 : 1), p = a.out?.pos; if (a.where === 'doi' || !p || !a.f) return; let want = Math.min(base, view(p.z).h * 0.92, a.room ?? 99);
+  if (a.pose === 'kiss' || a.next === 'kiss') { want = Math.min(base * 0.95, Math.max(9, Math.min(beside(a.f, a.kissSide) / (a.kind === 'bride' ? 0.84 : 0.72), (p.y - lowest(p.z)) / 0.84))); }
+  a.size += (want - a.size) * 0.12;
+}
 function sendHome(a, jump = true) { const h = homeOf(a.i); a.where = 'vai'; a.f = h.f; a.beatFn = null; a.size = S.size; a.goTo(anchors.perch(h.f, h.side, a), 'sit', { size: S.size, side: h.side, jump }); }
 const grip = (a, f) => (from, dir, p, n) => { const i = faces.indexOf(f); if (i < 0 || !fm.touch(i, from, dir, p, n)) return false;
   const l = p.clone().sub(f.p).applyQuaternion(f.q.clone().invert()), s = a.kissSide || a.side || Math.sign(l.x) || 1; if (l.x * s < 4.7 && l.y < 0) { const o = V(); fm.spot(i, s * 4.7, l.y, l.z - (4.7 - l.x * s) * 0.45, o); p.copy(o); }      // chừa khóe miệng ra
@@ -164,7 +184,8 @@ function sendKiss(a, f, side) { a.touch = grip(a, f); a.heard = false; a.where =
 function direct(dt) {
   if (!faces.length || S.mode === 'home') return;
   const key = faces.map(f => f.id ||= Math.random().toString(36).slice(2)).join() + S.pose;
-  if (key !== S.castKey) { S.castKey = key; for (const f of faces) f.side = 0; mains.forEach(a => a.where = null); if (S.crowd) crowd(true); }
+  if (key !== S.castKey) { S.castKey = key; for (const f of faces) f.side = 0; mains.forEach(a => a.where = null); if (S.crowd) swarm.step(0, faces, mains, family(), true); }
+  mains.forEach(fit);
   for (const f of faces) {           // check má: quá ngưỡng và giữ đủ lâu mới tính
     const y = f.yaw = yawOf(f), want = Math.abs(y) > S.enter ? -Math.sign(y) : Math.abs(y) < S.exit ? 0 : f.side;
     if (want !== f.side) { f.hold += dt; if (f.hold > (want ? S.hold : 0.25)) { f.side = want; f.hold = 0; if (want) { f.hits[want]++; } } } else f.hold = 0;
@@ -178,34 +199,26 @@ function direct(dt) {
     const h = homeOf(a.i), f = h.f; let side = 0;
     if (both) side = faces.length < 2 ? h.side : (f.side || h.side);
     else if (f.side && (faces.length > 1 || f.side === h.side)) side = f.side;
-    if (a.jumping && a.jumpT < 0.9) continue;
+    if (a.jumping && a.jumpT < 0.9) continue; if (side) side = kissable(a, f, side);
     if (side ? a.where !== 'ma' + side || a.f !== f : a.where !== 'vai' || a.f !== f) side ? sendKiss(a, f, side) : sendHome(a);
   }
 }
 
-const SLOTS = [                      // đám đông, xếp theo thứ tự ưu tiên khi máy yếu
-  (f, a) => ['hug', anchors.cheek(f, 1, -4.4, 0.4), 10.5, 1], (f, a) => ['hug', anchors.cheek(f, -1, -4.4, 0.4), 10.5, -1],
-  (f, a) => ['sit', anchors.head(f, 4.2, 12.6, 0, -0.2, a), 11, 1], (f, a) => ['sit', anchors.head(f, -4.2, 12.6, 0, 0.2, a), 11, -1],
-  (f, a) => ['kiss', anchors.cheek(f, 1, 3.4, -0.9), 9.5, 1], (f, a) => ['kiss', anchors.cheek(f, -1, 3.4, -0.9), 9.5, -1],
-  (f, a) => ['climb', anchors.body(f, 6.5, -23, 7, 0.5, true, a), 11, 1], (f, a) => ['hang', anchors.body(f, -7.5, -19.5, 7, 0.25, false, a), 11, -1],
-  (f, a) => ['cheer', anchors.body(f, 19.5, -18.5, -3, -0.35, false, a), 11.5, 1], (f, a) => ['cheer', anchors.body(f, -19.5, -18.5, -3, 0.35, false, a), 11.5, -1],
-];
-function crowd(on) {
-  actors.filter(a => a.crowd && !a.gone).forEach(a => a.leave(Math.random() * 0.8));
-  if (!on || !faces.length) return;
-  SLOTS.slice(0, S.max).forEach((slot, i) => {
-    const f = faces[i % faces.length], a = new Actor(lib, i % 4 === 0 || i % 4 === 3 ? 'bride' : 'groom', true);
-    const [pose, anchor, size, side] = slot(f, a); a.crowd = true; if (pose === 'hug' || pose === 'kiss') a.touch = grip(a, f); scene.add(a.root); actors.push(a);
-    const k = size * S.size / 21; a.goTo(anchor, pose, { size: k, side, turn: side, delay: i * 0.28 });
-    if (pose === 'kiss') a.landed = () => setBeat(a, 1.7 + Math.random() * 0.6, () => hit(a, f, side, false));
-  });
-}
+// ---------- cả họ
+const shift = () => { const m = tracker.mask; if (!m || !tracker.slots.length) return [0, 0]; const [x, y] = tracker.mid(); return [m.at[0] - x, m.at[1] - y]; };      // mặt nạ đo lúc trước, người đã đi một đoạn
+const family = () => actors.filter(a => a.crowd && !a.gone);
+const swarm = new Swarm({ S, tracker, title: () => frame.head || 0, cam, view, edge, shift, face, cheek: anchors.cheek, leave: a => a.leave(Math.random() * 0.3), make(c, a, n) {
+  if (!a) { a = new Actor(lib, family().length % 4 % 3 ? 'groom' : 'bride', true); a.crowd = true; a.f = c.f; scene.add(a.root); actors.push(a); a.wait = family().length * 0.16; }
+  Object.assign(a, { key: c.key, f: c.f, bad: 0, back: c.back, touch: c.pose === 'hug' ? grip(a, c.f) : null, kissSide: c.pose === 'hug' ? c.side : 0 }); a.skin.renderOrder = c.back ? -10 : 0; a.fur.renderOrder = c.back ? -60 : 2; a.mat.back.value = +c.back;
+  a.goTo(c.at, c.pose, { size: c.size, side: c.side, turn: c.side, delay: a.wait || 0 }); a.wait = 0;
+} });
+function crowd(on) { if (on && faces.length) swarm.step(0, faces, mains, family(), true); else family().forEach(a => a.leave(Math.random() * 0.6)); }
 
 function stepFx(dt) {
   for (const h of hearts) if (h.visible) { h.life += dt / h.max; if (h.life >= 1) { h.visible = false; continue; } h.v.y -= 3 * dt; h.position.addScaledVector(h.v, dt); h.position.x += Math.sin(h.life * 9 + h.v.x) * 2 * dt; const s = h.sz * Math.min(1, h.life * 7) * (1 - h.life * 0.3); h.scale.set(s, s, 1); h.material.opacity = 1 - Math.max(0, h.life - 0.6) / 0.4; }
   for (let i = marks.length - 1; i >= 0; i--) { const g = marks[i], j = faces.indexOf(g.f), u = g.material.uniforms; g.life += dt; if (g.life > 14 || j < 0) { dropMark(i); continue; } g.geometry = fm.faces[j].world; u.uO.value = clamp((14 - g.life) / 4, 0, 1) * clamp(g.life * 6, 0, 1); u.uS.value = 1 + Math.max(0, 0.18 - g.life) * 2; }
-  // bóng đổ dưới chỗ ngồi cho dính vào người
-  shadows.forEach((m, i) => { const a = actors[i]; m.visible = !!a && a.root.visible && !a.jumping && !a.gone && S.mode !== 'home' && !TIERS[S.tier].sh && (a.pose === 'sit' || a.pose === 'climb'); if (m.visible) { const k = a.scale; m.position.copy(a.pos); m.position.y -= k * 0.13; m.position.z -= k * 0.12; m.scale.set(k * 0.66, k * 0.42, 1); } });
+  // chỗ ngồi, chỗ ôm thì tối lại, để len và người dính vào nhau
+  for (const a of actors) { const w = a.jumping || a.gone || S.mode === 'home' ? 0 : { sit: 0.24, hug: 0.20, kiss: 0.15 }[a.pose] || 0, q = a.mat.seat.value; q.set(a.pos.x, a.pos.y, a.pos.z, q.w + (w * a.scale - q.w) * damp(dt, 9)); }
   // má lún ở chỗ đang bị hun
   filter.kisses.forEach(k => k.k *= 1 - damp(dt, 14)); touchAt.forEach(t => t.value.forEach(v => v.w *= 1 - damp(dt, 14))); let n = 0;
   for (const a of mains) if (a.pose === 'kiss' && !a.jumping && n < 2) {
@@ -222,8 +235,13 @@ function render(target = null) {
   if (home) tex = bgTex;
   const lk = filter.look, mat = filter.frameTex; if (home) { filter.look = 'goc'; filter.frameTex = null; }
   filter.setGain(demo || home ? 0 : S.tune.wb / 100); filter.mirror = S.mirror && !home;
-  filter.beauty(tex, demo || home ? [] : faces, fm, faces.map(tuneOf)); filter.place();
-  R.clearDepth();
+  const dirt = [S.ver, filter.split, filter.w, filter.gain, S.mode, filter.adaptive].join();      // chưa có hình mới từ camera thì dùng lại hình đã làm đẹp, đỡ được nửa số lượt vẽ
+  if (demo || home || S.fresh || S.dirt !== dirt || filter.kisses.some(k => k.k > 0.002) || S.kissed) { S.kissed = filter.kisses.some(k => k.k > 0.002); filter.beauty(tex, demo || home ? [] : faces, fm, faces.map(tuneOf), S.fresh || S.dirt !== dirt || demo || home); } S.dirt = dirt; S.fresh = false;
+  filter.setPerson(demo || home ? null : tracker.mask, shift()); filter.shade = home ? 0 : S.ao === false ? 0 : 1;
+  if (!filter.hasPerson) for (const a of actors) if (a.back) a.root.visible = false;      // chưa biết người ở đâu thì giấu con đứng sau
+  const behind = !home && actors.some(a => a.back && a.root.visible); filter.cover.visible = behind && filter.hasPerson; if (behind) filter.cover.material.uniforms.uZ.value = Math.min(...faces.map(f => f.p.z)) - BACK * 0.52;
+  BEHIND.uPerson.value = filter.personU.value; BEHIND.uReg.value.fromArray(filter.region); BEHIND.uMk.value.set(...filter.shiftU.value.toArray(), 1 / filter.W, 1 / filter.H);
+  filter.place();
   occluders.forEach((o, i) => { const f = faces[i], b = bodies[i], on = !!f && !home; o.face.visible = o.skull.visible = on; b.visible = o.fall.visible = on && TIERS[S.tier].sh > 0; if (!on) return;
     fm.normals(i); o.skull.position.set(0, 1.6, -3.8).applyQuaternion(f.q).add(f.p); o.skull.quaternion.copy(f.q); o.skull.scale.set(7.3, 9.6, 8.2); if (!b.visible) return;
     const q = torso(f), l = f.sh?.[0], r = f.sh?.[1], ok = S.pose3d && l && r && l.v > 0.4 && r.v > 0.4; let half = 15.5; b.position.copy(V(0, -18.6, -2).applyQuaternion(q).add(f.p));
@@ -232,12 +250,12 @@ function render(target = null) {
   });
   // hướng sáng chibi theo má sáng / má tối của người trong hình
   const f0 = faces[0], home_ = home || !f0, lx = home_ ? -0.55 : S.mode === 'demo' ? -0.6 : clamp(filter.stats[0].side * 3.2, -1, 1), c0 = home_ ? V(0, -8, -60) : V(f0.p.x, f0.p.y - 9, f0.p.z);
-  S.lx = (S.lx ?? lx) + (lx - (S.lx ?? lx)) * 0.06; key.target.position.copy(c0); key.position.copy(c0).add(V(S.lx * 46, 48, 40));
+  S.lx = (S.lx ?? lx) + (lx - (S.lx ?? lx)) * 0.06; key.target.position.copy(c0); key.position.copy(c0).add(V(S.lx * 46, 48, 40)); filter.lit = [S.lx * 0.9, 1];
   const wantSh = TIERS[S.tier].sh; key.castShadow = wantSh > 0; if (wantSh && key.shadow.mapSize.x !== wantSh) { key.shadow.mapSize.set(wantSh, wantSh); key.shadow.map?.dispose(); key.shadow.map = null; }
   // len ăn theo độ sáng và màu đèn của cảnh
   const e = home ? 1 : clamp(0.60 + filter.ambient.luma * 0.95, 0.64, 1.03), am = filter.ambient.rgb, mx = Math.max(...am, 0.05), tn = v => home ? 1 : 1 - (1 - v / mx) * 0.17;
   LIGHT.value.setRGB(tn(am[0]) * e, tn(am[1]) * e, tn(am[2]) * e, T.LinearSRGBColorSpace);
-  for (const a of actors) { a.fur.visible = S.fur !== false && !(a.crowd && S.tier > 1); a.fur.geometry.instanceCount = a.crowd ? (S.tier ? 2 : 3) : [8, 6, 4][S.tier]; a.mat.fur.uniforms.uShells.value = a.fur.geometry.instanceCount; }
+  for (const a of actors) { const n = a.crowd ? TIERS[S.tier].small : TIERS[S.tier].fur; a.fur.visible = S.fur !== false && n > 0; if (n) a.fur.geometry.instanceCount = n; a.mat.fur.uniforms.uShells.value = a.fur.geometry.instanceCount; }
   R.render(scene, cam);
   filter.grade(target, home ? 1 : S.tune.look / 100); filter.look = lk; filter.frameTex = mat;
 }
@@ -262,10 +280,12 @@ function sight(W, H, bare) {
   const w = pw / (hole[2] - hole[0]), h = ph / (hole[3] - hole[1]), x = 0.5 - pw / 2 - hole[0] * w, y = 0.5 - ph / 2 - hole[1] * h; filter.hole = hole; filter.region = [x, y, w, h];
   cam.setViewOffset(asp * 1000, 1000, x * asp * 1000, (1 - y - h) * 1000, w * asp * 1000, h * 1000);
 }
+const framedBox = (W, H) => S.mode !== 'home' && frame.h ? [W * Math.min(1, frame.r[2] / 1080), H * Math.min(1, frame.r[3] / frame.h)] : [W, H];
 function layout() {
   const st = $('stage').getBoundingClientRect(); if (!st.width) return; const c = place(), home = S.mode === 'home', t = TIERS[S.tier], d = Math.min(devicePixelRatio || 1, 3), k = Math.min(d, t.px / Math.max(c.w, c.h));
   const W = Math.round(c.w * k / 2) * 2, H = Math.round(c.h * k / 2) * 2; let [w, h] = home ? [W, H] : srcSize(); if (!w || !h) return;
-  const q = Math.min(1, t.cam / Math.max(w, h)); if (!home) { w = Math.round(w * q / 2) * 2; h = Math.round(h * q / 2) * 2; }
+  // hình camera vẽ đúng bằng số điểm ảnh sẽ hiện ra, không nhỏ hơn (mờ) và không lớn hơn (phí)
+  const box = framedBox(W, H), q = Math.min(1, Math.max(box[0] / (w * Math.min(1, box[0] / box[1] * h / w)), 0.3) * 1.1); if (!home) { w = Math.round(w * q / 2) * 2; h = Math.round(h * q / 2) * 2; }
   R.setSize(W, H, false); filter.resize(w, h, W, H, t.aa); sight(W, H);
   if (S.mode === 'demo' && bustRT?.width !== w) { bustRT?.enc.dispose(); bustRT?.dispose(); bustRT = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples: 4 }); bustRT.enc = new T.WebGLRenderTarget(w, h, { depthBuffer: false }); }
   if (home) paintHome(W, H);
@@ -321,7 +341,8 @@ function ledge() {
 // ---------- vòng lặp
 function tick(now) {
   requestAnimationFrame(tick);
-  if (S.busy) return;
+  if (S.busy || now - last < 12) return;      // màn 120 Hz thì vẽ 60 là đủ, máy đỡ nóng
+  if (tracker.remote && tracker.busy && !tracker.came && now - last < (S.gap ?? 30)) return;      // luồng kia đang nhận diện thì nhường card đồ họa, hình camera mới về đều
   const dt = clamp((now - last) / 1000, 0.001, 0.1); last = now; time += dt; fps += (1 / dt - fps) * 0.05;
   step(dt, now);
 }
@@ -332,15 +353,20 @@ function step(dt, now) {
     const vid = srcEl instanceof HTMLVideoElement;
     if (vid && srcEl.videoWidth && (srcEl.videoWidth !== srcW || srcEl.videoHeight !== srcH)) { srcW = srcEl.videoWidth; srcH = srcEl.videoHeight; tracker.reset(); layout(); }
     const fresh = vid ? srcEl.readyState >= 2 && srcEl.currentTime !== S.lastT : S.photoRuns > 0;
-    if (fresh) {
-      S.lastT = srcEl.currentTime; if (!vid) S.photoRuns--; srcTex.needsUpdate = true;
+    tracker.every = S.crowd ? 3 : 5; let got = false;
+    if (tracker.remote) {            // nhận diện ở luồng riêng: hình chỉ hiện ra khi đã có số đo của chính nó, nên nhân vật không lệch mặt
+      if (tracker.came) { got = true; faces = tracker.take(srcW / srcH); [srcTex, S.nextTex] = [S.nextTex, srcTex]; }
+      if (fresh && !tracker.busy) { S.lastT = srcEl.currentTime; if (!vid) S.photoRuns--; S.nextTex ||= makeTex(srcEl); S.nextTex.needsUpdate = true; R.initTexture(S.nextTex); tracker.send(srcEl, now); }
+    } else if (fresh && tracker.face) {
+      S.lastT = srcEl.currentTime; if (!vid) S.photoRuns--; srcTex.needsUpdate = got = true;
       try { faces = tracker.detect(srcEl, now, srcW / srcH); } catch (e) { console.warn(e); if (tracker.backend === 'GPU') switchCpu(); }
-      if (now - measured > 420 || !vid) { measured = now; const w = faces.filter(f => f.lm); filter.measure(srcEl, srcW, srcH, w); }
     }
+    if (tracker.lost) { tracker.lost = false; S.busy = true; tracker.ready().then(() => tracker.loadPose()).catch(e => say('Phần nhận diện bị dừng: ' + e.message)).finally(() => S.busy = false); }
+    if (got) { S.fresh = true; if (now - measured > 420 || !vid) { measured = now; const w = faces.filter(f => f.lm); filter.measure(srcEl, srcW, srcH, w, vid && w.length ? srcTex : null); } }
     $('hint').hidden = !!faces.length || S.counting || !S.ready;
   } else if (S.mode === 'demo') { faces = [bust.update(dt, cam.aspect)]; filter.scene_ = [0.55, 0.55, 0.52]; }
-  meshes();
-  direct(dt);
+  if (S.mode === 'demo' || S.fresh || S.meshVer !== S.ver) { S.meshVer = S.ver; meshes(); }
+  direct(dt); if (S.crowd && faces.length) swarm.step(dt, faces, mains, family());
   const hidden = S.mode !== 'home' && !faces.length;
   for (let i = actors.length - 1; i >= 0; i--) {
     const a = actors[i];
@@ -351,28 +377,33 @@ function step(dt, now) {
   stepFx(dt);
   if (filter.w && !S.nodraw) render();
   // máy yếu thì tự hạ độ phân giải rồi tới số chibi
-  if (S.mode !== 'home' && !S.counting && S.auto !== false) { if (fps < 25) slow += dt; else slow = Math.max(0, slow - dt * 2); if (slow > 3 && S.tier < 2) { slow = 0; S.tier++; if (stream && Math.max(srcW, srcH) > 1300) stream.getVideoTracks()[0].applyConstraints({ width: { ideal: 1280 }, height: { ideal: 720 } }).catch(() => { }); if (S.tier === 2) S.max = 6; layout(); toast('Máy hơi nóng, tao giảm độ nét xem trước'); } }
+  if (S.mode !== 'home' && !S.counting && S.auto !== false) { if (fps < 25) slow += dt; else slow = Math.max(0, slow - dt * 2); if (slow > 3 && S.tier < 2) { slow = 0; S.tier++; if (S.tier === 2) S.max = 6; layout(); } }
   if (!$('lab').hidden && (S.labT = (S.labT || 0) + dt) > 0.25) { S.labT = 0; stats(); }
 }
-async function switchCpu() { S.busy = true; toast('Đổi sang chạy CPU'); await tracker.load(null, true); S.busy = false; }
+async function switchCpu() { S.busy = true; toast('Đổi sang chạy CPU'); await tracker.load(true); S.busy = false; }
 
 // ---------- nguồn hình
 async function ensureTracker() {
   if (tracker.face) return;
   const total = 11453626 + 3758596; let got = 0; $('load').hidden = false; $('loadmsg').textContent = 'Đang tải phần nhận diện mặt';
   try {
-    await tracker.load(n => { got += n; $('bar').style.width = Math.min(97, got / total * 100) + '%'; $('loadnum').textContent = `${(got / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB`; });
+    await tracker.ready(n => { got += n; $('bar').style.width = Math.min(97, got / total * 100) + '%'; $('loadnum').textContent = `${(got / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB`; });
   } finally { $('load').hidden = true; }
 }
+// Còn ở màn chào thì tải ngầm sẵn, bấm Bật camera là vào thẳng. Máy bật tiết kiệm dữ liệu thì thôi
+async function early() {
+  if (navigator.connection?.saveData) return; const idle = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, { timeout: 1200 }));
+  try { await idle(); await tracker.ready(); await idle(); await tracker.loadPose(); } catch (e) { console.warn(e); }
+}
 function stopStream() { stream?.getTracks().forEach(t => t.stop()); stream = null; if (srcEl instanceof HTMLVideoElement) { srcEl.pause(); srcEl.srcObject = null; } }
+// VideoTexture hay tự nạp hình mới, phải chặn: ở đây chỉ nạp đúng khung hình đem đi nhận diện
+const makeTex = el => { const vid = el instanceof HTMLVideoElement, t = vid ? new T.VideoTexture(el) : new T.Texture(el); if (vid) { el.cancelVideoFrameCallback?.(t._requestVideoFrameCallbackId); t.update = () => { }; } t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; };
 function begin(mode, el, w, h, mirror) {
-  srcEl = el; srcW = w; srcH = h; srcTex?.dispose(); srcTex = el instanceof HTMLVideoElement ? new T.VideoTexture(el) : new T.Texture(el); srcTex.generateMipmaps = false; srcTex.minFilter = T.LinearFilter; srcTex.needsUpdate = true;
-  // Tắt tự cập nhật của VideoTexture: chỉ nạp đúng khung hình vừa nhận diện, để chibi không lệch mặt khi người di chuyển
-  if (srcTex.isVideoTexture && el.cancelVideoFrameCallback) el.cancelVideoFrameCallback(srcTex._requestVideoFrameCallbackId);
-  tracker.reset(); faces = []; S.lastT = -1; S.photoRuns = 12; filter.stats.forEach(s => s.ready = false); enter(mode, mirror);
+  srcEl = el; srcW = w; srcH = h; srcTex?.dispose(); S.nextTex?.dispose(); S.nextTex = null; srcTex = makeTex(el); srcTex.needsUpdate = true;
+  tracker.reset(); faces = []; slow = -4; S.fresh = true; S.lastT = -1; S.photoRuns = 12; filter.stats.forEach(s => s.ready = false); enter(mode, mirror);
 }
 function enter(mode, mirror) {
-  S.mode = mode; S.castKey = ''; S.ready = true; S.finale = false; document.body.dataset.mode = mode; S.mirror = mirror; tray.close();
+  S.mode = mode; $('load').hidden = true; S.castKey = ''; S.ready = true; S.finale = false; document.body.dataset.mode = mode; S.mirror = mirror; tray.close();
   actors.filter(a => a.crowd).forEach(a => scene.remove(a.root)); actors = [...mains]; while (marks.length) dropMark(0);
   setCrowd(false); $('home').hidden = mode !== 'home'; $('hud').hidden = mode === 'home'; $('lab').hidden = true;
   if ((mode === 'photo' || mode === 'video') && srcW > srcH * 1.2 && frame.h > 1080) frame = FRAMES.find(f => f.id === 'phim');      // ảnh ngang thì mở sẵn khung ngang, khỏi cắt mất người
@@ -385,7 +416,7 @@ function homePlaces() {
 const L = ledge(), z = -60, h = TAN * 60, y = h * (1 - L.seat * 2), sz = L.size * h * 2;
   mains.forEach((a, i) => { a.size = sz; a.goTo(anchors.ledge((i ? 1 : -1) * sz * 0.32, y, z, (i ? -1 : 1) * 0.22), 'sit', { size: sz, side: i ? 1 : -1, jump: !a.scale || a.scale < 1 }); a.scale = Math.max(a.scale, a.jumping ? 0.001 : sz); });
 }
-const openCam = facing => navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: S.tier ? 1280 : 1920 }, height: { ideal: S.tier ? 720 : 1080 }, frameRate: { ideal: 30 } } });
+const openCam = facing => navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 }, advanced: [{ focusMode: 'continuous' }] } });
 async function playCam(st) { stopStream(); stream = st; const v = document.createElement('video'); v.playsInline = true; v.muted = true; v.autoplay = true; v.srcObject = st; await v.play(); return v; }
 async function flipCam() {           // camera sau: để người khác chụp giùm, không soi gương
   if (S.mode !== 'live' || S.flipping || S.counting) return; S.flipping = true; const to = S.facing === 'user' ? 'environment' : 'user';
@@ -397,7 +428,7 @@ async function startCamera() {
   if (!navigator.mediaDevices?.getUserMedia) return say('Trình duyệt này không cho dùng camera. Mở trang bằng Safari hoặc Chrome, hoặc chọn ảnh/video selfie.');
   $('load').hidden = false; $('loadmsg').textContent = 'Đang xin quyền camera'; $('bar').style.width = '3%'; $('loadnum').textContent = '';
   try {
-    const v = await playCam(await openCam('user')); await ensureTracker(); S.facing = 'user';
+    tracker.ready().catch(() => { }); const v = await playCam(await openCam('user')); await ensureTracker(); S.facing = 'user';
     begin('live', v, v.videoWidth, v.videoHeight, true);
   } catch (e) {
     $('load').hidden = true; console.warn(e);
@@ -453,15 +484,15 @@ async function shoot() {
 function snapshot(bare) {            // dừng đúng khung hình đó, đo lại mặt cho khít rồi vẽ ở độ nét gốc
   const keep = [filter.w, filter.h, filter.W, filter.H, filter.samples], [sw, sh] = srcSize(), live = S.mode === 'live' || S.mode === 'video', tex0 = srcTex, el0 = srcEl, split = filter.split, mat0 = filter.frameTex, full = frame.h && !bare;
   try {
-    if (live) { const c = document.createElement('canvas'); c.width = sw; c.height = sh; c.getContext('2d').drawImage(srcEl, 0, 0, sw, sh); srcEl = c; srcTex = new T.CanvasTexture(c); srcTex.generateMipmaps = false; srcTex.minFilter = T.LinearFilter; }
-    if (S.mode !== 'demo') { for (let i = 0, n = performance.now(); i < 3; i++) { const g = tracker.detect(srcEl, n + i * 34, sw / sh, true); if (g.length) faces = g; } filter.measure(srcEl, sw, sh, faces); S.lastT = -1; }
+    if (live && !tracker.remote) { const c = document.createElement('canvas'); c.width = sw; c.height = sh; c.getContext('2d').drawImage(srcEl, 0, 0, sw, sh); srcEl = c; srcTex = new T.CanvasTexture(c); srcTex.generateMipmaps = false; srcTex.minFilter = T.LinearFilter; }
+    if (S.mode !== 'demo' && tracker.remote) faces = tracker.still(sw / sh); else if (S.mode !== 'demo') { for (let i = 0, n = performance.now(); i < 3; i++) { const g = tracker.detect(srcEl, n + i * 34, sw / sh, i > 1 ? 'cuoi' : true); if (g.length) faces = g; } filter.measure(srcEl, sw, sh, faces); S.lastT = -1; }
     let asp = sw / sh; if (frame.h) asp = full ? 1080 / frame.h : frame.r[2] / frame.r[3]; else if (!(S.contain)) asp = S.card.w / S.card.h;
     const inside = frame.h ? Math.min(sw, sh * frame.r[2] / frame.r[3]) / (full ? frame.r[2] / 1080 : 1) : Math.min(sw, sh * asp); let W = clamp(inside * 1.5, 1080, 2160); W *= Math.min(1, Math.sqrt((S.tier ? 2.6e6 : 4.4e6) / (W * W / asp))); W = Math.round(W / 2) * 2; const H = Math.round(W / asp / 2) * 2;
-    R.setSize(W, H, false); filter.resize(sw, sh, W, H, 4); sight(W, H, bare); filter.frameTex = full && !(frame.img && !frame.im) ? matTex(W) : null; filter.split = -1;
+    R.setSize(W, H, false); filter.resize(sw, sh, W, H, 4); sight(W, H, bare); filter.frameTex = full && !(frame.img && !frame.im) ? matTex(W) : null; filter.split = -1; S.fresh = true;
     meshes(); for (const a of actors) if (a.root.visible) a.update(0.001, (a.f || faces[0])?.p || V()); render();
     const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(R.domElement, 0, 0); return c;
   } finally {
-    if (filter.frameTex !== mat0) filter.frameTex?.dispose(); filter.frameTex = mat0; filter.split = split; if (live) { srcTex.dispose(); srcTex = tex0; srcEl = el0; srcTex.needsUpdate = true; }
+    if (filter.frameTex !== mat0) filter.frameTex?.dispose(); filter.frameTex = mat0; filter.split = split; if (srcTex !== tex0) { srcTex.dispose(); srcTex = tex0; srcEl = el0; srcTex.needsUpdate = true; } S.fresh = true;
     R.setSize(keep[2], keep[3], false); filter.resize(...keep); sight(keep[2], keep[3]);
   }
 }
@@ -525,7 +556,7 @@ function bind() {
   sl('enter', 'enter', '°', () => S.exit = S.enter * 0.6); sl('hold', 'hold', ' giây'); sl('size', 'size', ' cm', () => S.castKey = ''); sl('max', 'max', ' người', () => S.crowd && crowd(true));
   $('fur').onchange = e => S.fur = e.target.checked; $('adapt').onchange = e => filter.adaptive = e.target.checked; $('usepose').onchange = e => S.pose3d = e.target.checked; $('auto').onchange = e => { S.auto = e.target.checked; if (!S.auto) { S.tier = 0; layout(); } };
   $('sound').checked = store.get('sound', '1') === '1'; sound.on = $('sound').checked; $('sound').onchange = e => { sound.on = e.target.checked; store.set('sound', sound.on ? '1' : '0'); play.on(); };
-  $('cpu').onchange = async e => { if (!tracker.face) return; S.busy = true; await tracker.load(null, e.target.checked); if (tracker.pose) { tracker.pose.close(); tracker.pose = null; await tracker.loadPose(); } S.busy = false; };
+  $('cpu').onchange = async e => { if (!tracker.face) return; S.busy = true; await tracker.load(e.target.checked); if (tracker.pose) { tracker.pose = false; await tracker.loadPose(); } S.busy = false; };
   for (const k of ['names', 'date']) { $(k).value = store.get(k, $(k).value); $(k).oninput = () => { store.set(k, $(k).value); retitle(); }; }
   let d0 = null; const st = $('stage'); st.onpointerdown = e => {
     if (e.target.closest('button,label,input,#reel,#load,#tray')) return; if (S.counting) { S.stop = true; return; } if (!$('lab').hidden) { $('lab').hidden = true; return; }
@@ -546,6 +577,6 @@ function bind() {
   [lib, mesh] = await Promise.all([loadCouple(), fetch('assets/face-mesh.json').then(r => r.json())]);
   fm = new FaceMesh(mesh); buildOccluders(); bust = new Bust(mesh);
   mains = ['groom', 'bride'].map((k, i) => { const a = new Actor(lib, k, false); a.i = i; a.seed = i * 1.9; scene.add(a.root); return a; }); actors = [...mains];
-  layout(); homePlaces(); $('boot').hidden = true; requestAnimationFrame(tick);
-  Object.assign(window, { __pv: { S, filter, tracker, get faces() { return faces; }, get actors() { return actors; }, step, render, begin, enter, crowd, setCrowd, openFile, startDemo, snapshot, show, shoot, go, FRAMES, paint, info, fm, tray, sight, meshes, crop, marks, get frame() { return frame; }, setLook, cam, R, layout, ensureTracker, bust } });
+  layout(); homePlaces(); $('boot').hidden = true; requestAnimationFrame(tick); setTimeout(early, 700);
+  Object.assign(window, { __pv: { S, filter, tracker, get faces() { return faces; }, get actors() { return actors; }, step, render, begin, enter, crowd, setCrowd, openFile, startDemo, snapshot, show, shoot, go, FRAMES, paint, info, fm, tray, sight, meshes, crop, marks, get frame() { return frame; }, setLook, cam, R, layout, ensureTracker, bust, swarm, scene, TIERS } });
 })().catch(e => { console.error(e); $('boot').textContent = 'Không khởi động được: ' + e.message; });
